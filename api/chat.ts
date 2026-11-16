@@ -8,7 +8,7 @@ import { HttpError, route } from "./_lib/http.js";
 
 export const config = { maxDuration: 60 };
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODEL = "gemini-3.8-flash";
 const MAX_MESSAGES = 20; // how much of the conversation is sent to Gemini
 const MAX_TEXT = 4000; // characters per message
 const MAX_CONTEXT = 1500;
