@@ -6,7 +6,7 @@ import { HttpError, route } from "./_lib/http.js";
 // Header: Authorization: Bearer <Firebase ID token>   (only signed-in patients can chat)
 // The Gemini key (GEMINI_API_KEY) stays on the server. The browser never sees it.
 
-export const config = { maxDuration: 30 };
+export const config = { maxDuration: 60 };
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const MAX_MESSAGES = 20; // how much of the conversation is sent to Gemini
@@ -91,18 +91,19 @@ const askGemini = async (turns: Turn[], context: string): Promise<string> => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
-        generationConfig: { temperature: 0.6, maxOutputTokens: 2048 },
+        generationConfig: { temperature: 0.6, maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: "low" } }, // low: fast answers, this is a chat
       }),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(50_000),
     });
   } catch (e) {
-    console.error("Gemini request failed:", e);
-    throw new HttpError("The assistant took too long to answer. Please try again.", 504);
+    const timedOut = (e as { name?: string }).name === "TimeoutError";
+    console.error(`Gemini request failed (${timedOut ? "timeout" : "network"}), model ${MODEL}:`, e);
+    throw new HttpError(timedOut ? "The assistant took too long to answer. Please try again." : "We could not reach the assistant. Please try again in a moment.", 504);
   }
 
   const json = (await response.json().catch(() => null)) as GeminiResponse | null;
   if (!response.ok) {
-    console.error("Gemini error:", response.status, json?.error?.status, json?.error?.message); // details stay in the Vercel logs
+    console.error(`Gemini error (model ${MODEL}):`, response.status, json?.error?.status, json?.error?.message); // details stay in the Vercel logs
     if (response.status === 429) throw new HttpError("The assistant is very busy right now. Please try again in a minute.", 503);
     throw new Error(`Gemini answered ${response.status}`);
   }
