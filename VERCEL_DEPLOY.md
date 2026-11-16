@@ -33,7 +33,7 @@ FIREBASE_SERVICE_ACCOUNT   the whole text of serviceAccountKey.json
 `FIREBASE_SERVICE_ACCOUNT`: Firebase console > Project settings > Service accounts > **Generate new private key**, open the downloaded file, copy everything (it is JSON) and paste it as the value.
 ```
 GEMINI_API_KEY            your Google AI Studio key, used by api/chat.ts for the chatbot
-GEMINI_MODEL              optional, defaults to gemini-2.5-flash
+GEMINI_MODEL              optional, defaults to gemini-3.8-flash
 ```
 Do **not** add the Cloudinary API secret yet: nothing uses it. After adding the Gemini key, **redeploy** so the chatbot can use it.
 
