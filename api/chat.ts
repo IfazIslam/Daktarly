@@ -78,42 +78,59 @@ interface GeminiResponse {
   error?: { message?: string; status?: string };
 }
 
+const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.8-flash-lite", "gemini-flash-latest"];
+
 const askGemini = async (turns: Turn[], context: string): Promise<string> => {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("The server setting GEMINI_API_KEY is missing. Add it in Vercel > Settings > Environment Variables.");
 
   const system = context ? `${SYSTEM}\n\nAbout this person (private notes from their Daktarly profile):\n${context}` : SYSTEM;
-    let response!: Response;
+  const models = [MODEL, ...FALLBACK_MODELS];
   let json: GeminiResponse | null = null;
-  const RETRY_STATUS = new Set([500, 502, 503, 504]);
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
-          generationConfig: { temperature: 0.6, maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: "low" } },
-        }),
-        signal: AbortSignal.timeout(18_000),
-      });
-    } catch (e) {
-      const timedOut = (e as { name?: string }).name === "TimeoutError";
-      console.error(`Gemini request failed (${timedOut ? "timeout" : "network"}), attempt ${attempt}, model ${MODEL}:`, e);
-      if (attempt < 3) { await new Promise((r) => setTimeout(r, attempt * 1000)); continue; }
-      throw new HttpError(timedOut ? "The assistant took too long to answer. Please try again." : "We could not reach the assistant. Please try again in a moment.", 504);
+  let ok = false;
+
+  for (let i = 0; i < models.length && !ok; i++) {
+    const model = models[i];
+    const attempts = i === 0 ? 2 : 1; // main model gets one quick retry
+    for (let attempt = 1; attempt <= attempts && !ok; attempt++) {
+      let response: Response;
+      try {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
+            generationConfig: {
+              temperature: 0.6,
+              maxOutputTokens: 2048,
+              ...(i === 0 ? { thinkingConfig: { thinkingLevel: "low" } } : {}), // backups use their own defaults
+            },
+          }),
+          signal: AbortSignal.timeout(12_000),
+        });
+      } catch (e) {
+        console.error(`Gemini request failed (model ${model}, attempt ${attempt}):`, e);
+        break; // timeout or network problem: move on to the next model
+      }
+
+      json = (await response.json().catch(() => null)) as GeminiResponse | null;
+      if (response.ok) {
+        ok = true;
+        console.log(`Gemini answered with model ${model}`);
+        break;
+      }
+
+      console.error(`Gemini error (model ${model}, attempt ${attempt}):`, response.status, json?.error?.status, json?.error?.message);
+      if (response.status === 503 && attempt < attempts) {
+        await new Promise((r) => setTimeout(r, 1000));
+        continue; // retry the same model once
+      }
+      break; // 429, 404, 400, 503 again: try the next model
     }
-
-    json = (await response.json().catch(() => null)) as GeminiResponse | null;
-    if (response.ok) break;
-
-    console.error(`Gemini error (model ${MODEL}, attempt ${attempt}):`, response.status, json?.error?.status, json?.error?.message);
-    if (response.status === 429) throw new HttpError("The assistant is very busy right now. Please try again in a minute.", 503);
-    if (RETRY_STATUS.has(response.status) && attempt < 3) { await new Promise((r) => setTimeout(r, attempt * 1000)); continue; }
-    if (RETRY_STATUS.has(response.status)) throw new HttpError("The assistant is very busy right now. Please try again in a moment.", 503);
-    throw new Error(`Gemini answered ${response.status}`);
   }
+
+  if (!ok) throw new HttpError("The assistant is very busy right now. Please try again in a moment.", 503);
 
   const parts = json?.candidates?.[0]?.content?.parts ?? [];
   const text = parts
