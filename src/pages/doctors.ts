@@ -1,0 +1,213 @@
+import { button } from "../components/button";
+import { initCombo } from "../components/combo";
+import { initDatePicker } from "../components/datepicker";
+import { doctorCard } from "../components/doctorCard";
+import { renderReco } from "../components/recoSection";
+import { icons } from "../icons";
+import { namedImageUrl } from "../images";
+import { loadCatalog } from "../catalog";
+import type { Catalog } from "../catalog";
+import { getSession } from "../auth";
+import { loadClinicSummaries } from "../reviews";
+import type { Summary } from "../reviews";
+import { byRating, filterDoctors, hospitals, places, slotLabels } from "../doctorsData";
+import type { Doctor } from "../doctorsData";
+
+const TOP_COUNT = 6;
+
+const pad = (n: number): string => String(n).padStart(2, "0");
+const iso = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = (): string => iso(new Date());
+const inOneYear = (): string => {
+  const d = new Date();
+  return iso(new Date(d.getFullYear() + 1, d.getMonth(), d.getDate()));
+};
+
+const field = (label: string, control: string, cls = ""): string =>
+  `<div class="field ${cls}"><span class="field-label">${label}</span>${control}</div>`;
+
+const comboField = (id: string, label: string, name: string, placeholder: string): string => `
+<div class="field combo" data-combo="${id}">
+  <label class="field-label" for="f-${id}">${label}</label>
+  <input id="f-${id}" name="${name}" type="text" autocomplete="off" placeholder="${placeholder}" role="combobox" aria-expanded="false" aria-controls="list-${id}" />
+  <ul class="combo-list" id="list-${id}" role="listbox"></ul>
+</div>`;
+
+// Reco section, filters and results: the same for everyone.
+const page = (): string => `
+<section class="dr-reco" id="dr-reco" data-section="recommended" hidden></section>
+
+<section class="dr-find" data-section="find">
+  <div class="wrap">
+    <h2 class="section-title">Find a doctor</h2>
+    <p class="find-lead">Search by place, date, hospital or name.</p>
+    <form class="filters" id="doctor-filter" autocomplete="off">
+      ${comboField("place", "Place", "place", "Area, e.g. Mirpur 10")}
+      ${field(
+        "Date and time",
+        `<div class="field-pair">
+          <div class="datepick" data-datepick="find-date">
+            <input id="find-date" name="date" type="text" readonly placeholder="Choose a date" aria-label="Date" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal-find-date" />
+            <div class="cal" id="cal-find-date" role="dialog" aria-label="Choose a date"></div>
+          </div>
+          <select name="slot" aria-label="Time of day">
+            ${Object.entries(slotLabels)
+              .map(([v, l]) => `<option value="${v}">${l}</option>`)
+              .join("")}
+          </select>
+        </div>`,
+      )}
+      ${field(
+        "Doctor or specialty",
+        `<input type="text" name="q" placeholder="Name, specialty or symptom" aria-label="Doctor name, specialty or symptom" />`,
+      )}
+      ${comboField("hospital", "Hospital", "hospital", "Choose or type a hospital")}
+      <div class="filter-actions">
+        <button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner">${icons.filter}<span class="btn-text">Filter</span></span></button>
+        <button class="link-btn" type="reset">Clear</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="dr-results">
+  <div class="wrap">
+    <div class="dr-results-head">
+      <h2 id="results-title">Top rated doctors</h2>
+      <p id="results-note">Sorted by rating · sample doctors for now</p>
+    </div>
+    <div class="dr-grid" id="results" aria-live="polite"><p class="dr-empty">Loading doctors…</p></div>
+  </div>
+</section>`;
+
+export const renderDoctors = (): string => {
+  // Signed-in patients get a short heading instead of the introduction.
+  if (getSession()) {
+    return `
+<section class="dr-hero dr-hero--app">
+  <div class="wrap">
+    <h1>Doctors</h1>
+    <p class="lead">Find a doctor, see who we recommend for you, and book a visit.</p>
+    <div class="svc-actions">${button("Find a doctor", "#/doctors/find", "solid")}${button("Hospitals & clinics", "#/clinics", "link-ink")}</div>
+  </div>
+</section>
+
+${page()}`;
+  }
+  return renderIntro();
+};
+
+const renderIntro = (): string => {
+  const heroImg = namedImageUrl("doctor");
+  return `
+<section class="dr-hero">
+  <div class="wrap dr-hero-inner">
+    <div class="dr-hero-copy">
+      <h1>Our Doctors</h1>
+      <p class="lead">Verified doctors from hospitals across Dhaka, with honest ratings from real visits.</p>
+      <p class="dr-article">Every doctor on Daktarly is verified before their profile goes live. Each profile shows their specialty, the hospitals where they practise, chamber days and hours, fees and what patients say after a visit.</p>
+      <p class="dr-article">Use the filters below to search by place, date, hospital or name. The highest-rated doctors always come first.</p>
+      <div class="svc-actions">${button("Find a doctor", "#/doctors/find", "solid")}${button("Hospitals & clinics", "#/clinics", "link-ink")}</div>
+    </div>
+    ${heroImg ? `<img class="dr-hero-img" src="${heroImg}" alt="A confident doctor with arms crossed" />` : ""}
+  </div>
+</section>
+
+${page()}`;
+};
+
+export const initDoctors = (): (() => void) => {
+  const form = document.querySelector<HTMLFormElement>("#doctor-filter")!;
+  const grid = document.querySelector<HTMLElement>("#results")!;
+  const title = document.querySelector<HTMLElement>("#results-title")!;
+  const note = document.querySelector<HTMLElement>("#results-note")!;
+
+  form.querySelectorAll<HTMLElement>("[data-combo]").forEach((el) => {
+    initCombo(el, el.dataset.combo === "place" ? places : hospitals);
+  });
+
+  // Same custom calendar as the date of birth field; only today and the next year can be chosen.
+  const datePicker = initDatePicker(form.querySelector<HTMLElement>("[data-datepick]")!, {
+    min: today(),
+    max: inOneYear(),
+    startAt: "day",
+  });
+
+  // "Recommended for you": only for signed-in patients, based on their health answers.
+  const reco = document.querySelector<HTMLElement>("#dr-reco")!;
+  let catalog: Catalog | null = null;
+  let ratings = new Map<string, Summary>();
+
+  const paintReco = (): void => {
+    const session = getSession();
+    if (!session || !catalog) {
+      reco.hidden = true;
+      reco.innerHTML = "";
+      return;
+    }
+    reco.hidden = false;
+    reco.innerHTML = renderReco(session, catalog, ratings);
+  };
+  window.addEventListener("daktarly-auth", paintReco);
+
+  // Doctors come from the database (or the sample data) a moment after the page opens.
+  let all: Doctor[] = [];
+  let loaded = false;
+
+  const showTop = (): void => {
+    title.textContent = "Top rated doctors";
+    note.textContent = "Sorted by rating · sample doctors for now";
+    grid.innerHTML = loaded
+      ? [...all].sort(byRating).slice(0, TOP_COUNT).map(doctorCard).join("")
+      : `<p class="dr-empty">Loading doctors…</p>`;
+  };
+
+  const run = (): void => {
+    if (!loaded) return;
+    const data = new FormData(form);
+    const filters = {
+      place: String(data.get("place") ?? "").trim(),
+      date: datePicker.get(),
+      slot: String(data.get("slot") ?? "any"),
+      query: String(data.get("q") ?? "").trim(),
+      hospital: String(data.get("hospital") ?? "").trim(),
+    };
+    const untouched = !filters.place && !filters.date && filters.slot === "any" && !filters.query && !filters.hospital;
+    if (untouched) return showTop();
+
+    const found = filterDoctors(all, filters);
+    title.textContent = `${found.length} ${found.length === 1 ? "doctor" : "doctors"} found`;
+    note.textContent = "Top rated first · sample doctors for now";
+    grid.innerHTML = found.length
+      ? found.map(doctorCard).join("")
+      : `<p class="dr-empty">No doctors match these filters yet. Try another area, date or hospital, or clear the filters.</p>`;
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    run();
+  });
+  form.addEventListener("reset", () =>
+    window.setTimeout(() => {
+      datePicker.set("");
+      showTop();
+    }, 0),
+  );
+
+  void loadCatalog().then((loadedCatalog) => {
+    if (!grid.isConnected) return; // the person already left this page
+    catalog = loadedCatalog;
+    all = loadedCatalog.doctors;
+    loaded = true;
+    run();
+    paintReco();
+    // Hospital ratings come from patient reviews.
+    void loadClinicSummaries()
+      .then((m) => {
+        ratings = m;
+        paintReco();
+      })
+      .catch(() => undefined);
+  });
+  return () => window.removeEventListener("daktarly-auth", paintReco);
+};

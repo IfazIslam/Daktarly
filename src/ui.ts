@@ -1,0 +1,132 @@
+import { displayName, getSession, logout } from "./auth";
+
+// Button hover: the fill starts from where the pointer enters and retracts toward where it leaves.
+export const initButtonPointer = (): void => {
+  const setPos = (e: MouseEvent): void => {
+    const btn = (e.target as Element).closest<HTMLElement>(".btn");
+    if (!btn) return;
+    const related = e.relatedTarget as Node | null;
+    if (related && btn.contains(related)) return;
+    const rect = btn.getBoundingClientRect();
+    btn.style.setProperty("--x", `${e.clientX - rect.left}px`);
+    btn.style.setProperty("--y", `${e.clientY - rect.top}px`);
+  };
+  document.addEventListener("mouseover", setPos);
+  document.addEventListener("mouseout", setPos);
+};
+
+// My Account: opens on hover or click, closes on a second click, an outside click or Escape.
+export const initAccountMenu = (): void => {
+  const account = document.querySelector<HTMLElement>(".account")!;
+  const btn = account.querySelector<HTMLButtonElement>(".account-btn")!;
+
+  const visible = (): boolean =>
+    account.classList.contains("is-open") ||
+    (account.matches(":hover") && !account.classList.contains("is-closed"));
+  const sync = (): void => btn.setAttribute("aria-expanded", String(visible()));
+  const reset = (): void => {
+    account.classList.remove("is-open", "is-closed");
+    sync();
+  };
+
+  btn.addEventListener("click", () => {
+    if (visible()) {
+      account.classList.remove("is-open");
+      account.classList.add("is-closed");
+    } else {
+      account.classList.add("is-open");
+      account.classList.remove("is-closed");
+    }
+    sync();
+  });
+  // Choosing an item closes the menu.
+  account.querySelector(".account-menu")!.addEventListener("click", (e) => {
+    if (!(e.target as Element).closest("a, button")) return;
+    account.classList.remove("is-open");
+    account.classList.add("is-closed");
+    sync();
+  });
+  account.addEventListener("mouseenter", sync);
+  account.addEventListener("mouseleave", () => {
+    account.classList.remove("is-closed");
+    sync();
+  });
+  document.addEventListener("click", (e) => {
+    if (!account.contains(e.target as Node)) reset();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") reset();
+  });
+};
+
+// Scrollbar is only visible while the page is scrolling.
+export const initScrollbar = (): void => {
+  let timer = 0;
+  window.addEventListener(
+    "scroll",
+    () => {
+      document.documentElement.classList.add("is-scrolling");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => document.documentElement.classList.remove("is-scrolling"), 900);
+    },
+    { passive: true },
+  );
+};
+
+// Shows the account menu for the current state: Sign up / Log in, or the signed-in name and Log out.
+export const syncAccountMenu = (): void => {
+  const label = document.querySelector<HTMLElement>(".account-btn span");
+  const menu = document.querySelector<HTMLElement>(".account-menu");
+  if (!label || !menu) return;
+  const session = getSession();
+  // Signed-in patients get the app menu (Hospitals, Appointments) instead of the introduction pages.
+  document.body.classList.toggle("is-app", Boolean(session));
+
+  menu.innerHTML = "";
+  if (session) {
+    const who = document.createElement("li");
+    who.className = "account-who";
+    who.textContent = `Signed in as ${displayName(session)}`;
+    menu.append(who);
+
+    for (const [text, href] of [
+      ["My account", "#/profile"],
+      ["My appointments", "#/appointments"],
+      ["My dashboard", "#/dashboard"],
+      ["Welcome page", "#/welcome"],
+    ]) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = href;
+      a.textContent = text;
+      li.append(a);
+      menu.append(li);
+    }
+
+    const item = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Log out";
+    btn.addEventListener("click", () => void logout());
+    item.append(btn);
+    menu.append(item);
+    label.textContent = session.firstName;
+  } else {
+    menu.innerHTML = '<li><a href="#/signup">Sign up</a></li><li><a href="#/login">Log in</a></li>';
+    label.textContent = "My Account";
+  }
+};
+
+// Scrollbar of a scrollable element is only visible while it scrolls.
+export const hideScrollbarWhenIdle = (el: HTMLElement): void => {
+  let timer = 0;
+  el.addEventListener(
+    "scroll",
+    () => {
+      el.classList.add("is-scrolling");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => el.classList.remove("is-scrolling"), 900);
+    },
+    { passive: true },
+  );
+};

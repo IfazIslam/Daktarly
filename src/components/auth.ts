@@ -1,0 +1,459 @@
+import { icons } from "../icons";
+import { initCombo } from "./combo";
+import {
+  completeProfile,
+  friendlyError,
+  getPending,
+  logout,
+  passwordProblem,
+  register,
+  signIn,
+  signInWithGoogle,
+  splitName,
+} from "../auth";
+import type { SignInResult } from "../auth";
+import { ResetError, confirmPasswordReset, requestResetCode } from "../passwordReset";
+import { sexOptions } from "../health";
+import { initDatePicker, renderDateField } from "./datepicker";
+import { initHealthQuestions, renderHealthQuestions } from "./health";
+
+// "complete" is the sign up form for someone who is already signed in (for example with Google) and
+// only needs to give their details.
+type View = "login" | "signup" | "forgot" | "complete";
+
+const googleIcon = `<svg class="g-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>`;
+
+const input = (label: string, name: string, type: string, auto: string, cls = ""): string => `
+  <div class="field ${cls}">
+    <label class="field-label" for="auth-${name}">${label}</label>
+    <input id="auth-${name}" name="${name}" type="${type}" autocomplete="${auto}" />
+  </div>`;
+
+const select = (id: string, label: string, name: string, placeholder: string, cls = ""): string => `
+  <div class="field combo combo--select ${cls}" data-combo="${id}">
+    <label class="field-label" for="auth-${id}">${label}</label>
+    <input id="auth-${id}" name="${name}" type="text" readonly placeholder="${placeholder}" role="combobox" aria-expanded="false" aria-controls="list-${id}" />
+    <ul class="combo-list" id="list-${id}" role="listbox"></ul>
+  </div>`;
+
+const google = `<button class="ulink ulink--ink" type="button" data-google>${googleIcon}<span>Continue with Google</span></button>`;
+
+const submit = (label: string): string =>
+  `<button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner"><span class="btn-text">${label}</span></span></button>`;
+
+export const renderAuth = (): string => `
+<div class="auth-layer" id="auth-layer" inert>
+  <div class="auth-backdrop" data-close></div>
+  <section class="auth-panel" id="auth-panel" role="dialog" aria-modal="true" aria-label="Log in or sign up">
+    <button class="auth-close" type="button" aria-label="Close" data-close>${icons.close}</button>
+    <div class="auth-inner">
+
+      <form class="auth-view" data-view="login" novalidate>
+        <h2 class="auth-title">Log in</h2>
+        <div class="auth-grid auth-grid--2">
+          ${input("Email", "loginEmail", "email", "email")}
+          ${input("Password", "password", "password", "current-password")}
+        </div>
+        <p class="auth-msg" role="alert"></p>
+        <div class="auth-actions">
+          <div class="auth-actions-main">
+            ${submit("Log in")}
+            <button class="link-btn" type="button" data-go="forgot">Forgot password?</button>
+          </div>
+          ${google}
+        </div>
+        <p class="auth-switch">New to Daktarly? <button class="link-btn" type="button" data-go="signup">Sign up</button></p>
+      </form>
+
+      <form class="auth-view" data-view="signup" novalidate>
+        <p class="auth-step" data-step-label>Step 1 of 2</p>
+        <h2 class="auth-title" data-title>Create your account</h2>
+
+        <div data-step="1">
+          <div class="auth-grid auth-grid--4">
+            ${input("Full name", "fullName", "text", "name")}
+            ${input("Email", "email", "email", "email", "acc-only")}
+            ${input("Password", "newPassword", "password", "new-password", "acc-only")}
+            ${renderDateField("dob", "Date of birth", "dob", "Select your date of birth")}
+            ${select("sex", "Sex", "sex", "Select one")}
+            <p class="auth-hint auth-span-2 acc-only">Your password needs at least 8 characters, with a letter and a number.</p>
+          </div>
+        </div>
+
+        <div data-step="2" hidden>
+          <p class="auth-hint auth-hint--wide">These questions help Daktarly recommend the right doctors and hospitals for you. Your answers are private: only you can see them, and you can change them any time in My profile.</p>
+          ${renderHealthQuestions("su")}
+        </div>
+
+        <p class="auth-msg" role="alert"></p>
+        <div class="auth-actions">
+          <div class="auth-actions-main">
+            <button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner"><span class="btn-text" data-submit-label>Continue</span></span></button>
+            <button class="link-btn" type="button" data-back hidden>Back</button>
+            <span class="auth-switch-inline acc-only" data-switch>Already have an account? <button class="link-btn" type="button" data-go="login">Log in</button></span>
+          </div>
+          ${google}
+        </div>
+      </form>
+
+      <form class="auth-view" data-view="forgot" novalidate>
+        <p class="auth-step" data-forgot-step>Step 1 of 2</p>
+        <h2 class="auth-title" data-forgot-title>Reset your password</h2>
+
+        <div data-fstep="1">
+          <div class="auth-grid auth-grid--2">
+            ${input("Email", "resetEmail", "email", "email")}
+          </div>
+          <p class="auth-hint auth-hint--wide">We will email you a 6-digit code. It works for 10 minutes.</p>
+        </div>
+
+        <div data-fstep="2" hidden>
+          <p class="auth-hint auth-hint--wide" data-sent-note></p>
+          <div class="auth-grid auth-grid--2">
+            ${input("6-digit code", "resetCode", "text", "one-time-code")}
+            ${input("New password", "resetPassword", "password", "new-password")}
+          </div>
+          <p class="auth-hint auth-hint--wide">Your password needs at least 8 characters, with a letter and a number.</p>
+        </div>
+
+        <p class="auth-msg" role="alert"></p>
+        <div class="auth-actions">
+          <div class="auth-actions-main">
+            <button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner"><span class="btn-text" data-forgot-submit>Send code</span></span></button>
+            <button class="link-btn" type="button" data-resend hidden>Send a new code</button>
+            <button class="link-btn" type="button" data-other-email hidden>Use a different email</button>
+            <button class="link-btn" type="button" data-go="login">Back to log in</button>
+          </div>
+        </div>
+      </form>
+
+    </div>
+  </section>
+</div>`;
+
+let controller: { open: (view: View) => void } | null = null;
+
+export const openAuth = (view: View = "login"): void => controller?.open(view);
+
+export const initAuth = (): void => {
+  const layer = document.querySelector<HTMLElement>("#auth-layer")!;
+  const panel = document.querySelector<HTMLElement>("#auth-panel")!;
+  const views = [...layer.querySelectorAll<HTMLFormElement>(".auth-view")];
+  const loginForm = views.find((f) => f.dataset.view === "login")!;
+  const signupForm = views.find((f) => f.dataset.view === "signup")!;
+  const forgotForm = views.find((f) => f.dataset.view === "forgot")!;
+
+  layer.querySelectorAll<HTMLElement>("[data-combo]").forEach((el) => {
+    initCombo(el, sexOptions, { readonly: true });
+  });
+  const dob = initDatePicker(layer.querySelector<HTMLElement>("[data-datepick]")!);
+  const health = initHealthQuestions(signupForm.querySelector<HTMLElement>('[data-step="2"]')!);
+
+  const message = (form: HTMLFormElement, text: string, ok = false): void => {
+    const el = form.querySelector<HTMLElement>(".auth-msg")!;
+    el.textContent = text;
+    el.classList.toggle("is-ok", ok);
+  };
+
+  const value = (form: HTMLFormElement, name: string): string =>
+    String(new FormData(form).get(name) ?? "").trim();
+
+  // Disables the form's buttons while something is being sent to the server.
+  const setBusy = (form: HTMLFormElement, on: boolean): void => {
+    form.querySelectorAll<HTMLButtonElement>("button").forEach((b) => (b.disabled = on));
+    form.classList.toggle("is-busy", on);
+  };
+
+  // An error message goes away as soon as the person changes something.
+  views.forEach((f) => {
+    const clear = (): void => {
+      const el = f.querySelector<HTMLElement>(".auth-msg")!;
+      if (!el.classList.contains("is-ok")) el.textContent = "";
+    };
+    f.addEventListener("input", clear);
+    f.addEventListener("change", clear);
+  });
+
+  // ----- Sign up: step 1 (account) and step 2 (health questions) -----
+
+  let mode: "new" | "complete" = "new";
+  let step: 1 | 2 = 1;
+
+  const setStep = (n: 1 | 2): void => {
+    step = n;
+    signupForm.querySelector<HTMLElement>('[data-step="1"]')!.hidden = n !== 1;
+    signupForm.querySelector<HTMLElement>('[data-step="2"]')!.hidden = n !== 2;
+    signupForm.querySelector<HTMLElement>("[data-back]")!.hidden = n !== 2;
+    signupForm.querySelector<HTMLElement>("[data-step-label]")!.textContent = `Step ${n} of 2`;
+    signupForm.querySelector<HTMLElement>("[data-title]")!.textContent =
+      n === 2 ? "About your health" : mode === "complete" ? "Finish setting up your account" : "Create your account";
+    signupForm.querySelector<HTMLElement>("[data-submit-label]")!.textContent =
+      n === 1 ? "Continue" : mode === "complete" ? "Finish" : "Create account";
+    signupForm.querySelector<HTMLElement>("[data-google]")!.hidden = n === 2 || mode === "complete";
+    signupForm.querySelector<HTMLElement>("[data-switch]")!.hidden = n === 2 || mode === "complete";
+    // The health questions are long, so this step scrolls inside the panel.
+    panel.classList.toggle("is-tall", n === 2);
+    panel.scrollTop = 0;
+    message(signupForm, "");
+  };
+
+  const setMode = (m: "new" | "complete"): void => {
+    mode = m;
+    signupForm.querySelectorAll<HTMLElement>(".acc-only").forEach((el) => (el.hidden = m === "complete"));
+    setStep(1);
+  };
+
+  const resetSignup = (): void => {
+    signupForm.reset();
+    dob.set("");
+    health.reset();
+    setMode("new");
+  };
+
+  const show = (view: View): void => {
+    const form = view === "complete" ? "signup" : view;
+    if (form === "signup") {
+      const pendingUser = getPending();
+      if (view === "complete" && pendingUser) {
+        // Start clean: nothing typed earlier should carry over into someone else's details.
+        signupForm.reset();
+        dob.set("");
+        health.reset();
+        setMode("complete");
+        (signupForm.elements.namedItem("fullName") as HTMLInputElement).value = pendingUser.displayName;
+      } else {
+        setMode("new");
+      }
+    }
+    views.forEach((f) => {
+      const active = f.dataset.view === form;
+      f.classList.toggle("is-active", active);
+      if (active) {
+        message(f, "");
+        f.querySelector<HTMLInputElement>("input:not([readonly])")?.focus({ preventScroll: true });
+      }
+    });
+  };
+
+  const open = (view: View): void => {
+    layer.inert = false;
+    layer.classList.add("is-open");
+    show(view);
+  };
+
+  const close = (): void => {
+    if (!layer.classList.contains("is-open")) return;
+    // Closing "Finish setting up" without finishing signs the person out again.
+    if (mode === "complete" && getPending()) void logout();
+    panel.classList.remove("is-settled"); // re-enable the crop so it can animate out
+    requestAnimationFrame(() => {
+      layer.classList.remove("is-open");
+      layer.inert = true;
+      (document.activeElement as HTMLElement | null)?.blur();
+      panel.classList.remove("is-tall");
+    });
+  };
+
+  // Once the crop-in finishes, drop the clipping so dropdown lists can extend past the panel.
+  panel.addEventListener("transitionend", (e) => {
+    if (e.propertyName === "clip-path" && layer.classList.contains("is-open")) panel.classList.add("is-settled");
+  });
+
+  controller = { open };
+
+  // Called when sign in worked: either we are done, or the person still has to give their details.
+  const afterSignIn = (result: SignInResult, form: HTMLFormElement): void => {
+    if (result === "cancelled") return;
+    if (result === "needs-profile") {
+      message(form, "");
+      show("complete");
+      return;
+    }
+    form.reset();
+    close();
+  };
+
+  layer.addEventListener("click", async (e) => {
+    const target = e.target as Element;
+    if (target.closest("[data-close]")) return close();
+    const go = target.closest<HTMLElement>("[data-go]");
+    if (go) show(go.dataset.go as View);
+    if (target.closest("[data-back]")) setStep(1);
+
+    if (target.closest("[data-google]")) {
+      const form = target.closest<HTMLFormElement>(".auth-view")!;
+      setBusy(form, true);
+      try {
+        afterSignIn(await signInWithGoogle(), form);
+      } catch (err) {
+        message(form, friendlyError(err));
+      } finally {
+        setBusy(form, false);
+      }
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") close();
+  });
+
+  // ----- Log in -----
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = value(loginForm, "loginEmail");
+    const password = String(new FormData(loginForm).get("password") ?? "");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message(loginForm, "Please enter a valid email address.");
+    if (!password) return message(loginForm, "Please enter your password.");
+
+    setBusy(loginForm, true);
+    message(loginForm, "");
+    try {
+      afterSignIn(await signIn(email, password), loginForm);
+    } catch (err) {
+      message(loginForm, friendlyError(err));
+    } finally {
+      setBusy(loginForm, false);
+    }
+  });
+
+  // ----- Sign up -----
+  signupForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { firstName, lastName } = splitName(value(signupForm, "fullName"));
+
+    if (step === 1) {
+      if (!firstName) return message(signupForm, "Please enter your full name.");
+      if (mode === "new") {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value(signupForm, "email")))
+          return message(signupForm, "Please enter a valid email address.");
+        const weak = passwordProblem(String(new FormData(signupForm).get("newPassword") ?? ""));
+        if (weak) return message(signupForm, weak);
+      }
+      if (!dob.get()) return message(signupForm, "Please select your date of birth.");
+      if (!value(signupForm, "sex")) return message(signupForm, "Please select your sex.");
+      return setStep(2);
+    }
+
+    const missing = health.firstUnanswered();
+    if (missing) return message(signupForm, `Please answer: ${missing}`);
+
+    const details = { firstName, lastName, dob: dob.get(), sex: value(signupForm, "sex"), health: health.get() };
+    setBusy(signupForm, true);
+    message(signupForm, "");
+    try {
+      if (mode === "complete") await completeProfile(details);
+      else await register(value(signupForm, "email"), String(new FormData(signupForm).get("newPassword") ?? ""), details);
+      resetSignup();
+      close();
+    } catch (err) {
+      message(signupForm, friendlyError(err));
+    } finally {
+      setBusy(signupForm, false);
+    }
+  });
+
+  // ----- Forgot password: email, then the 6-digit code and a new password -----
+  let fstep: 1 | 2 = 1;
+  let resetEmail = "";
+  let cooldownTimer = 0;
+  const resend = forgotForm.querySelector<HTMLButtonElement>("[data-resend]")!;
+  const codeInput = forgotForm.elements.namedItem("resetCode") as HTMLInputElement;
+  codeInput.inputMode = "numeric";
+  codeInput.maxLength = 7; // 6 digits, and room for a space the person may type
+  codeInput.placeholder = "123456";
+
+  // "a***@gmail.com": shows where the code went without showing the whole address.
+  const maskEmail = (email: string): string => {
+    const [name, domain = ""] = email.split("@");
+    return `${name.slice(0, 1)}***@${domain}`;
+  };
+
+  // The "send a new code" button waits a minute, like the server does.
+  let cooldownLeft = 0;
+  const showResend = (): void => {
+    resend.disabled = cooldownLeft > 0;
+    resend.textContent = cooldownLeft > 0 ? `Send a new code (${cooldownLeft}s)` : "Send a new code";
+  };
+  const startCooldown = (seconds: number): void => {
+    window.clearInterval(cooldownTimer);
+    cooldownLeft = seconds;
+    showResend();
+    cooldownTimer = window.setInterval(() => {
+      cooldownLeft = Math.max(0, cooldownLeft - 1);
+      showResend();
+      if (cooldownLeft === 0) window.clearInterval(cooldownTimer);
+    }, 1000);
+  };
+
+  const setForgotStep = (n: 1 | 2): void => {
+    fstep = n;
+    forgotForm.querySelector<HTMLElement>('[data-fstep="1"]')!.hidden = n !== 1;
+    forgotForm.querySelector<HTMLElement>('[data-fstep="2"]')!.hidden = n !== 2;
+    resend.hidden = n !== 2;
+    forgotForm.querySelector<HTMLElement>("[data-other-email]")!.hidden = n !== 2;
+    forgotForm.querySelector<HTMLElement>("[data-forgot-step]")!.textContent = `Step ${n} of 2`;
+    forgotForm.querySelector<HTMLElement>("[data-forgot-title]")!.textContent = n === 1 ? "Reset your password" : "Enter your code";
+    forgotForm.querySelector<HTMLElement>("[data-forgot-submit]")!.textContent = n === 1 ? "Send code" : "Reset password";
+    if (n === 1) window.clearInterval(cooldownTimer);
+    message(forgotForm, "");
+  };
+
+  const sendCode = async (): Promise<boolean> => {
+    setBusy(forgotForm, true);
+    message(forgotForm, "");
+    try {
+      const { cooldown } = await requestResetCode(resetEmail);
+      forgotForm.querySelector<HTMLElement>("[data-sent-note]")!.textContent =
+        `If an account exists for ${maskEmail(resetEmail)}, we have sent it a 6-digit code. Check your inbox and your spam folder.`;
+      setForgotStep(2);
+      startCooldown(cooldown);
+      return true;
+    } catch (err) {
+      message(forgotForm, err instanceof ResetError ? err.message : friendlyError(err));
+      return false;
+    } finally {
+      setBusy(forgotForm, false);
+      showResend(); // setBusy turns every button back on: the new-code button keeps waiting
+    }
+  };
+
+  forgotForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (fstep === 1) {
+      const email = value(forgotForm, "resetEmail").toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message(forgotForm, "Please enter a valid email address.");
+      resetEmail = email;
+      await sendCode();
+      codeInput.focus({ preventScroll: true });
+      return;
+    }
+
+    const code = value(forgotForm, "resetCode").replace(/\s+/g, "");
+    const password = String(new FormData(forgotForm).get("resetPassword") ?? "");
+    if (!/^\d{6}$/.test(code)) return message(forgotForm, "Please enter the 6-digit code from the email.");
+    const weak = passwordProblem(password);
+    if (weak) return message(forgotForm, weak);
+
+    setBusy(forgotForm, true);
+    try {
+      await confirmPasswordReset(resetEmail, code, password);
+      forgotForm.reset();
+      setForgotStep(1);
+      // Back to log in, with the email filled in and a short confirmation.
+      show("login");
+      (loginForm.elements.namedItem("loginEmail") as HTMLInputElement).value = resetEmail;
+      message(loginForm, "Your password was changed. Log in with your new password.", true);
+      loginForm.querySelector<HTMLInputElement>('input[name="password"]')?.focus({ preventScroll: true });
+    } catch (err) {
+      message(forgotForm, err instanceof ResetError ? err.message : friendlyError(err));
+    } finally {
+      setBusy(forgotForm, false);
+      showResend();
+    }
+  });
+
+  resend.addEventListener("click", () => void sendCode());
+  forgotForm.querySelector("[data-other-email]")!.addEventListener("click", () => {
+    forgotForm.reset();
+    setForgotStep(1);
+  });
+};

@@ -1,0 +1,26 @@
+{
+  "name": "daktarly",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "start": "vite --open",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "seed": "tsx scripts/seed.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.1.0",
+    "firebase": "^12.0.0",
+    "firebase-admin": "^13.0.0",
+    "nodemailer": "^6.9.15"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/nodemailer": "^6.4.15",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.8"
+  }
+}

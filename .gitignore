@@ -1,0 +1,20 @@
+node_modules
+dist
+
+# Private settings: never commit these
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Firebase local files
+.firebase/
+firebase-debug.log*
+*-debug.log
+
+# Firebase Admin key (private, used only by `npm run seed`)
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+
+# Vercel
+.vercel

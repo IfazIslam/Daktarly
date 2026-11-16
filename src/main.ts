@@ -1,0 +1,218 @@
+import "@fontsource-variable/manrope";
+import "./style.css";
+import { renderHeader, updateActiveNav } from "./components/header";
+import { renderFooter } from "./components/footer";
+import { renderSearch, initSearch } from "./components/search";
+import { initMega } from "./components/mega";
+import { initFaq } from "./components/faq";
+import { renderHome, initHome } from "./home";
+import { renderServices } from "./pages/services";
+import { renderAbout } from "./pages/about";
+import { renderCommunity } from "./pages/community";
+import { renderChat, initChat } from "./pages/chat";
+import { renderPartners, initPartners } from "./pages/partners";
+import { renderAuth, initAuth, openAuth } from "./components/auth";
+import { renderDoctors, initDoctors } from "./pages/doctors";
+import { renderFaqPage } from "./pages/faq";
+import { renderDashboard, initDashboard } from "./pages/dashboard";
+import { renderProfile, initProfile } from "./pages/profile";
+import { renderAppHome, initAppHome } from "./pages/appHome";
+import { renderAppointments, initAppointments } from "./pages/appointments";
+import { renderAppointment, initAppointment } from "./pages/appointment";
+import { renderReschedule, initReschedule } from "./pages/reschedule";
+import { renderDoctorDetail, initDoctorDetail } from "./pages/doctorDetail";
+import { renderClinics, initClinics } from "./pages/clinics";
+import { renderClinicDetail, initClinicDetail } from "./pages/clinicDetail";
+import { initAccountMenu, initButtonPointer, initScrollbar, syncAccountMenu } from "./ui";
+import { authAwarePages, currentRoute, currentSection, idPages, isFocusPage, memberPages } from "./router";
+import { getPending, getSession, isAuthReady, startAuth } from "./auth";
+import { retryPendingPhoto } from "./photos";
+
+const app = document.querySelector<HTMLDivElement>("#app")!;
+
+app.innerHTML = `${renderHeader()}<main class="page" id="page"></main>${renderFooter()}${renderSearch()}${renderAuth()}`;
+
+const page = document.querySelector<HTMLElement>("#page")!;
+const backLink = document.querySelector<HTMLAnchorElement>("#back-link")!;
+
+interface Page {
+  render: () => string;
+  init?: () => () => void;
+}
+
+// Pages with real content. Any other route shows its title for now.
+const pages: Record<string, Page> = {
+  // Signed-in patients get the app home; everyone else the introduction, which is also at #/welcome.
+  home: {
+    render: () => (getSession() ? renderAppHome() : renderHome()),
+    init: () => (getSession() ? initAppHome() : initHome()),
+  },
+  welcome: { render: renderHome, init: initHome },
+  appointments: { render: renderAppointments, init: initAppointments },
+  appointment: { render: renderAppointment, init: initAppointment },
+  reschedule: { render: renderReschedule, init: initReschedule },
+  services: { render: renderServices },
+  doctors: { render: renderDoctors, init: initDoctors },
+  about: { render: renderAbout, init: initFaq },
+  community: { render: renderCommunity },
+  chat: { render: renderChat, init: initChat },
+  partners: { render: renderPartners, init: initPartners },
+  faq: { render: renderFaqPage, init: initFaq },
+  dashboard: { render: renderDashboard, init: initDashboard },
+  doctor: { render: renderDoctorDetail, init: initDoctorDetail },
+  clinics: { render: renderClinics, init: initClinics },
+  clinic: { render: renderClinicDetail, init: initClinicDetail },
+  profile: { render: renderProfile, init: initProfile },
+};
+
+let cleanup: (() => void) | null = null;
+let lastPath = "";
+let lastSection = "";
+
+// The pages visited, so the Back button returns to the one before (not always the same page).
+const trail: string[] = [];
+let goingBack = false;
+
+const scrollToSection = (section: string, smooth: boolean): void => {
+  const target = section ? document.querySelector<HTMLElement>(`[data-section="${section}"]`) : null;
+  if (target?.classList.contains("faq-item") && !target.classList.contains("is-open")) {
+    target.classList.add("is-open");
+    target.querySelector(".faq-q")?.setAttribute("aria-expanded", "true");
+  }
+  if (target) target.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  else window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+};
+
+const render = (): void => {
+  // Wait until we know whether someone is signed in (Firebase answers a moment after the page loads).
+  if (!isAuthReady()) return;
+  let route = currentRoute();
+
+  // #/login and #/signup open the sliding panel on top of the current page instead of a separate page.
+  if (route.path === "login" || route.path === "signup") {
+    openAuth(route.path);
+    history.replaceState(null, "", lastPath ? `#/${lastPath}` : "#/home");
+    if (lastPath) return;
+    route = currentRoute();
+  }
+
+  // My appointments, Dashboard and My profile are for signed-in users only.
+  const signedIn = Boolean(getSession());
+  if (memberPages.includes(route.path) && !signedIn) {
+    location.hash = "#/home";
+    return;
+  }
+  const focus = isFocusPage(route.path, signedIn);
+
+  const section = currentSection();
+
+  // Same page, different section: just scroll. (A doctor or hospital page with another id is a new page.)
+  const otherId = idPages.includes(route.path) && section !== lastSection;
+  if (route.path === lastPath && !otherId) {
+    scrollToSection(section, true);
+    updateActiveNav();
+    return;
+  }
+  lastPath = route.path;
+  lastSection = section;
+
+  // Focus pages show only a Back button instead of the logo and menu.
+  document.body.classList.toggle("is-focus", focus);
+  const here = location.hash.split("?")[0];
+  if (!goingBack && trail[trail.length - 1] !== here) trail.push(here);
+  if (trail.length > 30) trail.shift();
+  goingBack = false;
+  backLink.setAttribute("href", trail.length > 1 ? trail[trail.length - 2] : "#/home");
+
+  cleanup?.();
+  cleanup = null;
+
+  const content = pages[route.path];
+  page.classList.toggle("page--full", Boolean(content));
+
+  if (content) {
+    page.innerHTML = content.render();
+    cleanup = content.init?.() ?? null;
+  } else {
+    page.innerHTML = `<div class="stack"><h1 class="page-title">${route.label}</h1>${
+      route.soon ? '<p class="soon">Coming soon</p>' : ""
+    }</div>`;
+  }
+
+  document.title = route.path === "home" ? "Daktarly" : `${route.label} · Daktarly`;
+  updateActiveNav();
+  requestAnimationFrame(() => scrollToSection(section, false));
+};
+
+initAuth();
+syncAccountMenu();
+window.addEventListener("online", () => void retryPendingPhoto());
+
+// Keeps pictures and the site's files in the browser for faster loading (production only).
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((e) => console.warn("Service worker not started:", e));
+  });
+}
+
+window.addEventListener("daktarly-auth", () => {
+  syncAccountMenu();
+  void retryPendingPhoto();
+  const path = currentRoute().path;
+  // Logging out on a members-only page goes back to the home page.
+  if (!getSession() && memberPages.includes(path)) {
+    location.hash = "#/home";
+    return;
+  }
+  // Pages that look different when signed in are drawn again.
+  if (authAwarePages.includes(path)) {
+    lastPath = "";
+    render();
+  }
+});
+
+// Back: return to the page visited before this one.
+backLink.addEventListener("click", (e) => {
+  if (trail.length < 2) return;
+  e.preventDefault();
+  trail.pop();
+  goingBack = true;
+  location.hash = trail[trail.length - 1];
+});
+
+// Log in / Sign up links open the panel without leaving the page.
+document.addEventListener("click", (e) => {
+  const link = (e.target as Element).closest<HTMLAnchorElement>('a[href="#/login"], a[href="#/signup"]');
+  if (!link) return;
+  e.preventDefault();
+  openAuth(link.getAttribute("href") === "#/signup" ? "signup" : "login");
+});
+
+window.addEventListener("hashchange", render);
+
+startAuth().then(() => {
+  syncAccountMenu();
+  render();
+  void retryPendingPhoto(); // a picture that was waiting for a connection
+  // Signed in earlier (for example with Google) but never gave their details: ask for them now.
+  if (getPending()) openAuth("complete");
+});
+
+// Clicking a link to the section you are already at should still scroll there.
+document.addEventListener("click", (e) => {
+  const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#/"]');
+  if (link && link.getAttribute("href") === location.hash) render();
+});
+
+// The home hero fills the screen below the header.
+const header = document.querySelector<HTMLElement>(".site-header")!;
+const setHeaderHeight = (): void =>
+  document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`);
+new ResizeObserver(setHeaderHeight).observe(header);
+setHeaderHeight();
+
+initMega();
+initButtonPointer();
+initAccountMenu();
+initScrollbar();
+initSearch();

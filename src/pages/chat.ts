@@ -1,0 +1,420 @@
+import { button } from "../components/button";
+import { icons } from "../icons";
+import { displayName, getSession } from "../auth";
+import { avatarInner } from "../photos";
+import type { Profile } from "../auth";
+import { hideScrollbarWhenIdle } from "../ui";
+import { randomReply } from "../chatText";
+import type { Block } from "../chatText";
+
+const robot = `
+<svg class="robot" viewBox="0 0 260 260" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" role="img" aria-label="Illustration of a friendly assistant robot">
+  <path d="M130 34V62" />
+  <rect class="r-solid" x="121" y="20" width="18" height="18" />
+  <rect class="r-tint" x="64" y="62" width="132" height="96" />
+  <rect class="r-solid" x="88" y="94" width="22" height="22" />
+  <rect class="r-solid" x="150" y="94" width="22" height="22" />
+  <path d="M104 138h52" />
+  <path d="M64 96H48v32h16M196 96h16v32h-16" />
+  <path d="M116 158v14M144 158v14" />
+  <rect class="r-tint" x="82" y="172" width="96" height="62" />
+  <rect x="116" y="192" width="28" height="22" />
+  <path d="M82 184H56v36M178 184h26v36" />
+  <path class="r-tint" d="M192 30h56v38h-32l-12 12V68h-12z" />
+  <path d="M203 43h28M203 54h16" />
+</svg>`;
+
+const row = (title: string, body: string): string => `
+<section class="svc">
+  <div class="wrap">
+    <div class="svc-row">
+      <div class="svc-head"><h2>${title}</h2></div>
+      <div class="svc-body">${body}</div>
+    </div>
+  </div>
+</section>`;
+
+// What visitors who are not logged in see: the introduction and a prompt to log in.
+const intro = (): string => `
+<div class="wrap">
+  <header class="chat-hero">
+    <div>
+      <h1>Chat</h1>
+      <p class="lead">Tell the Daktarly assistant what you are going through and it will help you work out what to do next, from the kind of doctor to look for to what to ask at your visit.</p>
+    </div>
+    ${robot}
+  </header>
+</div>
+
+<section class="svc" data-section="assistant">
+  <div class="wrap">
+    <div class="svc-row svc-row--stack">
+      <div class="svc-head"><h2>Your assistant</h2></div>
+      <div class="svc-body">
+        <p>The Daktarly assistant is personal, so you need to log in to use it. Log in to start chatting.</p>
+        <div class="svc-actions">${button("Log in", "#/login", "link")}${button("Sign up", "#/signup", "link-ink")}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+${row(
+  "Personal to you",
+  `<p>The assistant is personalised. When you register, you tell Daktarly a little about yourself, such as your age and how often you get sick. It uses that to decide how to talk to you. If you are often unwell, it will suggest seeing a doctor sooner. If you are rarely sick and something feels wrong, it will ask more questions before it suggests anything.</p>
+   <p>That is why you need an account to chat.</p>`,
+)}
+
+${row(
+  "What it can help with",
+  `<ul class="points">
+     <li>Describe how you feel and get ideas for which specialist to look for</li>
+     <li>Prepare questions before an appointment</li>
+     <li>Understand how booking, live wait time and ratings work on Daktarly</li>
+   </ul>`,
+)}
+
+${row(
+  "What it will not do",
+  `<p>It does not diagnose and it does not replace a doctor. If it is urgent, go to the nearest hospital or call 999. During development the assistant is being built on Google’s Gemini through Google AI Studio.</p>`,
+)}`;
+
+// ---------- Chat state (kept while the page is open, not saved) ----------
+
+interface Message {
+  who: "bot" | "you";
+  blocks: Block[];
+}
+
+interface Conversation {
+  id: number;
+  title: string;
+  messages: Message[];
+}
+
+const textBlocks = (text: string): Block[] => [{ type: "p", text }];
+
+let nextId = 1;
+const conversations: Conversation[] = [
+  {
+    id: nextId++,
+    title: "Headache for two days",
+    messages: [
+      { who: "you", blocks: textBlocks("I have had a headache for two days.") },
+      { who: "bot", blocks: randomReply() },
+    ],
+  },
+  {
+    id: nextId++,
+    title: "Questions before my check-up",
+    messages: [
+      { who: "you", blocks: textBlocks("What should I ask at my check-up?") },
+      { who: "bot", blocks: randomReply() },
+    ],
+  },
+  {
+    id: nextId++,
+    title: "Finding a cardiologist",
+    messages: [
+      { who: "you", blocks: textBlocks("How do I find a good cardiologist?") },
+      { who: "bot", blocks: randomReply() },
+    ],
+  },
+];
+let activeId: number | null = null; // null = a new, empty chat
+
+const suggestions = [
+  "I have had a headache for two days",
+  "Which doctor should I see for back pain?",
+  "Help me prepare questions for my appointment",
+];
+
+const send = `<svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`;
+const stop = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12"/></svg>`;
+const menu = `<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>`;
+
+const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const blocksHtml = (blocks: Block[]): string =>
+  blocks
+    .map((b) => {
+      if (b.type === "h") return `<h3>${esc(b.text)}</h3>`;
+      if (b.type === "p") return `<p>${esc(b.text)}</p>`;
+      return `<${b.type}>${b.items.map((i) => `<li>${esc(i)}</li>`).join("")}</${b.type}>`;
+    })
+    .join("");
+
+const avatar = (p: Profile): string => `<span class="avatar avatar--sm">${avatarInner(p, 32)}</span>`;
+
+const chatApp = (p: Profile): string => `
+<div class="cx" data-section="assistant">
+  <aside class="cx-side" id="cx-side" aria-label="Chats">
+    <button class="ulink cx-new" type="button" id="cx-new"><span>New chat</span>${icons.arrowRight}</button>
+    <p class="cx-label">Recent</p>
+    <ul class="cx-history" id="cx-history"></ul>
+    <div class="cx-me">${avatar(p)}<span>${esc(displayName(p))}</span></div>
+  </aside>
+  <div class="cx-shade" id="cx-shade"></div>
+
+  <section class="cx-main" aria-label="Conversation">
+    <div class="cx-top">
+      <button class="cx-toggle" type="button" id="cx-toggle" aria-label="Show chats">${menu}</button>
+      <span class="cx-title" id="cx-title">New chat</span>
+    </div>
+    <div class="cx-scroll" id="cx-scroll"><div class="cx-thread" id="cx-thread"></div></div>
+    <form class="cx-composer" id="cx-form" autocomplete="off">
+      <div class="cx-box">
+        <textarea name="msg" rows="1" placeholder="Message Daktarly" aria-label="Your message"></textarea>
+        <button class="cx-send" type="submit" id="cx-send" aria-label="Send">${send}</button>
+      </div>
+      <p class="cx-note">Test mode: replies are random placeholder text. In an emergency call 999.</p>
+    </form>
+  </section>
+</div>`;
+
+export const renderChat = (): string => `<div id="chat-root"></div>`;
+
+export const initChat = (): (() => void) => {
+  const root = document.querySelector<HTMLElement>("#chat-root")!;
+  let timer = 0;
+  let streaming = false;
+  let cancel: (() => void) | null = null;
+
+  const paint = (): void => {
+    cancel?.();
+    window.clearInterval(timer);
+    const session = getSession();
+    if (!session) {
+      root.innerHTML = intro();
+      return;
+    }
+    root.innerHTML = chatApp(session);
+    mount(session);
+  };
+
+  const mount = (session: Profile): void => {
+    const side = root.querySelector<HTMLElement>(".cx")!;
+    const history = root.querySelector<HTMLElement>("#cx-history")!;
+    const scroll = root.querySelector<HTMLElement>("#cx-scroll")!;
+    const thread = root.querySelector<HTMLElement>("#cx-thread")!;
+    const title = root.querySelector<HTMLElement>("#cx-title")!;
+    const form = root.querySelector<HTMLFormElement>("#cx-form")!;
+    const field = form.elements.namedItem("msg") as HTMLTextAreaElement;
+    const sendBtn = root.querySelector<HTMLButtonElement>("#cx-send")!;
+    hideScrollbarWhenIdle(scroll);
+
+    const first = session.firstName || "there";
+    const active = (): Conversation | undefined => conversations.find((c) => c.id === activeId);
+
+    const toBottom = (force = false): void => {
+      const near = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 140;
+      if (force || near) scroll.scrollTop = scroll.scrollHeight;
+    };
+
+    const messageEl = (who: "bot" | "you"): HTMLElement => {
+      const el = document.createElement("article");
+      el.className = `cx-msg cx-msg--${who}`;
+      const name = document.createElement("span");
+      name.className = "cx-who";
+      name.textContent = who === "bot" ? "Daktarly" : first;
+      const body = document.createElement("div");
+      body.className = "cx-body";
+      el.append(name, body);
+      return el;
+    };
+
+    const drawHistory = (): void => {
+      history.innerHTML = [...conversations]
+        .reverse()
+        .map(
+          (c) =>
+            `<li><button type="button" class="cx-item${c.id === activeId ? " is-active" : ""}" data-id="${c.id}">${esc(c.title)}</button></li>`,
+        )
+        .join("");
+    };
+
+    const drawThread = (): void => {
+      const convo = active();
+      title.textContent = convo?.title ?? "New chat";
+      thread.innerHTML = "";
+      if (!convo || convo.messages.length === 0) {
+        thread.innerHTML = `
+          <div class="cx-empty">
+            <h1 class="cx-hello">Hello, <span class="cx-name">${esc(first)}</span></h1>
+            <p class="cx-sub">How can I help you today?</p>
+            <ul class="cx-suggest">${suggestions
+              .map((s) => `<li><button type="button" class="chip" data-prompt="${esc(s)}">${esc(s)}</button></li>`)
+              .join("")}</ul>
+          </div>`;
+        return;
+      }
+      for (const m of convo.messages) {
+        const el = messageEl(m.who);
+        el.querySelector(".cx-body")!.innerHTML = blocksHtml(m.blocks);
+        thread.append(el);
+      }
+      toBottom(true);
+    };
+
+    const setStreaming = (on: boolean): void => {
+      streaming = on;
+      sendBtn.innerHTML = on ? stop : send;
+      sendBtn.setAttribute("aria-label", on ? "Stop" : "Send");
+      sendBtn.classList.toggle("is-stop", on);
+    };
+
+    // Writes the reply into the page a few words at a time, like a real assistant.
+    const stream = (convo: Conversation): void => {
+      const blocks = randomReply();
+      const el = messageEl("bot");
+      const body = el.querySelector<HTMLElement>(".cx-body")!;
+      body.innerHTML = `<span class="cx-typing" aria-label="Daktarly is typing"><i></i><i></i><i></i></span>`;
+      thread.append(el);
+      toBottom(true);
+      setStreaming(true);
+
+      // Flatten into a list of steps: which block, and how many words of it are shown.
+      const parts = blocks.map((b) => (b.type === "ul" || b.type === "ol" ? b.items : [b.text]));
+      const totals = parts.map((items) => items.map((t) => t.split(" ")));
+      let bi = 0;
+      let ii = 0;
+      let wi = 0;
+      const shown: Block[] = [];
+
+      const finish = (): void => {
+        window.clearInterval(timer);
+        cancel = null;
+        convo.messages.push({ who: "bot", blocks: shown.length ? shown : blocks });
+        body.innerHTML = blocksHtml(convo.messages[convo.messages.length - 1].blocks);
+        setStreaming(false);
+        toBottom();
+      };
+      cancel = finish;
+
+      const start = window.setTimeout(() => {
+        timer = window.setInterval(() => {
+          const b = blocks[bi];
+          const words = totals[bi][ii];
+          wi = Math.min(words.length, wi + 2 + Math.floor(Math.random() * 3));
+          const text = words.slice(0, wi).join(" ");
+
+          // Rebuild what is visible so far.
+          const done = blocks.slice(0, bi);
+          let current: Block;
+          if (b.type === "ul" || b.type === "ol") {
+            current = { type: b.type, items: [...b.items.slice(0, ii), text] };
+          } else current = { ...b, text };
+          shown.length = 0;
+          shown.push(...done, current);
+          body.innerHTML = blocksHtml(shown);
+          toBottom();
+
+          if (wi >= words.length) {
+            wi = 0;
+            ii += 1;
+            if (ii >= totals[bi].length) {
+              ii = 0;
+              bi += 1;
+            }
+            if (bi >= blocks.length) {
+              shown.length = 0;
+              finish();
+            }
+          }
+        }, 55);
+      }, 700);
+
+      const innerCancel = cancel;
+      cancel = () => {
+        window.clearTimeout(start);
+        // Stopping keeps whatever has been written so far.
+        if (!shown.length) shown.push(...blocks.slice(0, 1));
+        innerCancel();
+      };
+    };
+
+    const submit = (text: string): void => {
+      if (streaming) return;
+      let convo = active();
+      if (!convo) {
+        convo = { id: nextId++, title: text.length > 34 ? `${text.slice(0, 34).trimEnd()}…` : text, messages: [] };
+        conversations.push(convo);
+        activeId = convo.id;
+        drawHistory();
+        title.textContent = convo.title;
+        thread.innerHTML = "";
+      }
+      convo.messages.push({ who: "you", blocks: textBlocks(text) });
+      const el = messageEl("you");
+      el.querySelector(".cx-body")!.innerHTML = blocksHtml(textBlocks(text));
+      thread.querySelector(".cx-empty")?.remove();
+      thread.append(el);
+      toBottom(true);
+      stream(convo);
+    };
+
+    const resize = (): void => {
+      field.style.height = "auto";
+      field.style.height = `${Math.min(field.scrollHeight, 176)}px`;
+    };
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (streaming) {
+        cancel?.();
+        return;
+      }
+      const text = field.value.trim();
+      if (!text) return;
+      field.value = "";
+      resize();
+      submit(text);
+    });
+
+    field.addEventListener("input", resize);
+    field.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    thread.addEventListener("click", (e) => {
+      const chip = (e.target as Element).closest<HTMLElement>("[data-prompt]");
+      if (chip) submit(chip.dataset.prompt!);
+    });
+
+    const closeSide = (): void => side.classList.remove("is-side-open");
+    root.querySelector("#cx-toggle")!.addEventListener("click", () => side.classList.toggle("is-side-open"));
+    root.querySelector("#cx-shade")!.addEventListener("click", closeSide);
+
+    root.querySelector("#cx-new")!.addEventListener("click", () => {
+      if (streaming) cancel?.();
+      activeId = null;
+      drawHistory();
+      drawThread();
+      closeSide();
+      field.focus();
+    });
+
+    history.addEventListener("click", (e) => {
+      const item = (e.target as Element).closest<HTMLElement>("[data-id]");
+      if (!item) return;
+      if (streaming) cancel?.();
+      activeId = Number(item.dataset.id);
+      drawHistory();
+      drawThread();
+      closeSide();
+    });
+
+    drawHistory();
+    drawThread();
+  };
+
+  paint();
+  window.addEventListener("daktarly-auth", paint);
+  return () => {
+    cancel?.();
+    window.clearInterval(timer);
+    window.removeEventListener("daktarly-auth", paint);
+  };
+};

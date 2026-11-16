@@ -1,0 +1,127 @@
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "./firebase";
+import { doctors as sampleDoctors } from "./doctorsData";
+import type { Doctor, Slot } from "./doctorsData";
+import { clinics as sampleClinics } from "./clinicsData";
+import type { Clinic } from "./clinicsData";
+
+// Doctors and clinics come from Firestore ("doctors" and "clinics" collections, filled by `npm run seed`).
+// Anyone can read them (see firestore.rules) but nobody can change them from the website.
+// If the database is empty or cannot be reached, the sample data in doctorsData.ts and clinicsData.ts is used,
+// so the site keeps working.
+
+export interface Catalog {
+  doctors: Doctor[];
+  clinics: Clinic[];
+  source: "database" | "sample";
+}
+
+const slotKeys: Slot[] = ["morning", "afternoon", "evening"];
+
+const str = (v: unknown, fallback = ""): string => (typeof v === "string" ? v : fallback);
+const num = (v: unknown, fallback = 0): number => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+
+const toDoctor = (id: string, d: Record<string, unknown>): Doctor => ({
+  id,
+  clinicId: str(d.clinicId),
+  name: str(d.name, "Doctor"),
+  specialty: str(d.specialty),
+  hospital: str(d.hospital),
+  area: str(d.area),
+  rating: num(d.rating),
+  reviews: num(d.reviews),
+  fee: num(d.fee),
+  days: Array.isArray(d.days) ? d.days.filter((x): x is number => typeof x === "number") : [],
+  slots: strings(d.slots).filter((x): x is Slot => (slotKeys as string[]).includes(x)),
+  capacity: num(d.capacity, 20),
+  degrees: str(d.degrees),
+  experience: num(d.experience),
+  about: str(d.about),
+  bio: str(d.bio),
+  treats: strings(d.treats),
+  keywords: strings(d.keywords),
+  photo: str(d.photo) || undefined,
+});
+
+const toClinic = (id: string, d: Record<string, unknown>): Clinic => ({
+  id,
+  name: str(d.name, "Hospital"),
+  kind: d.kind === "Clinic" ? "Clinic" : "Hospital",
+  area: str(d.area),
+  address: str(d.address),
+  phone: str(d.phone),
+  hours: strings(d.hours),
+  about: str(d.about),
+  photo: str(d.photo) || undefined,
+  services: strings(d.services),
+  treatments: strings(d.treatments),
+  advancements: strings(d.advancements),
+  limitations: strings(d.limitations),
+});
+
+let cached: Promise<Catalog> | null = null;
+
+const fetchCatalog = async (): Promise<Catalog> => {
+  if (!db) return { doctors: sampleDoctors, clinics: sampleClinics, source: "sample" };
+  try {
+    const [d, c] = await Promise.all([getDocs(collection(db, "doctors")), getDocs(collection(db, "clinics"))]);
+    if (d.empty || c.empty) throw new Error("The doctors or clinics collection is empty. Run `npm run seed`.");
+    return {
+      doctors: d.docs.map((x) => toDoctor(x.id, x.data())),
+      clinics: c.docs.map((x) => toClinic(x.id, x.data())),
+      source: "database",
+    };
+  } catch (e) {
+    console.warn("Using the sample doctors and clinics:", e);
+    return { doctors: sampleDoctors, clinics: sampleClinics, source: "sample" };
+  }
+};
+
+// A copy of the doctors and hospitals is kept in this browser, so repeat visits show them at once while a fresh
+// copy is fetched in the background. (Only public data is kept: never appointments or personal details.)
+const SAVED_KEY = "daktarly.catalog.v1";
+const SAVED_MINUTES = 30;
+
+const readSaved = (): Catalog | null => {
+  try {
+    const raw = localStorage.getItem(SAVED_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { at: number; data: Catalog };
+    return Date.now() - saved.at < SAVED_MINUTES * 60000 && saved.data.doctors?.length ? saved.data : null;
+  } catch {
+    return null;
+  }
+};
+
+const save = (catalog: Catalog): void => {
+  if (catalog.source !== "database") return; // the sample fallback is not worth keeping
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify({ at: Date.now(), data: catalog }));
+  } catch {
+    /* storage is full or unavailable */
+  }
+};
+
+export const loadCatalog = (): Promise<Catalog> => {
+  if (cached) return cached;
+  const saved = readSaved();
+  if (saved) {
+    cached = Promise.resolve(saved);
+    // Refresh behind the scenes: pages opened later in this visit use the fresh copy.
+    void fetchCatalog().then((fresh) => {
+      save(fresh);
+      if (fresh.source === "database") cached = Promise.resolve(fresh);
+    });
+    return cached;
+  }
+  cached = fetchCatalog().then((fresh) => {
+    save(fresh);
+    return fresh;
+  });
+  return cached;
+};
+
+export const doctorsAt = (catalog: Catalog, clinicId: string): Doctor[] =>
+  catalog.doctors.filter((d) => d.clinicId === clinicId).sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);

@@ -1,0 +1,145 @@
+import { avatar, esc } from "../components/doctorCard";
+import { initBooking, renderBooking } from "../components/booking";
+import { photoImg } from "../cloudinary";
+import { initReviews, renderReviews } from "../components/reviews";
+import { icons } from "../icons";
+import { loadCatalog } from "../catalog";
+import { getSession } from "../auth";
+import { slotLabels } from "../doctorsData";
+import type { Doctor } from "../doctorsData";
+import { currentSection } from "../router";
+
+const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// The next date (today or later) on which the doctor sits, e.g. "Sunday, 15 November".
+const nextAvailable = (d: Doctor): string => {
+  const now = new Date();
+  for (let i = 0; i < 14; i++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    if (d.days.includes(day.getDay())) {
+      const label = day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+      return i === 0 ? `Today, ${label}` : label;
+    }
+  }
+  return "";
+};
+
+const slotsText = (d: Doctor): string => d.slots.map((s) => slotLabels[s] ?? s).join(", ");
+
+const block = (title: string, body: string): string => `
+<section class="pf-block">
+  <h2>${title}</h2>
+  ${body}
+</section>`;
+
+const page = (d: Doctor): string => {
+  const next = nextAvailable(d);
+  // Signed-in patients get the Back button in the header, so no second link is needed.
+  const back = getSession() ? "" : `<a class="ulink ulink--ink back-inline" href="#/doctors/find">${icons.arrowLeft}<span>All doctors</span></a>`;
+  return `
+<div class="wrap">
+  <header class="doc-hero dd-hero">
+    <div class="dd-copy">
+      ${back}
+      <h1>${esc(d.name)}</h1>
+      <p class="lead">${esc(d.specialty)} · ${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)}</p>
+      <div class="svc-actions">
+        <button class="btn btn--solid btn--plain" type="button" id="dd-book"><span class="btn-inner"><span class="btn-text">Book appointment</span></span></button>
+      </div>
+    </div>
+    <div class="dd-photo">${d.photo ? photoImg(d.photo, { w: 416, h: 416, eager: true }) : avatar}</div>
+  </header>
+
+  <dl class="dash-stats">
+    <div><dt>Rating</dt><dd id="dd-rating">${d.rating.toFixed(1)}</dd><dd class="dd-sub" id="dd-rating-sub">Sample rating</dd></div>
+    <div><dt>Consultation fee</dt><dd>৳${d.fee.toLocaleString("en")}</dd></div>
+    <div><dt>Experience</dt><dd>${d.experience}</dd><dd class="dd-sub">${d.experience === 1 ? "year" : "years"}</dd></div>
+  </dl>
+
+  <div class="pf-grid">
+    <div class="pf-main">
+      ${renderBooking(`Book an appointment with ${esc(d.name)}`)}
+
+      ${block(
+        "About",
+        `<p>${esc(d.about)}</p>
+         ${d.bio ? `<blockquote class="pf-quote"><p>${esc(d.bio)}</p><footer>In ${esc(d.name.replace(/^Dr\.\s*/, "Dr. "))}’s own words</footer></blockquote>` : ""}`,
+      )}
+
+      ${d.treats.length ? block("What I treat", `<ul class="points">${d.treats.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`) : ""}
+
+      ${block(
+        "Qualifications",
+        `<ul class="dd-facts">
+           <li><span>Degrees</span><strong>${esc(d.degrees)}</strong></li>
+           <li><span>Specialty</span><strong>${esc(d.specialty)}</strong></li>
+           <li><span>Experience</span><strong>${d.experience} ${d.experience === 1 ? "year" : "years"}</strong></li>
+         </ul>`,
+      )}
+
+      ${block(
+        "Availability",
+        `${next ? `<p class="dd-next">Next available: <strong>${next}</strong></p>` : `<p>No chamber days are listed yet.</p>`}
+         <ul class="dd-facts">
+           ${dayNames
+             .map((name, i) =>
+               d.days.includes(i)
+                 ? `<li><span>${name}</span><strong>${slotsText(d)}</strong></li>`
+                 : `<li class="is-off"><span>${name}</span><strong>Not available</strong></li>`,
+             )
+             .join("")}
+         </ul>`,
+      )}
+
+      ${block(
+        "Where to find the doctor",
+        `<p>${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)}, ${esc(d.area)}, Dhaka</p>
+         <p class="doc-note">Sample doctor profile for now. Real profiles are added once doctors are verified.</p>`,
+      )}
+    </div>
+
+    <aside class="pf-side">
+      ${renderReviews(`What patients say`)}
+    </aside>
+  </div>
+</div>`;
+};
+
+export const renderDoctorDetail = (): string => `<div id="dd-root"><div class="wrap"><p class="dr-empty">Loading…</p></div></div>`;
+
+export const initDoctorDetail = (): (() => void) => {
+  const root = document.querySelector<HTMLElement>("#dd-root")!;
+  const id = currentSection();
+
+  void loadCatalog().then((catalog) => {
+    if (!root.isConnected) return; // the person already left this page
+    const doctor = catalog.doctors.find((d) => d.id === id);
+    if (!doctor) {
+      document.title = "Doctor not found · Daktarly";
+      root.innerHTML = `<div class="wrap"><header class="doc-hero"><h1>Doctor not found</h1><p class="lead">We could not find this doctor. They may have been removed.</p><div class="svc-actions"><a class="ulink" href="#/doctors/find"><span>Find a doctor</span>${icons.arrowRight}</a></div></header></div>`;
+      return;
+    }
+    document.title = `${doctor.name} · Daktarly`;
+    root.innerHTML = page(doctor);
+
+    root.querySelector("#dd-book")!.addEventListener("click", () => {
+      root.querySelector("#bk-root")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    initBooking(root.querySelector<HTMLElement>("#bk-root")!, { doctors: [doctor], doctorId: doctor.id, source: catalog.source });
+
+    // Once patient reviews exist, the rating shown is their average instead of the sample number.
+    initReviews(root.querySelector<HTMLElement>("#rv-root")!, {
+      type: "doctor",
+      id: doctor.id,
+      name: doctor.name,
+      onSummary: (s) => {
+        if (!s.count) return;
+        root.querySelector("#dd-rating")!.textContent = s.average.toFixed(1);
+        root.querySelector("#dd-rating-sub")!.textContent = `${s.count} patient ${s.count === 1 ? "review" : "reviews"}`;
+      },
+    });
+  });
+
+  return () => undefined;
+};
