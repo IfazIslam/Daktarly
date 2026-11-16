@@ -23,7 +23,8 @@ const paragraph = (): string => Array.from({ length: between(2, 4) }, sentence).
 export type Block =
   | { type: "p"; text: string }
   | { type: "h"; text: string }
-  | { type: "ul" | "ol"; items: string[] };
+  | { type: "ul"; items: string[] }
+  | { type: "ol"; items: string[] };
 
 // A random reply made of a few paragraphs, sometimes with a heading and a list, to exercise the layout.
 export const randomReply = (): Block[] => {

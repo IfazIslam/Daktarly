@@ -158,7 +158,7 @@ export const initDoctors = (): (() => void) => {
     title.textContent = "Top rated doctors";
     note.textContent = "Sorted by rating · sample doctors for now";
     grid.innerHTML = loaded
-      ? [...all].sort(byRating).slice(0, TOP_COUNT).map(doctorCard).join("")
+      ? [...all].sort(byRating).slice(0, TOP_COUNT).map((d) => doctorCard(d)).join("")
       : `<p class="dr-empty">Loading doctors…</p>`;
   };
 
@@ -179,7 +179,7 @@ export const initDoctors = (): (() => void) => {
     title.textContent = `${found.length} ${found.length === 1 ? "doctor" : "doctors"} found`;
     note.textContent = "Top rated first · sample doctors for now";
     grid.innerHTML = found.length
-      ? found.map(doctorCard).join("")
+      ? found.map((d) => doctorCard(d)).join("")
       : `<p class="dr-empty">No doctors match these filters yet. Try another area, date or hospital, or clear the filters.</p>`;
   };
 
