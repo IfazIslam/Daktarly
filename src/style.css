@@ -4395,3 +4395,7 @@ a.link-btn {
   opacity: 0.5;
   cursor: wait;
 }
+
+.cx-error {
+  color: #9b2c2c;
+}

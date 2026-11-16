@@ -31,7 +31,11 @@ MAIL_FROM_NAME             Daktarly
 FIREBASE_SERVICE_ACCOUNT   the whole text of serviceAccountKey.json
 ```
 `FIREBASE_SERVICE_ACCOUNT`: Firebase console > Project settings > Service accounts > **Generate new private key**, open the downloaded file, copy everything (it is JSON) and paste it as the value.
-Do **not** add the Gemini key or the Cloudinary API secret yet: nothing uses them.
+```
+GEMINI_API_KEY            your Google AI Studio key, used by api/chat.ts for the chatbot
+GEMINI_MODEL              optional, defaults to gemini-2.5-flash
+```
+Do **not** add the Cloudinary API secret yet: nothing uses it. After adding the Gemini key, **redeploy** so the chatbot can use it.
 
 ## 3. After the first deploy
 1. Open your Vercel address (for example `https://daktarly.vercel.app`).

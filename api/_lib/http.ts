@@ -5,9 +5,19 @@ import { RateLimitError, ResetError } from "./passwordReset.js";
 
 type Req = IncomingMessage & { body?: unknown };
 
-export type Handler = (body: Record<string, unknown>, ip: string) => Promise<Record<string, unknown>>;
+export type Handler = (body: Record<string, unknown>, ip: string, req: Req) => Promise<Record<string, unknown>>;
 
-const MAX_BODY = 10_000; // bytes: these requests are tiny
+const MAX_BODY = 10_000; // bytes: the default, these requests are tiny
+
+// For errors whose message is safe to show the visitor, with the status to answer with (for example 401).
+export class HttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
 
 const send = (res: ServerResponse, status: number, body: Record<string, unknown>): void => {
   res.statusCode = status;
@@ -30,7 +40,7 @@ const cors = (req: Req, res: ServerResponse): void => {
   if (origin && allowedOrigins().includes(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
     res.setHeader("Access-Control-Max-Age", "600");
   }
 };
@@ -40,7 +50,7 @@ export const clientIp = (req: Req): string => {
   return forwarded || String(req.headers["x-real-ip"] ?? "") || req.socket?.remoteAddress || "unknown";
 };
 
-const readJson = async (req: Req): Promise<Record<string, unknown>> => {
+const readJson = async (req: Req, maxBody: number): Promise<Record<string, unknown>> => {
   const bad = new ResetError("That request could not be read. Please try again.");
   let raw: unknown = req.body; // Vercel has usually read it already
   if (raw === undefined) {
@@ -48,13 +58,13 @@ const readJson = async (req: Req): Promise<Record<string, unknown>> => {
     let size = 0;
     for await (const chunk of req) {
       size += (chunk as Buffer).length;
-      if (size > MAX_BODY) throw bad;
+      if (size > maxBody) throw bad;
       chunks.push(chunk as Buffer);
     }
     raw = Buffer.concat(chunks).toString("utf8");
   }
   if (typeof raw === "string") {
-    if (raw.length > MAX_BODY) throw bad;
+    if (raw.length > maxBody) throw bad;
     try {
       raw = JSON.parse(raw || "{}");
     } catch {
@@ -66,7 +76,7 @@ const readJson = async (req: Req): Promise<Record<string, unknown>> => {
 };
 
 export const route =
-  (run: Handler) =>
+  (run: Handler, options: { maxBody?: number } = {}) =>
   async (req: Req, res: ServerResponse): Promise<void> => {
     cors(req, res);
     if (req.method === "OPTIONS") {
@@ -79,11 +89,12 @@ export const route =
       return send(res, 405, { error: "Method not allowed." });
     }
     try {
-      send(res, 200, await run(await readJson(req), clientIp(req)));
+      send(res, 200, await run(await readJson(req, options.maxBody ?? MAX_BODY), clientIp(req), req));
     } catch (e) {
+      if (e instanceof HttpError) return send(res, e.status, { error: e.message });
       if (e instanceof ResetError) return send(res, 400, { error: e.message });
       if (e instanceof RateLimitError) return send(res, 429, { error: e.message });
-      console.error("Password reset error:", e); // the details stay in the Vercel logs
+      console.error("API error:", e); // the details stay in the Vercel logs
       send(res, 500, { error: "Something went wrong. Please try again in a moment." });
     }
   };

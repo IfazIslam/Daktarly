@@ -10,7 +10,7 @@ import type { Deps, ResetRecord } from "./passwordReset.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const app = () => {
+export const app = () => {
   const existing = getApps()[0];
   if (existing) return existing;
   const key = process.env.FIREBASE_SERVICE_ACCOUNT;

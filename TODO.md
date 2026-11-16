@@ -35,7 +35,7 @@ Built from the "Full Website Development Checklist" PDF and checked against what
 | 5 | Find clinics | ✅ | `#/clinics`: search by name, area or specialty |
 | 6 | Clinic details page | ✅ | Doctors, services, treatments, advancements, things to know, contact, booking and reviews (hospitals fill in their own details later) |
 | 7 | Specialties | 🟡 | Services page exists. Add a page to browse by specialty |
-| 8 | AI assistant | 🟡 | Chat screen is built and streams placeholder text. Needs the real assistant (section 2) |
+| 8 | AI assistant | 🟡 | Chat screen calls Gemini through api/chat.ts (needs GEMINI_API_KEY on Vercel). Doctor recommendations still to add (section 2) |
 | 9 | Contact us | ⬜ | Contact form and page. Only phone and email in header and footer now |
 | 10 | Login | ✅ | Real login with Firebase (email and password, Google) |
 | 11 | Register | ✅ | Two-step sign up with calendar and 8 health questions, saved to Firestore |

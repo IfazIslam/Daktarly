@@ -4,8 +4,9 @@ import { displayName, getSession } from "../auth";
 import { avatarInner } from "../photos";
 import type { Profile } from "../auth";
 import { hideScrollbarWhenIdle } from "../ui";
-import { randomReply } from "../chatText";
+import { parseReply, plainText } from "../chatText";
 import type { Block } from "../chatText";
+import { askAssistant, AssistantError, profileContext } from "../assistant";
 
 const robot = `
 <svg class="robot" viewBox="0 0 260 260" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" role="img" aria-label="Illustration of a friendly assistant robot">
@@ -83,6 +84,7 @@ ${row(
 interface Message {
   who: "bot" | "you";
   blocks: Block[];
+  text: string; // what is sent back to the assistant as the conversation so far
 }
 
 interface Conversation {
@@ -94,32 +96,7 @@ interface Conversation {
 const textBlocks = (text: string): Block[] => [{ type: "p", text }];
 
 let nextId = 1;
-const conversations: Conversation[] = [
-  {
-    id: nextId++,
-    title: "Headache for two days",
-    messages: [
-      { who: "you", blocks: textBlocks("I have had a headache for two days.") },
-      { who: "bot", blocks: randomReply() },
-    ],
-  },
-  {
-    id: nextId++,
-    title: "Questions before my check-up",
-    messages: [
-      { who: "you", blocks: textBlocks("What should I ask at my check-up?") },
-      { who: "bot", blocks: randomReply() },
-    ],
-  },
-  {
-    id: nextId++,
-    title: "Finding a cardiologist",
-    messages: [
-      { who: "you", blocks: textBlocks("How do I find a good cardiologist?") },
-      { who: "bot", blocks: randomReply() },
-    ],
-  },
-];
+const conversations: Conversation[] = [];
 let activeId: number | null = null; // null = a new, empty chat
 
 const suggestions = [
@@ -166,7 +143,7 @@ const chatApp = (p: Profile): string => `
         <textarea name="msg" rows="1" placeholder="Message Daktarly" aria-label="Your message"></textarea>
         <button class="cx-send" type="submit" id="cx-send" aria-label="Send">${send}</button>
       </div>
-      <p class="cx-note">Test mode: replies are random placeholder text. In an emergency call 999.</p>
+      <p class="cx-note">Daktarly’s assistant can make mistakes and is not a doctor. In an emergency call 999.</p>
     </form>
   </section>
 </div>`;
@@ -262,9 +239,8 @@ export const initChat = (): (() => void) => {
       sendBtn.classList.toggle("is-stop", on);
     };
 
-    // Writes the reply into the page a few words at a time, like a real assistant.
-    const stream = (convo: Conversation): void => {
-      const blocks = randomReply();
+    // Asks the assistant (Gemini, through the server) and writes its reply into the page a few words at a time.
+    const respond = async (convo: Conversation): Promise<void> => {
       const el = messageEl("bot");
       const body = el.querySelector<HTMLElement>(".cx-body")!;
       body.innerHTML = `<span class="cx-typing" aria-label="Daktarly is typing"><i></i><i></i><i></i></span>`;
@@ -272,64 +248,73 @@ export const initChat = (): (() => void) => {
       toBottom(true);
       setStreaming(true);
 
-      // Flatten into a list of steps: which block, and how many words of it are shown.
-      const parts = blocks.map((b) => (b.type === "ul" || b.type === "ol" ? b.items : [b.text]));
-      const totals = parts.map((items) => items.map((t) => t.split(" ")));
+      const controller = new AbortController();
+      let blocks: Block[] = [];
+      let shown: Block[] = [];
+      let stopped = false;
+
+      const done = (): void => {
+        window.clearInterval(timer);
+        cancel = null;
+        setStreaming(false);
+      };
+
+      // Stop button (or leaving the chat): keep what has been written so far, if anything.
+      cancel = () => {
+        stopped = true;
+        controller.abort();
+        done();
+        if (shown.length) {
+          convo.messages.push({ who: "bot", blocks: shown, text: plainText(shown) });
+          body.innerHTML = blocksHtml(shown);
+        } else el.remove();
+      };
+
+      const history = convo.messages.map((m) => ({ role: m.who === "you" ? ("user" as const) : ("model" as const), text: m.text }));
+      let reply: string;
+      try {
+        reply = await askAssistant(history, profileContext(session), controller.signal);
+      } catch (e) {
+        if (stopped) return;
+        done();
+        const message = e instanceof AssistantError ? e.message : "Something went wrong. Please try again in a moment.";
+        if (!(e instanceof AssistantError)) console.error("Chat failed:", e);
+        body.innerHTML = `<p class="cx-error" role="alert">${esc(message)}</p>`;
+        toBottom();
+        return;
+      }
+      if (stopped) return;
+
+      blocks = parseReply(reply);
+      const totals = blocks.map((b) => (b.type === "ul" || b.type === "ol" ? b.items : [b.text]).map((t) => t.split(" ")));
       let bi = 0;
       let ii = 0;
       let wi = 0;
-      const shown: Block[] = [];
 
-      const finish = (): void => {
-        window.clearInterval(timer);
-        cancel = null;
-        convo.messages.push({ who: "bot", blocks: shown.length ? shown : blocks });
-        body.innerHTML = blocksHtml(convo.messages[convo.messages.length - 1].blocks);
-        setStreaming(false);
+      timer = window.setInterval(() => {
+        const b = blocks[bi];
+        const words = totals[bi][ii];
+        wi = Math.min(words.length, wi + 3 + Math.floor(Math.random() * 3));
+        const text = words.slice(0, wi).join(" ");
+        const current: Block = b.type === "ul" || b.type === "ol" ? { type: b.type, items: [...b.items.slice(0, ii), text] } : { ...b, text };
+        shown = [...blocks.slice(0, bi), current];
+        body.innerHTML = blocksHtml(shown);
         toBottom();
-      };
-      cancel = finish;
 
-      const start = window.setTimeout(() => {
-        timer = window.setInterval(() => {
-          const b = blocks[bi];
-          const words = totals[bi][ii];
-          wi = Math.min(words.length, wi + 2 + Math.floor(Math.random() * 3));
-          const text = words.slice(0, wi).join(" ");
-
-          // Rebuild what is visible so far.
-          const done = blocks.slice(0, bi);
-          let current: Block;
-          if (b.type === "ul" || b.type === "ol") {
-            current = { type: b.type, items: [...b.items.slice(0, ii), text] };
-          } else current = { ...b, text };
-          shown.length = 0;
-          shown.push(...done, current);
-          body.innerHTML = blocksHtml(shown);
+        if (wi < words.length) return;
+        wi = 0;
+        ii += 1;
+        if (ii >= totals[bi].length) {
+          ii = 0;
+          bi += 1;
+        }
+        if (bi >= blocks.length) {
+          done();
+          convo.messages.push({ who: "bot", blocks, text: reply });
+          body.innerHTML = blocksHtml(blocks);
           toBottom();
-
-          if (wi >= words.length) {
-            wi = 0;
-            ii += 1;
-            if (ii >= totals[bi].length) {
-              ii = 0;
-              bi += 1;
-            }
-            if (bi >= blocks.length) {
-              shown.length = 0;
-              finish();
-            }
-          }
-        }, 55);
-      }, 700);
-
-      const innerCancel = cancel;
-      cancel = () => {
-        window.clearTimeout(start);
-        // Stopping keeps whatever has been written so far.
-        if (!shown.length) shown.push(...blocks.slice(0, 1));
-        innerCancel();
-      };
+        }
+      }, 40);
     };
 
     const submit = (text: string): void => {
@@ -343,13 +328,13 @@ export const initChat = (): (() => void) => {
         title.textContent = convo.title;
         thread.innerHTML = "";
       }
-      convo.messages.push({ who: "you", blocks: textBlocks(text) });
+      convo.messages.push({ who: "you", blocks: textBlocks(text), text });
       const el = messageEl("you");
       el.querySelector(".cx-body")!.innerHTML = blocksHtml(textBlocks(text));
       thread.querySelector(".cx-empty")?.remove();
       thread.append(el);
       toBottom(true);
-      stream(convo);
+      void respond(convo);
     };
 
     const resize = (): void => {
