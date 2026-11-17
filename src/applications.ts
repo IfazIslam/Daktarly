@@ -102,6 +102,8 @@ export interface DoctorProfileForm {
   hospital: string;
   area: string;
   fee: number;
+  feeFollowUp: number;
+  followUpDays: number;
   days: number[];
   slots: string[];
   capacity: number;
@@ -112,19 +114,56 @@ export interface DoctorProfileForm {
 export const saveDoctorProfile = (profile: DoctorProfileForm): Promise<{ ok: true; doctorId: string }> =>
   post("/api/staff/profile", { ...profile }, true);
 
-// ---------- Doctor's patients for the day ----------
+// ---------- The doctor's queue ----------
 
-export type Visit = "waiting" | "checked-in" | "in-session" | "done" | "no-show";
+export type Visit = "waiting" | "checked-in" | "done" | "no-show" | "rejected";
 
-export interface DayPatient {
+// One booking as the doctor's panel sees it.
+export interface QueueRow {
   id: string;
   token: number;
   name: string;
+  patientId: string;
   session: string;
+  date: string;
   visit: Visit;
+  checkedInAt: number; // milliseconds, 0 when not checked in
+  checkedOutAt: number;
+  durationSec: number;
+  patientType: string; // "new" or "follow-up" once checked in
+  feeCharged: number;
 }
 
-export const fetchDayPatients = async (date: string): Promise<DayPatient[]> =>
-  (await post<{ ok: true; patients: DayPatient[] }>("/api/staff/patients", { date }, true)).patients;
+// The bookings of one day, or all of them (the backup way, when the panel cannot listen to the database).
+export const fetchRows = async (date: string | null): Promise<QueueRow[]> =>
+  (await post<{ ok: true; rows: QueueRow[] }>("/api/staff/patients", date ? { date } : { all: true }, true)).rows;
 
-export const setVisit = (id: string, visit: Visit): Promise<{ ok: true }> => post("/api/staff/visit", { id, visit }, true);
+// Check in, check out, did not come, reject. The server only accepts it for the patient first in line.
+export const setVisit = (id: string, visit: Visit): Promise<{ ok: true; patientType: string; feeCharged: number }> =>
+  post("/api/staff/visit", { id, visit }, true);
+
+export interface CurrentPatient {
+  appointmentId: string;
+  token: number;
+  name: string;
+  photo: string;
+  age: number | null;
+  sex: string;
+  checkedInAt: number;
+  patientType: string;
+  feeCharged: number;
+  health: {
+    frequency: string;
+    problems: string[];
+    conditions: string[];
+    duration: string;
+    impact: string;
+    medicines: string;
+    allergies: string[];
+    tobacco: string;
+  };
+}
+
+// The patient who is checked in right now (a short profile), or null.
+export const fetchCurrentPatient = async (): Promise<CurrentPatient | null> =>
+  (await post<{ ok: true; patient: CurrentPatient | null }>("/api/staff/current", {}, true)).patient;

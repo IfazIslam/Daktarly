@@ -121,9 +121,11 @@ const render = (): void => {
     location.hash = "#/home";
     return;
   }
-  const focus = isFocusPage(route.path, signedIn);
-
   const section = currentSection();
+  // The doctor's three tabs (Home, Queue, Patient view) have no Back button; only the pages opened from the
+  // profile menu (Admin panel, Dashboard) do.
+  const staffTab = route.path === "staff" && !["admin", "dashboard"].includes(section);
+  const focus = isFocusPage(route.path, signedIn) && !staffTab;
 
   // Same page, different section: just scroll. (A doctor or hospital page with another id is a new page.)
   const otherId = idPages.includes(route.path) && section !== lastSection;

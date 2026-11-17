@@ -33,6 +33,8 @@ const toDoctor = (id: string, d: Record<string, unknown>): Doctor => ({
   rating: num(d.rating),
   reviews: num(d.reviews),
   fee: num(d.fee),
+  feeFollowUp: num(d.feeFollowUp) || undefined,
+  followUpDays: num(d.followUpDays) || undefined,
   days: Array.isArray(d.days) ? d.days.filter((x): x is number => typeof x === "number") : [],
   slots: strings(d.slots).filter((x): x is Slot => (slotKeys as string[]).includes(x)),
   capacity: num(d.capacity, 20),

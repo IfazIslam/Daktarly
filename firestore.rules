@@ -107,7 +107,10 @@ service cloud.firestore {
     // Patients only ever see their own appointments. They can cancel one (never edit anything else),
     // and only until 2 hours before it starts.
     match /appointments/{aid} {
-      allow read: if signedIn() && resource.data.patientId == request.auth.uid;
+      // A patient reads their own; an approved doctor reads the bookings made with their own page (the live queue).
+      allow read: if signedIn()
+        && (resource.data.patientId == request.auth.uid
+          || get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.doctorId == resource.data.doctorId);
 
       allow create: if signedIn() && validNewAppointment(aid);
 

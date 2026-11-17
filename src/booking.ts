@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, Timestamp, where } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { displayName, getSession, parseISO } from "./auth";
 import type { Doctor, Slot } from "./doctorsData";
@@ -38,6 +38,12 @@ export interface Appointment {
   fee: number;
   status: Status;
   startsAt: Date;
+  visit: string; // set by the doctor's assistant: waiting, checked-in, done, no-show or rejected
+  checkedInAt: number; // milliseconds, 0 when not checked in
+  checkedOutAt: number;
+  durationSec: number; // the time with the doctor, from check in to check out
+  patientType: string; // "new" or "follow-up"
+  feeCharged: number;
 }
 
 // An expected problem with a clear message for the patient (a full session, too late to cancel, ...).
@@ -86,7 +92,32 @@ const toAppointment = (id: string, d: Record<string, unknown>): Appointment => {
     fee: n("fee"),
     status: (s("status") || "booked") as Status,
     startsAt: toDate(d.startsAt),
+    visit: s("visit") === "in-session" ? "checked-in" : s("visit") || "waiting",
+    checkedInAt: toDate(d.checkedInAt).getTime(),
+    checkedOutAt: toDate(d.checkedOutAt).getTime(),
+    durationSec: n("durationSec"),
+    patientType: s("patientType"),
+    feeCharged: n("feeCharged"),
   };
+};
+
+// "12 min 30 s", "45 s"
+export const formatDuration = (sec: number): string => {
+  const m = Math.floor(sec / 60);
+  const r = Math.round(sec % 60);
+  return m > 0 ? `${m} min${r ? ` ${r} s` : ""}` : `${r} s`;
+};
+
+// Follows one appointment live (for example when the doctor's assistant checks the patient in).
+export const watchAppointment = (id: string, onChange: (a: Appointment) => void): (() => void) => {
+  if (!db) return () => undefined;
+  return onSnapshot(
+    doc(db, "appointments", id),
+    (snap) => {
+      if (snap.exists()) onChange(toAppointment(snap.id, snap.data()));
+    },
+    () => undefined,
+  );
 };
 
 const store = (): NonNullable<typeof db> => {
@@ -212,6 +243,12 @@ export const bookAppointment = async (doctor: Doctor, date: string, slot: Slot, 
     fee: doctor.fee,
     status: "booked",
     startsAt,
+    visit: "waiting",
+    checkedInAt: 0,
+    checkedOutAt: 0,
+    durationSec: 0,
+    patientType: "",
+    feeCharged: 0,
   };
 };
 

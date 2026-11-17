@@ -4,7 +4,7 @@ import { requireDoctor } from "../_lib/admin.js";
 import { HttpError, route } from "../_lib/http.js";
 
 // POST /api/staff/profile   { name, specialty, degrees, experience, about, bio, treats, hospital, area, fee,
-//                             days, slots, capacity, photo }   ->   { ok: true, doctorId }
+//                             feeFollowUp, followUpDays, days, slots, capacity, photo }   ->   { ok: true, doctorId }
 // An approved doctor saves their profile. Saving it creates (or updates) their public doctor page, which is
 // what patients see. The doctor can only ever change their own page: it is tied to their login, never to an id
 // sent by the browser.
@@ -58,6 +58,8 @@ export default route(
     const experience = whole(body.experience, 0, 70, "your years of experience");
     const fee = whole(body.fee, 0, 100000, "your consultation fee");
     const capacity = whole(body.capacity ?? 20, 1, 100, "the number of patients per session");
+    const feeFollowUp = whole(body.feeFollowUp ?? 0, 0, 100000, "your follow-up fee");
+    const followUpDays = whole(body.followUpDays ?? 15, 1, 90, "the follow-up period in days");
 
     const days = [...new Set(Array.isArray(body.days) ? body.days.map(Number) : [])].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort();
     if (!days.length) throw bad("Please choose at least one day you see patients.");
@@ -88,6 +90,8 @@ export default route(
       hospital,
       area,
       fee,
+      feeFollowUp,
+      followUpDays,
       days,
       slots,
       capacity,

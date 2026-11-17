@@ -50,6 +50,7 @@ const paint = (all: Appointment[]): string => {
   <div><dt>Visits</dt><dd>${visits.length}</dd></div>
   <div><dt>Doctors seen</dt><dd>${doctors.length}</dd></div>
   <div><dt>Hospitals visited</dt><dd>${hospitals.length}</dd></div>
+  <div><dt>Time with doctors</dt><dd>${Math.round(all.reduce((t, a) => t + (a.durationSec || 0), 0) / 60)}<small> min</small></dd></div>
 </dl>
 
 <section class="svc">

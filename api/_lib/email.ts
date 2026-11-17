@@ -151,6 +151,19 @@ export const applicationApprovedEmail = (name: string, username: string, loginUr
   ),
 });
 
+// To a patient when the doctor's assistant checks them in.
+export const patientCheckedInEmail = (name: string, doctor: string, token: number, appointmentUrl: string): Omit<Message, "to"> => ({
+  subject: `You are checked in with ${doctor}`,
+  text: `Hello ${name},\n\nYou have been checked in for your appointment with ${doctor} (token ${token}). The doctor will see you now.\n\nYou can follow your appointment here:\n${appointmentUrl}\n\nDaktarly`,
+  html: layout(
+    "You are checked in",
+    `<p style="margin:0 0 12px;line-height:1.6;">Hello ${esc(name)},</p>
+     <p style="margin:0 0 16px;line-height:1.6;">You have been checked in for your appointment with <b>${esc(doctor)}</b> (token <b>${token}</b>). The doctor will see you now.</p>
+     ${button("See your appointment", appointmentUrl)}
+     <p style="margin:0;font-size:13px;line-height:1.6;color:#8a8c91;">The time you spend with the doctor is recorded and shown in your dashboard.</p>`,
+  ),
+});
+
 // To the applicant after rejection, with the reason the administrator wrote.
 export const applicationRejectedEmail = (name: string, reason: string, applyUrl: string): Omit<Message, "to"> => ({
   subject: "About your Daktarly application",

@@ -12,7 +12,9 @@ export interface Doctor {
   area: string;
   rating: number;
   reviews: number;
-  fee: number;
+  fee: number; // the fee for a new patient
+  feeFollowUp?: number; // the lower fee for a patient who visited recently (0 or missing: the same fee)
+  followUpDays?: number; // how many days after a visit the follow-up fee applies
   days: number[]; // 0 = Sunday ... 6 = Saturday
   slots: Slot[];
   capacity: number; // patients the doctor sees in one session (morning, afternoon or evening)

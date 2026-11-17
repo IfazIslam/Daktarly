@@ -91,7 +91,9 @@ export const syncAccountMenu = (): void => {
     menu.append(who);
 
     const links: [string, string][] = isStaff(session)
-      ? [["Admin panel", "#/staff"]]
+      ? session.role === "doctor_admin"
+        ? [["Home", "#/staff"], ["Admin panel", "#/staff/admin"], ["Dashboard", "#/staff/dashboard"]]
+        : [["Admin panel", "#/staff"]]
       : [
           ["My account", "#/profile"],
           ["My appointments", "#/appointments"],

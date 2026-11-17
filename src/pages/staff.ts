@@ -1,17 +1,25 @@
 import { doc, getDoc } from "firebase/firestore";
 import { displayName, getSession, isStaff } from "../auth";
 import { db } from "../firebase";
-import { ApplyError, fetchDayPatients, saveDoctorProfile, setVisit } from "../applications";
-import type { DayPatient, DoctorProfileForm, Visit } from "../applications";
+import { ApplyError, fetchCurrentPatient, saveDoctorProfile, setVisit } from "../applications";
+import type { CurrentPatient, DoctorProfileForm, QueueRow, Visit } from "../applications";
+import { formatDuration } from "../booking";
 import { UploadNetworkError, photoImg, prepareSquare, uploadImage } from "../cloudinary";
 import { initCombo } from "../components/combo";
 import { avatar } from "../components/doctorCard";
 import { places, slotLabels } from "../doctorsData";
+import { questions } from "../health";
+import type { Health } from "../health";
+import { inOrder, isActive, subscribeRows } from "../staffLive";
 
 // The home of an approved doctor or hospital admin.
-// Doctors have two pages, shown as separate bars like the rest of the site:
-//   #/staff          Home: today's patients, who is in session, check in and check out
-//   #/staff/profile  Admin panel: the public profile and the account
+// A doctor has three tabs, each a page of horizontal bars like the rest of the site:
+//   #/staff          Home      the top five patients in the queue, and today's numbers
+//   #/staff/queue    Queue     every patient today; only the first in line can be checked in or out
+//   #/staff/patient  Patient   a short profile of the patient who is checked in now (and only that patient)
+// and two pages opened from the profile menu (they have a Back button):
+//   #/staff/admin       Admin panel   the public profile, fees and account
+//   #/staff/dashboard   Dashboard     everything the doctor has done so far, live
 // Until the profile is saved, a doctor is taken through four short steps (photo, details, where and when, review).
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -19,6 +27,7 @@ const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const SLOT_KEYS = ["morning", "afternoon", "evening"];
 const STEPS = ["Photo", "About you", "Where and when", "Review"];
+const CATALOG_KEY = "daktarly.catalog.v1"; // the doctors list kept in the browser (see catalog.ts)
 
 interface Saved extends DoctorProfileForm {
   id: string;
@@ -92,6 +101,8 @@ const blank = (name: string): DoctorProfileForm => ({
   hospital: "",
   area: "",
   fee: 0,
+  feeFollowUp: 0,
+  followUpDays: 15,
   days: [],
   slots: [],
   capacity: 20,
@@ -115,6 +126,8 @@ const fromDoc = (id: string, d: Record<string, unknown>): Saved => ({
   hospital: str(d.hospital),
   area: str(d.area),
   fee: num(d.fee),
+  feeFollowUp: num(d.feeFollowUp),
+  followUpDays: num(d.followUpDays) || 15,
   days: nums(d.days),
   slots: strs(d.slots),
   capacity: num(d.capacity) || 20,
@@ -125,32 +138,38 @@ const fromDoc = (id: string, d: Record<string, unknown>): Saved => ({
 
 const dayList = (days: number[]): string => (days.length ? [...days].sort().map((d) => DAYS[d]?.slice(0, 3)).join(", ") : "-");
 const slotList = (slots: string[]): string => (slots.length ? slots.map((s) => slotLabels[s] ?? s).join(", ") : "-");
+const taka = (n: number): string => `৳${Math.round(n).toLocaleString("en")}`;
 
 const todayISO = (): string => {
   const n = new Date();
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
 };
 
-const visitText: Record<Visit, string> = {
-  waiting: "Waiting",
-  "checked-in": "Checked in",
-  "in-session": "In session",
-  done: "Seen",
-  "no-show": "Did not come",
+const clock = (since: number): string => {
+  const t = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  const h = Math.floor(t / 3600);
+  const mm = String(Math.floor((t % 3600) / 60)).padStart(2, "0");
+  const ss = String(t % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 };
 
-// What the doctor (or the assistant) can press for a patient in each state.
-const actionsFor = (v: Visit): { to: Visit; label: string }[] => {
-  switch (v) {
-    case "waiting":
-      return [{ to: "checked-in", label: "Check in" }, { to: "no-show", label: "Did not come" }];
-    case "checked-in":
-      return [{ to: "in-session", label: "Start session" }, { to: "waiting", label: "Undo" }];
-    case "in-session":
-      return [{ to: "done", label: "Finish" }, { to: "checked-in", label: "Back to waiting room" }];
-    default:
-      return [{ to: "waiting", label: "Undo" }];
-  }
+const hhmm = (ms: number): string => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+const stateText: Record<Visit, string> = {
+  waiting: "Waiting",
+  "checked-in": "With the doctor",
+  done: "Seen",
+  "no-show": "Did not come",
+  rejected: "Rejected",
+};
+
+const typeText = (t: string): string => (t === "follow-up" ? "Follow-up visit" : t === "new" ? "New patient" : "");
+
+// The label of an answer to one of the health questions.
+const healthLabel = (id: keyof Health, key: string): string => questions.find((q) => q.id === id)?.options.find((o) => o.key === key)?.label ?? key;
+const healthList = (id: keyof Health, keys: string[]): string => {
+  const real = keys.filter((k) => k !== "none");
+  return real.length ? real.map((k) => healthLabel(id, k)).join(", ") : "None";
 };
 
 // ---------- The page ----------
@@ -163,22 +182,32 @@ export const initStaff = (): (() => void) => {
   const title = document.querySelector<HTMLElement>("#stf-title")!;
   const lead = document.querySelector<HTMLElement>("#stf-lead")!;
   const nav = document.querySelector<HTMLElement>("#stf-nav")!;
-  const view = location.hash.split("?")[0].split("/")[2] === "profile" ? "profile" : "home";
+  const part = location.hash.split("?")[0].split("/")[2] ?? "";
+  const view = ["queue", "patient", "admin", "dashboard"].includes(part) ? part : "home";
   let alive = true;
-  let timer = 0;
+  const stops: (() => void)[] = []; // live listeners and timers, stopped when the page is left
 
   const heading = (t: string, l: string): void => {
     title.textContent = t;
     lead.textContent = l;
   };
 
-  const showNav = (doctorId: string): void => {
-    nav.hidden = false;
-    nav.innerHTML = `
-      <a class="chip${view === "home" ? " is-here" : ""}" href="#/staff">Home</a>
-      <a class="chip${view === "profile" ? " is-here" : ""}" href="#/staff/profile">Admin panel</a>
-      <a class="chip" href="#/doctor/${esc(doctorId)}">Patient view</a>`;
+  const showNav = (): void => {
+    nav.hidden = view === "admin" || view === "dashboard"; // those two are opened from the profile menu
+    nav.innerHTML = [
+      ["home", "Home", "#/staff"],
+      ["queue", "Queue", "#/staff/queue"],
+      ["patient", "Patient view", "#/staff/patient"],
+    ]
+      .map(([v, label, href]) => `<a class="chip${view === v ? " is-here" : ""}" href="${href}">${label}</a>`)
+      .join("");
   };
+
+  // Timers on the page (time with the doctor) tick every second.
+  const ticker = window.setInterval(() => {
+    root.querySelectorAll<HTMLElement>("[data-since]").forEach((el) => (el.textContent = clock(Number(el.dataset.since))));
+  }, 1000);
+  stops.push(() => window.clearInterval(ticker));
 
   const load = async (): Promise<{ profile: Saved | null; username: string }> => {
     const staff = await getDoc(doc(store, "staff", session.uid));
@@ -190,80 +219,281 @@ export const initStaff = (): (() => void) => {
     return { profile: snap?.exists() ? fromDoc(doctorId, snap.data()) : null, username };
   };
 
-  // ----- Home: today's patients -----
+  // ----- Today's queue: shared by Home, Queue and Patient view -----
+  let rows: QueueRow[] = []; // today's bookings, in the order they will be seen
+  let repaint: () => void = () => undefined;
+  let busy = false;
+
+  const listenToday = (doctorId: string): void => {
+    stops.push(
+      subscribeRows(doctorId, todayISO(), (list) => {
+        if (!alive || busy) return; // while a change is on its way, the screen already shows it
+        rows = list;
+        repaint();
+      }),
+    );
+  };
+
+  // A change shows at once on the screen, then the server confirms it (and only accepts the first in line).
+  const apply = async (id: string, to: Visit): Promise<void> => {
+    const before = rows;
+    const now = Date.now();
+    rows = rows.map((r) => {
+      if (r.id !== id) return r;
+      if (to === "checked-in") return { ...r, visit: to, checkedInAt: now, checkedOutAt: 0, durationSec: 0 };
+      if (to === "done") return { ...r, visit: to, checkedOutAt: now, durationSec: r.checkedInAt ? Math.round((now - r.checkedInAt) / 1000) : 0 };
+      if (to === "waiting") return { ...r, visit: to, checkedInAt: 0, checkedOutAt: 0, durationSec: 0, patientType: "", feeCharged: 0 };
+      return { ...r, visit: to };
+    });
+    busy = true;
+    repaint();
+    try {
+      const result = await setVisit(id, to);
+      rows = rows.map((r) => (r.id === id && to === "checked-in" ? { ...r, patientType: result.patientType, feeCharged: result.feeCharged } : r));
+    } catch (e) {
+      rows = before;
+      window.alert(e instanceof Error ? e.message : "Could not update this patient.");
+    } finally {
+      busy = false;
+      repaint();
+    }
+  };
+
+  root.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-visit]");
+    if (!btn || busy) return;
+    const to = btn.dataset.visit as Visit;
+    if (to === "no-show" && !window.confirm("Mark this patient as not arrived?")) return;
+    if (to === "rejected" && !window.confirm("Reject this patient? They will not be seen for this booking.")) return;
+    void apply(btn.dataset.id!, to);
+  });
+
+  const sessionName = (s: string): string => slotLabels[s] ?? s;
+  const waitingRow = (r: QueueRow, first = false): string => `
+    <li>
+      <div><strong>Token ${r.token} · ${esc(r.name)}</strong><span>${esc(sessionName(r.session))} · ${first ? "First in line" : stateText[r.visit]}</span></div>
+      <div class="dash-meta"><span>${r.visit === "checked-in" ? `<span data-since="${r.checkedInAt}">${clock(r.checkedInAt)}</span>` : "Token"}</span>${r.visit === "checked-in" ? "" : `<span class="dash-token">${r.token}</span>`}</div>
+    </li>`;
+
+  const counts = (): string => {
+    const active = rows.filter(isActive);
+    return `
+      <div><dt>Booked today</dt><dd>${rows.length}</dd></div>
+      <div><dt>Waiting</dt><dd>${active.filter((r) => r.visit === "waiting").length}</dd></div>
+      <div><dt>With the doctor</dt><dd>${active.filter((r) => r.visit === "checked-in").length}</dd></div>
+      <div><dt>Seen</dt><dd>${rows.filter((r) => r.visit === "done").length}</dd></div>`;
+  };
+
+  // ----- Home: the top five -----
   const showHome = (p: Saved): void => {
-    heading("Home", `Welcome, ${displayName(session)}. Today's patients and your session.`);
-    showNav(p.id);
+    heading("Home", `Welcome, ${displayName(session)}. The next patients in your queue.`);
+    showNav();
     const banner = justPublished ? `<p class="auth-msg is-ok" role="status">Your profile is live. Patients can now find and book you.</p>` : "";
     justPublished = false;
-    root.innerHTML = `
-    ${banner}
-    <dl class="dash-stats stf-stats4" id="stf-counts"></dl>
-    <div id="stf-day"><p class="dr-empty">Loading today's patients…</p></div>`;
+    root.innerHTML = `${banner}<dl class="dash-stats" id="stf-counts"></dl><div id="stf-body"></div>`;
+    repaint = (): void => {
+      root.querySelector("#stf-counts")!.innerHTML = counts();
+      const top = rows.filter(isActive).slice(0, 5);
+      root.querySelector("#stf-body")!.innerHTML = bar(
+        "Top queue",
+        "The next five patients, in the order they will be seen.",
+        `${top.length ? `<ul class="dash-list">${top.map((r, i) => waitingRow(r, i === 0)).join("")}</ul>` : `<p class="dr-empty">${rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet."}</p>`}
+         <div class="svc-actions"><a class="ulink" href="#/staff/queue"><span>Open the full queue</span></a></div>`,
+        "",
+        true,
+      );
+    };
+    repaint();
+    listenToday(p.id);
+  };
 
-    const paint = (list: DayPatient[]): void => {
-      const count = (v: Visit): number => list.filter((x) => x.visit === v).length;
-      root.querySelector("#stf-counts")!.innerHTML = `
-        <div><dt>Booked today</dt><dd>${list.length}</dd></div>
-        <div><dt>Checked in</dt><dd>${count("checked-in")}</dd></div>
-        <div><dt>In session</dt><dd>${count("in-session")}</dd></div>
-        <div><dt>Seen</dt><dd>${count("done")}</dd></div>`;
+  // ----- Queue: everyone today, only the first in line can be changed -----
+  const showQueue = (p: Saved): void => {
+    heading("Queue", "Every patient booked for today. Only the first in line can be updated.");
+    showNav();
+    root.innerHTML = `<dl class="dash-stats" id="stf-counts"></dl><div id="stf-body"></div>`;
+    repaint = (): void => {
+      root.querySelector("#stf-counts")!.innerHTML = counts();
+      const active = rows.filter(isActive);
+      const first = active[0];
+      const next = active.slice(1);
+      const finished = rows.filter((r) => !isActive(r));
 
-      const now = list.filter((x) => x.visit === "in-session");
-      const row = (x: DayPatient): string => `
+      const firstBody = !first
+        ? `<p class="dr-empty">${rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet."}</p>`
+        : `<div class="stf-first">
+             <h3>Token ${first.token} · ${esc(first.name)}</h3>
+             <p class="stf-meta">${esc(sessionName(first.session))} · ${
+               first.visit === "checked-in" ? `With the doctor since ${hhmm(first.checkedInAt)}` : "Waiting to be checked in"
+             }</p>
+             ${
+               first.visit === "checked-in"
+                 ? `<p class="stf-clock" data-since="${first.checkedInAt}">${clock(first.checkedInAt)}</p>
+                    <p class="stf-meta">${[typeText(first.patientType), first.feeCharged ? `fee ${taka(first.feeCharged)}` : ""].filter(Boolean).join(" · ")}</p>
+                    <div class="stf-acts">
+                      <button class="btn btn--solid btn--plain" type="button" data-id="${esc(first.id)}" data-visit="done"><span class="btn-inner"><span class="btn-text">Check out</span></span></button>
+                      <button class="link-btn" type="button" data-id="${esc(first.id)}" data-visit="waiting">Back to waiting</button>
+                    </div>`
+                 : `<div class="stf-acts">
+                      <button class="btn btn--solid btn--plain" type="button" data-id="${esc(first.id)}" data-visit="checked-in"><span class="btn-inner"><span class="btn-text">Check in</span></span></button>
+                      <button class="link-btn" type="button" data-id="${esc(first.id)}" data-visit="no-show">Not arrived</button>
+                      <button class="link-btn" type="button" data-id="${esc(first.id)}" data-visit="rejected">Reject</button>
+                    </div>`
+             }
+           </div>`;
+
+      const doneRow = (r: QueueRow): string => `
         <li>
-          <div><strong>Token ${x.token} · ${esc(x.name)}</strong><span>${esc(slotLabels[x.session] ?? x.session)} · ${visitText[x.visit]}</span></div>
-          <div class="stf-acts">${actionsFor(x.visit).map((a) => `<button class="link-btn" type="button" data-id="${esc(x.id)}" data-visit="${a.to}">${esc(a.label)}</button>`).join("")}</div>
+          <div><strong>Token ${r.token} · ${esc(r.name)}</strong><span>${esc(sessionName(r.session))} · ${stateText[r.visit]}${r.visit === "done" ? ` · ${formatDuration(r.durationSec)}` : ""}</span></div>
+          <div class="dash-meta"><span>${r.visit === "done" ? typeText(r.patientType) || "Fee" : ""}</span><span class="dash-token">${r.visit === "done" ? taka(r.feeCharged) : "-"}</span></div>
         </li>`;
 
-      root.querySelector("#stf-day")!.innerHTML =
+      root.querySelector("#stf-body")!.innerHTML =
+        bar("First in line", "The patient who is up now. The next one unlocks when this one is finished.", firstBody) +
+        bar("Next in the queue", "Waiting for their turn. They cannot be updated yet.", next.length ? `<ul class="dash-list">${next.map((r) => waitingRow(r)).join("")}</ul>` : `<p class="dr-empty">Nobody else is waiting.</p>`) +
+        bar("Finished today", new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), finished.length ? `<ul class="dash-list">${finished.map(doneRow).join("")}</ul>` : `<p class="dr-empty">Nobody has been seen yet today.</p>`, "", true);
+    };
+    repaint();
+    listenToday(p.id);
+  };
+
+  // ----- Patient view: only the patient who is checked in -----
+  let shownId = "";
+  const showPatient = (p: Saved): void => {
+    heading("Patient view", "A short profile of the patient who is checked in now.");
+    showNav();
+    root.innerHTML = `<div id="stf-body"></div>`;
+    const body = root.querySelector<HTMLElement>("#stf-body")!;
+
+    const empty = (): void => {
+      shownId = "";
+      body.innerHTML = bar("Patient in the room", "", `<p class="dr-empty">No patient is checked in right now. When the first in line is checked in, their profile appears here.</p><div class="svc-actions"><a class="ulink" href="#/staff/queue"><span>Go to the queue</span></a></div>`, "", true);
+    };
+
+    const paint = (c: CurrentPatient): void => {
+      const h = c.health;
+      const pic = c.photo ? `<img src="${esc(c.photo)}" alt="${esc(c.name)}" />` : avatar;
+      body.innerHTML =
         bar(
-          "In session now",
-          "",
-          now.length ? `<ul class="dash-list">${now.map(row).join("")}</ul>` : `<p class="dr-empty">No patient is in session right now.</p>`,
+          "Patient in the room",
+          "Only this patient is shown. Nothing about other doctors is ever shown.",
+          `<div class="stf-me">
+             <div class="avatar avatar--lg">${pic}</div>
+             ${facts([
+               ["Name", c.name],
+               ["Token", String(c.token)],
+               ["Age", c.age === null ? "-" : `${c.age} years`],
+               ["Sex", c.sex || "-"],
+               ["Visit", typeText(c.patientType) || "-"],
+               ["Fee", c.feeCharged ? taka(c.feeCharged) : "-"],
+             ])}
+           </div>
+           <p class="stf-clock" data-since="${c.checkedInAt}">${clock(c.checkedInAt)}</p>
+           <p class="stf-meta">Time with the doctor, since ${hhmm(c.checkedInAt)}</p>`,
         ) +
         bar(
-          "Today's queue",
-          new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
-          `${list.length ? `<ul class="dash-list">${list.filter((x) => x.visit !== "in-session").map(row).join("")}</ul>` : `<p class="dr-empty">No patients have booked for today yet.</p>`}
-           <div class="svc-actions"><button class="link-btn" type="button" id="stf-refresh">Refresh</button></div>
-           <p class="doc-note">Check in, start and finish are for you or your assistant. The list updates itself every half minute.</p>`,
+          "Health",
+          "What the patient told us in their own profile.",
+          facts([
+            ["Allergies", healthList("allergies", h.allergies)],
+            ["Smoking or tobacco", h.tobacco ? healthLabel("tobacco", h.tobacco) : "Not answered"],
+            ["Long-term conditions", healthList("conditions", h.conditions)],
+            ["Usually gets sick with", healthList("problems", h.problems)],
+            ["How often sick", h.frequency ? healthLabel("frequency", h.frequency) : "Not answered"],
+            ["Medicines", h.medicines || "None told"],
+          ]),
           "",
           true,
         );
     };
 
-    const refresh = async (quiet = false): Promise<void> => {
-      try {
-        const list = await fetchDayPatients(todayISO());
-        if (alive) paint(list);
-      } catch (e) {
-        if (alive && !quiet) root.querySelector("#stf-day")!.innerHTML = `<p class="auth-msg" role="alert">${esc(e instanceof Error ? e.message : "Could not load today's patients.")}</p>`;
-      }
+    repaint = (): void => {
+      const now = rows.find((r) => r.visit === "checked-in");
+      if (!now) return empty();
+      if (now.id === shownId) return; // already on screen; the timer keeps itself going
+      shownId = now.id;
+      body.innerHTML = bar("Patient in the room", "", `<p class="dr-empty">Loading the patient's profile…</p>`, "", true);
+      void fetchCurrentPatient()
+        .then((c) => {
+          if (!alive || shownId !== now.id) return;
+          if (c) paint(c);
+          else empty();
+        })
+        .catch(() => {
+          if (alive) body.innerHTML = bar("Patient in the room", "", `<p class="auth-msg" role="alert">Could not load the patient's profile. Please try again.</p>`, "", true);
+          shownId = "";
+        });
     };
-
-    root.addEventListener("click", async (e) => {
-      const target = e.target as HTMLElement;
-      if (target.id === "stf-refresh") return void refresh();
-      const btn = target.closest<HTMLButtonElement>("button[data-visit]");
-      if (!btn) return;
-      btn.disabled = true;
-      try {
-        await setVisit(btn.dataset.id!, btn.dataset.visit as Visit);
-        await refresh(true);
-      } catch (err) {
-        btn.disabled = false;
-        window.alert(err instanceof Error ? err.message : "Could not update this patient.");
-      }
-    });
-
-    void refresh();
-    timer = window.setInterval(() => void refresh(true), 30000);
+    empty();
+    listenToday(p.id);
   };
 
-  // ----- Admin panel: profile and account -----
+  // ----- Dashboard: everything so far, live -----
+  const showDashboard = (p: Saved): void => {
+    heading("Dashboard", "Everything so far. It updates by itself.");
+    nav.hidden = true;
+    root.innerHTML = `<p class="dr-empty">Loading…</p>`;
+    stops.push(
+      subscribeRows(p.id, null, (all) => {
+        if (!alive) return;
+        const done = all.filter((r) => r.visit === "done");
+        const earned = done.reduce((t, r) => t + r.feeCharged, 0);
+        const avg = done.length ? done.reduce((t, r) => t + r.durationSec, 0) / done.length : 0;
+        const dayLabel = (d: string): string => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+        const byDay = new Map<string, QueueRow[]>();
+        for (const r of all) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r]);
+        const days = [...byDay.keys()].sort().reverse();
+        const history = [...all].sort((a, b) => (a.date === b.date ? inOrder(b, a) : a.date < b.date ? 1 : -1)).slice(0, 200);
+
+        root.innerHTML = `
+        <dl class="dash-stats">
+          <div><dt>Patients seen</dt><dd>${done.length}</dd></div>
+          <div><dt>Bookings</dt><dd>${all.length}</dd></div>
+          <div><dt>Did not come</dt><dd>${all.filter((r) => r.visit === "no-show").length}</dd></div>
+          <div><dt>Average time</dt><dd>${Math.round(avg / 60)}<small> min</small></dd></div>
+          <div><dt>Fees collected</dt><dd>${taka(earned)}</dd></div>
+        </dl>
+        ${bar(
+          "New and follow-up",
+          "Of the patients you have seen.",
+          facts([["New patients", String(done.filter((r) => r.patientType !== "follow-up").length)], ["Follow-up visits", String(done.filter((r) => r.patientType === "follow-up").length)]]),
+        )}
+        ${bar(
+          "Day by day",
+          "Newest first.",
+          days.length
+            ? `<ul class="dash-list">${days
+                .slice(0, 30)
+                .map((d) => {
+                  const list = byDay.get(d) ?? [];
+                  const seen = list.filter((r) => r.visit === "done");
+                  return `<li><div><strong>${esc(dayLabel(d))}</strong><span>${list.length} booked · ${seen.length} seen</span></div><div class="dash-meta"><span>Fees</span><span class="dash-token">${taka(seen.reduce((t, r) => t + r.feeCharged, 0))}</span></div></li>`;
+                })
+                .join("")}</ul>`
+            : `<p class="dr-empty">No bookings yet.</p>`,
+        )}
+        ${bar(
+          "All patients",
+          "Every booking made with you, newest first.",
+          history.length
+            ? `<ul class="dash-list">${history
+                .map(
+                  (r) =>
+                    `<li><div><strong>${esc(r.name)}</strong><span>${esc(dayLabel(r.date))} · ${esc(sessionName(r.session))} · token ${r.token}</span><span>${stateText[r.visit]}${r.visit === "done" ? ` · ${formatDuration(r.durationSec)}` : ""}</span></div><div class="dash-meta"><span>${r.visit === "done" ? typeText(r.patientType) || "Fee" : ""}</span><span class="dash-token">${r.visit === "done" ? taka(r.feeCharged) : "-"}</span></div></li>`,
+                )
+                .join("")}</ul>`
+            : `<p class="dr-empty">Nobody has booked with you yet.</p>`,
+          "",
+          true,
+        )}`;
+      }),
+    );
+  };
+
+  // ----- Admin panel (and first-time setup): the public profile and the account -----
   // `existing` is null the first time (the four steps); otherwise everything is on one page to edit.
-  const showProfile = (existing: Saved | null, username: string): void => {
+  const showProfile = (existing: Saved | null, username: string, saved = ""): void => {
     const setup = existing === null;
     const p: DoctorProfileForm = existing ?? blank(displayName(session));
     let step = 0;
@@ -275,8 +505,8 @@ export const initStaff = (): (() => void) => {
       heading("Set up your profile", "A few short steps. When you save, patients will be able to find and book you.");
       nav.hidden = true;
     } else {
-      heading("Admin panel", "Your public profile and your account. Changes show to patients as soon as you save.");
-      showNav(existing.id);
+      heading("Admin panel", "Your public profile, fees and account. Changes show to patients as soon as you save.");
+      nav.hidden = true;
     }
 
     const stepsBar = setup
@@ -284,6 +514,7 @@ export const initStaff = (): (() => void) => {
       : "";
 
     root.innerHTML = `
+    ${saved ? `<p class="auth-msg is-ok" role="status">${esc(saved)}</p>` : ""}
     ${stepsBar}
     <form class="stf-form" id="stf-form" novalidate>
       ${bar(
@@ -315,7 +546,7 @@ export const initStaff = (): (() => void) => {
       )}
       ${bar(
         "Where and when",
-        "Where you see patients and your sessions.",
+        "Where you see patients, your sessions and your fees.",
         `<div class="apply-grid">
            ${field("Hospital or chamber", "hospital", p.hospital)}
            <div class="field combo combo--select" data-combo="stf-area">
@@ -323,9 +554,12 @@ export const initStaff = (): (() => void) => {
              <input id="stf-area" name="area" type="text" readonly autocomplete="off" value="${esc(p.area)}" placeholder="Select your area" role="combobox" aria-expanded="false" aria-controls="list-stf-area" />
              <ul class="combo-list" id="list-stf-area" role="listbox"></ul>
            </div>
-           ${field("Consultation fee (৳)", "fee", p.fee || "", 'inputmode="numeric"')}
+           ${field("Fee for a new patient (৳)", "fee", p.fee || "", 'inputmode="numeric"')}
+           ${field("Fee for a follow-up patient (৳)", "feeFollowUp", p.feeFollowUp || "", 'inputmode="numeric" placeholder="leave empty for the same fee"')}
+           ${field("Follow-up period (days)", "followUpDays", p.followUpDays, 'inputmode="numeric"')}
            ${field("Patients per session", "capacity", p.capacity, 'inputmode="numeric"')}
          </div>
+         <p class="doc-note">A patient who finished a visit with you within the follow-up period is marked as a follow-up patient when checked in, and pays the follow-up fee.</p>
          <p class="field-label">Days you see patients</p>
          ${checks("days", DAYS.map((d, i) => ({ value: String(i), label: d })), p.days.map(String))}
          <p class="field-label">Sessions</p>
@@ -341,7 +575,18 @@ export const initStaff = (): (() => void) => {
         </div>
       </div></div>
     </form>
-    ${setup ? "" : bar("Your account", "", facts([["Account type", "Doctor admin"], ["Login username", username || "-"], ["Email on file", session.email]]), "", true)}`;
+    ${
+      setup || !existing
+        ? ""
+        : bar(
+            "Your account",
+            "",
+            `${facts([["Account type", "Doctor admin"], ["Login username", username || "-"], ["Email on file", session.email]])}
+             <div class="svc-actions"><a class="ulink" href="#/doctor/${esc(existing.id)}"><span>See my public page</span></a></div>`,
+            "",
+            true,
+          )
+    }`;
 
     const form = root.querySelector<HTMLFormElement>("#stf-form")!;
     const msg = root.querySelector<HTMLElement>("#stf-msg")!;
@@ -400,13 +645,15 @@ export const initStaff = (): (() => void) => {
       hospital: val("hospital"),
       area: val("area"),
       fee: Number(val("fee") || 0),
+      feeFollowUp: Number(val("feeFollowUp") || 0),
+      followUpDays: Number(val("followUpDays") || 0),
       days: many("days").map(Number),
       slots: many("slots"),
       capacity: Number(val("capacity") || 0),
       photo: noPhoto || blob ? "" : p.photo,
     });
 
-    // The first problem on a step (0 to 2), or "" when it is fine.
+    // The first problem on a step (1 or 2), or "" when it is fine.
     const problem = (n: number): string => {
       const d = read();
       if (n === 1) {
@@ -419,7 +666,9 @@ export const initStaff = (): (() => void) => {
       if (n === 2) {
         if (!d.hospital) return "Please enter the hospital or chamber where you see patients.";
         if (!d.area) return "Please choose your area.";
-        if (!Number.isInteger(d.fee) || d.fee < 0) return "Please enter your consultation fee as a number.";
+        if (!Number.isInteger(d.fee) || d.fee < 0) return "Please enter the fee for a new patient as a number.";
+        if (!Number.isInteger(d.feeFollowUp) || d.feeFollowUp < 0) return "Please enter the follow-up fee as a number, or leave it empty.";
+        if (!Number.isInteger(d.followUpDays) || d.followUpDays < 1 || d.followUpDays > 90) return "The follow-up period must be between 1 and 90 days.";
         if (!Number.isInteger(d.capacity) || d.capacity < 1 || d.capacity > 100) return "Patients per session must be between 1 and 100.";
         if (!d.days.length) return "Please choose at least one day.";
         if (!d.slots.length) return "Please choose at least one session.";
@@ -436,7 +685,8 @@ export const initStaff = (): (() => void) => {
         ["Degrees", d.degrees],
         ["Experience", `${d.experience} years`],
         ["Hospital or chamber", `${d.hospital}, ${d.area}`],
-        ["Fee", `৳${d.fee.toLocaleString("en")}`],
+        ["New patient fee", taka(d.fee)],
+        ["Follow-up fee", d.feeFollowUp ? `${taka(d.feeFollowUp)} within ${d.followUpDays} days` : "Same as a new patient"],
         ["Days", dayList(d.days)],
         ["Sessions", `${slotList(d.slots)} · up to ${d.capacity} patients each`],
       ]);
@@ -459,10 +709,10 @@ export const initStaff = (): (() => void) => {
       back.addEventListener("click", () => show(Math.max(0, step - 1)));
     }
 
-    let busy = false;
+    let saving = false;
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (busy) return;
+      if (saving) return;
       if (setup) {
         const bad = problem(step);
         if (bad) return say(bad);
@@ -475,7 +725,7 @@ export const initStaff = (): (() => void) => {
           return say(again);
         }
       }
-      busy = true;
+      saving = true;
       next.disabled = true;
       const label = nextText.textContent ?? "Save";
       try {
@@ -486,20 +736,23 @@ export const initStaff = (): (() => void) => {
         }
         nextText.textContent = "Saving…";
         await saveDoctorProfile(data);
+        try {
+          localStorage.removeItem(CATALOG_KEY); // so the new details show up in the doctors list at once
+        } catch {
+          /* storage may be unavailable */
+        }
         if (!alive) return;
         if (setup) {
           justPublished = true;
           location.hash = "#/staff";
           return;
         }
-        blob = null;
-        say("Saved. Patients see the new details now.", true);
         const fresh = await load();
-        if (alive && fresh.profile) showProfile(fresh.profile, fresh.username);
+        if (alive && fresh.profile) showProfile(fresh.profile, fresh.username, "Saved. Patients see the new details now.");
       } catch (err) {
         say(err instanceof UploadNetworkError ? "The photo could not be uploaded. Check your connection and try again." : err instanceof ApplyError || err instanceof Error ? err.message : "Something went wrong. Please try again.");
       } finally {
-        busy = false;
+        saving = false;
         next.disabled = false;
         nextText.textContent = label;
       }
@@ -511,7 +764,10 @@ export const initStaff = (): (() => void) => {
     .then(({ profile, username }) => {
       if (!alive) return;
       if (!profile) return showProfile(null, username); // first time: the steps
-      if (view === "profile") showProfile(profile, username);
+      if (view === "admin") showProfile(profile, username);
+      else if (view === "dashboard") showDashboard(profile);
+      else if (view === "queue") showQueue(profile);
+      else if (view === "patient") showPatient(profile);
       else showHome(profile);
     })
     .catch(() => {
@@ -520,6 +776,6 @@ export const initStaff = (): (() => void) => {
 
   return () => {
     alive = false;
-    window.clearInterval(timer);
+    stops.forEach((stop) => stop());
   };
 };

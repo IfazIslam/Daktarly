@@ -32,3 +32,12 @@ After the first log in a doctor lands in the **Doctor admin panel** and is walke
 Usernames are now 8 characters after the prefix (for example `dr-k3m9x2q7`); older 12 character usernames still work.
 
 Not built yet (next step): the patient list, check in and check out, the patient's view of their check in status, and the hospital's list of doctors. The doctor panel shows placeholders for applied, checked in and rejected patients; reviews and rating are live once patients review.
+
+## Doctor panel: Home, Queue, Patient view, Admin panel, Dashboard
+
+- **Home** (`#/staff`): today's numbers and the top five patients in the queue.
+- **Queue** (`#/staff/queue`): every patient booked for today, in order (morning, afternoon, evening, then token). Only the first in line can be changed: **Check in** (starts the timer, emails the patient), **Not arrived**, **Reject**, then **Check out** (stops the timer). The server (`api/staff/visit.ts`) enforces this, so nobody can be picked out of order.
+- **Patient view** (`#/staff/patient`): a short profile (photo, age, sex, allergies, smoking, conditions, medicines) of the patient who is checked in now, and only that patient (`api/staff/current.ts`). Nothing about other doctors is returned.
+- **Admin panel** (`#/staff/admin`) and **Dashboard** (`#/staff/dashboard`) are opened from the profile menu and have a Back button. The Dashboard is the doctor's whole history, live: patients seen, no-shows, average time, fees collected, new and follow-up patients, day by day.
+- **Fees:** a new patient pays the standard fee. A patient who finished a visit with the same doctor within the follow-up period (default 15 days, set by the doctor) is marked a follow-up patient at check in and pays the follow-up fee. The amount is stored on the booking as `feeCharged`.
+- **Live updates:** the panel listens to Firestore. This needs the updated `firestore.rules` (the doctor may read bookings made with their own page). Until the rules are published it falls back to asking the server every 4 seconds.

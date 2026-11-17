@@ -1,5 +1,5 @@
 import { friendlyError } from "../auth";
-import { BookingError, CANCEL_HOURS, canChange, cancelAppointment, getAppointment, isUpcoming } from "../booking";
+import { BookingError, CANCEL_HOURS, canChange, cancelAppointment, formatDuration, getAppointment, isUpcoming, watchAppointment } from "../booking";
 import { sessionWindows, formatDay } from "../booking";
 import type { Appointment } from "../booking";
 import { esc } from "../components/doctorCard";
@@ -8,6 +8,26 @@ import { currentSection } from "../router";
 
 const statusText = (a: Appointment): string =>
   a.status === "cancelled" ? "Cancelled" : isUpcoming(a) ? "Confirmed" : "Past visit";
+
+const clock = (ms: number): string => {
+  const t = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
+
+// Where the patient is in the visit, set by the doctor's assistant. It follows the appointment live.
+const visitBlock = (a: Appointment): string => {
+  if (a.status === "cancelled") return "";
+  if (a.visit === "checked-in") {
+    return `<p class="ap-live"><strong>You are checked in.</strong> The doctor is seeing you now. Time so far: <span data-since="${a.checkedInAt}">${clock(a.checkedInAt)}</span></p>`;
+  }
+  if (a.visit === "done") {
+    const kind = a.patientType === "follow-up" ? "follow-up visit" : "new patient visit";
+    return `<p class="ap-live"><strong>Visit finished.</strong> Time with the doctor: ${formatDuration(a.durationSec)}. Fee charged: ৳${a.feeCharged.toLocaleString("en")} (${kind}).</p>`;
+  }
+  if (a.visit === "no-show") return `<p class="ap-live">You were marked as not arrived for this booking.</p>`;
+  if (a.visit === "rejected") return `<p class="ap-live">The doctor could not see you for this booking.</p>`;
+  return "";
+};
 
 const page = (a: Appointment, flag: string): string => {
   const w = sessionWindows[a.session];
@@ -27,6 +47,7 @@ const page = (a: Appointment, flag: string): string => {
     </div>
 
     <div>
+      <div id="ap-visit">${visitBlock(a)}</div>
       <ul class="dd-facts">
         <li><span>Doctor</span><strong><a class="text-link" href="#/doctor/${esc(a.doctorId)}">${esc(a.doctorName)}</a></strong></li>
         <li><span>Specialty</span><strong>${esc(a.specialty)}</strong></li>
@@ -98,5 +119,17 @@ export const initAppointment = (): (() => void) => {
   };
 
   void show();
-  return () => undefined;
+
+  // Follow the appointment live, and keep the timer running while the patient is checked in.
+  const stopWatching = watchAppointment(id, (a) => {
+    const box = root.querySelector<HTMLElement>("#ap-visit");
+    if (box) box.innerHTML = visitBlock(a);
+  });
+  const tick = window.setInterval(() => {
+    root.querySelectorAll<HTMLElement>("[data-since]").forEach((el) => (el.textContent = clock(Number(el.dataset.since))));
+  }, 1000);
+  return () => {
+    stopWatching();
+    window.clearInterval(tick);
+  };
 };
