@@ -10,7 +10,7 @@ import { avatar } from "../components/doctorCard";
 import { places, slotLabels } from "../doctorsData";
 import { questions } from "../health";
 import type { Health } from "../health";
-import { inOrder, isActive, subscribeRows } from "../staffLive";
+import { dropHub, inOrder, isActive, keepLive, newHub } from "../staffLive";
 
 // The home of an approved doctor or hospital admin.
 // A doctor has three tabs, each a page of horizontal bars like the rest of the site:
@@ -36,6 +36,20 @@ interface Saved extends DoctorProfileForm {
 }
 
 let justPublished = false; // show a one-time message on Home right after the first save
+
+// Kept while the doctor moves between tabs, so each tab opens at once instead of loading again.
+let panel: { uid: string; profile: Saved | null; username: string } | null = null;
+let patientShown: { id: string; patient: CurrentPatient } | null = null;
+const today = newHub(); // today's bookings, live
+const history = newHub(); // all bookings, live (the dashboard)
+
+window.addEventListener("daktarly-auth", () => {
+  if (getSession()) return;
+  dropHub(today);
+  dropHub(history);
+  panel = null;
+  patientShown = null;
+});
 
 export const renderStaff = (): string => {
   const s = getSession();
@@ -210,6 +224,13 @@ export const initStaff = (): (() => void) => {
   stops.push(() => window.clearInterval(ticker));
 
   const load = async (): Promise<{ profile: Saved | null; username: string }> => {
+    if (panel && panel.uid === session.uid && panel.profile) return panel;
+    const got = await loadFresh();
+    panel = { uid: session.uid, ...got };
+    return got;
+  };
+
+  const loadFresh = async (): Promise<{ profile: Saved | null; username: string }> => {
     const staff = await getDoc(doc(store, "staff", session.uid));
     const data = staff.exists() ? staff.data() : {};
     const username = str(data.username);
@@ -225,14 +246,18 @@ export const initStaff = (): (() => void) => {
   let busy = false;
 
   const listenToday = (doctorId: string): void => {
-    stops.push(
-      subscribeRows(doctorId, todayISO(), (list) => {
-        if (!alive || busy) return; // while a change is on its way, the screen already shows it
-        rows = list;
-        repaint();
-      }),
-    );
+    const day = todayISO();
+    keepLive(today, `${session.uid}|${doctorId}|${day}`, doctorId, day);
+    rows = today.rows;
+    const onRows = (list: QueueRow[]): void => {
+      if (!alive || busy) return; // while a change is on its way, the screen already shows it
+      rows = list;
+      repaint();
+    };
+    today.subs.add(onRows);
+    stops.push(() => today.subs.delete(onRows));
   };
+  const nobody = (text: string): string => `<p class="dr-empty">${today.ready ? text : "Loading today's patients…"}</p>`;
 
   // A change shows at once on the screen, then the server confirms it (and only accepts the first in line).
   const apply = async (id: string, to: Visit): Promise<void> => {
@@ -246,15 +271,18 @@ export const initStaff = (): (() => void) => {
       return { ...r, visit: to };
     });
     busy = true;
+    today.rows = rows;
     repaint();
     try {
       const result = await setVisit(id, to);
       rows = rows.map((r) => (r.id === id && to === "checked-in" ? { ...r, patientType: result.patientType, feeCharged: result.feeCharged } : r));
     } catch (e) {
       rows = before;
+      today.rows = rows;
       window.alert(e instanceof Error ? e.message : "Could not update this patient.");
     } finally {
       busy = false;
+      today.rows = rows;
       repaint();
     }
   };
@@ -297,14 +325,14 @@ export const initStaff = (): (() => void) => {
       root.querySelector("#stf-body")!.innerHTML = bar(
         "Top queue",
         "The next five patients, in the order they will be seen.",
-        `${top.length ? `<ul class="dash-list">${top.map((r, i) => waitingRow(r, i === 0)).join("")}</ul>` : `<p class="dr-empty">${rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet."}</p>`}
+        `${top.length ? `<ul class="dash-list">${top.map((r, i) => waitingRow(r, i === 0)).join("")}</ul>` : nobody(rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet.")}
          <div class="svc-actions"><a class="ulink" href="#/staff/queue"><span>Open the full queue</span></a></div>`,
         "",
         true,
       );
     };
-    repaint();
     listenToday(p.id);
+    repaint();
   };
 
   // ----- Queue: everyone today, only the first in line can be changed -----
@@ -320,7 +348,7 @@ export const initStaff = (): (() => void) => {
       const finished = rows.filter((r) => !isActive(r));
 
       const firstBody = !first
-        ? `<p class="dr-empty">${rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet."}</p>`
+        ? nobody(rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet.")
         : `<div class="stf-first">
              <h3>Token ${first.token} · ${esc(first.name)}</h3>
              <p class="stf-meta">${esc(sessionName(first.session))} · ${
@@ -353,8 +381,8 @@ export const initStaff = (): (() => void) => {
         bar("Next in the queue", "Waiting for their turn. They cannot be updated yet.", next.length ? `<ul class="dash-list">${next.map((r) => waitingRow(r)).join("")}</ul>` : `<p class="dr-empty">Nobody else is waiting.</p>`) +
         bar("Finished today", new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), finished.length ? `<ul class="dash-list">${finished.map(doneRow).join("")}</ul>` : `<p class="dr-empty">Nobody has been seen yet today.</p>`, "", true);
     };
-    repaint();
     listenToday(p.id);
+    repaint();
   };
 
   // ----- Patient view: only the patient who is checked in -----
@@ -412,20 +440,23 @@ export const initStaff = (): (() => void) => {
       if (!now) return empty();
       if (now.id === shownId) return; // already on screen; the timer keeps itself going
       shownId = now.id;
+      if (patientShown?.id === now.id) return paint(patientShown.patient); // seen before: no waiting
       body.innerHTML = bar("Patient in the room", "", `<p class="dr-empty">Loading the patient's profile…</p>`, "", true);
       void fetchCurrentPatient()
         .then((c) => {
           if (!alive || shownId !== now.id) return;
-          if (c) paint(c);
-          else empty();
+          if (c) {
+            patientShown = { id: now.id, patient: c };
+            paint(c);
+          } else empty();
         })
         .catch(() => {
           if (alive) body.innerHTML = bar("Patient in the room", "", `<p class="auth-msg" role="alert">Could not load the patient's profile. Please try again.</p>`, "", true);
           shownId = "";
         });
     };
-    empty();
     listenToday(p.id);
+    repaint();
   };
 
   // ----- Dashboard: everything so far, live -----
@@ -433,9 +464,9 @@ export const initStaff = (): (() => void) => {
     heading("Dashboard", "Everything so far. It updates by itself.");
     nav.hidden = true;
     root.innerHTML = `<p class="dr-empty">Loading…</p>`;
-    stops.push(
-      subscribeRows(p.id, null, (all) => {
-        if (!alive) return;
+    keepLive(history, `${session.uid}|${p.id}|all`, p.id, null);
+    const paintAll = (all: QueueRow[]): void => {
+      if (!alive) return;
         const done = all.filter((r) => r.visit === "done");
         const earned = done.reduce((t, r) => t + r.feeCharged, 0);
         const avg = done.length ? done.reduce((t, r) => t + r.durationSec, 0) / done.length : 0;
@@ -487,8 +518,10 @@ export const initStaff = (): (() => void) => {
           "",
           true,
         )}`;
-      }),
-    );
+    };
+    if (history.ready) paintAll(history.rows);
+    history.subs.add(paintAll);
+    stops.push(() => history.subs.delete(paintAll));
   };
 
   // ----- Admin panel (and first-time setup): the public profile and the account -----
@@ -741,6 +774,7 @@ export const initStaff = (): (() => void) => {
         } catch {
           /* storage may be unavailable */
         }
+        panel = null;
         if (!alive) return;
         if (setup) {
           justPublished = true;
@@ -760,19 +794,23 @@ export const initStaff = (): (() => void) => {
     window.scrollTo({ top: 0 });
   };
 
-  void load()
-    .then(({ profile, username }) => {
-      if (!alive) return;
-      if (!profile) return showProfile(null, username); // first time: the steps
-      if (view === "admin") showProfile(profile, username);
-      else if (view === "dashboard") showDashboard(profile);
-      else if (view === "queue") showQueue(profile);
-      else if (view === "patient") showPatient(profile);
-      else showHome(profile);
-    })
-    .catch(() => {
-      if (alive) root.innerHTML = `<p class="auth-msg" role="alert">We could not load your panel. Please refresh the page.</p>`;
-    });
+  const go = ({ profile, username }: { profile: Saved | null; username: string }): void => {
+    if (!alive) return;
+    if (!profile) return showProfile(null, username); // first time: the steps
+    if (view === "admin") showProfile(profile, username);
+    else if (view === "dashboard") showDashboard(profile);
+    else if (view === "queue") showQueue(profile);
+    else if (view === "patient") showPatient(profile);
+    else showHome(profile);
+  };
+  if (panel && panel.uid === session.uid && panel.profile) go(panel); // known already: no waiting between tabs
+  else {
+    void load()
+      .then(go)
+      .catch(() => {
+        if (alive) root.innerHTML = `<p class="auth-msg" role="alert">We could not load your panel. Please refresh the page.</p>`;
+      });
+  }
 
   return () => {
     alive = false;

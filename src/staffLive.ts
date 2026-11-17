@@ -90,3 +90,36 @@ export const subscribeRows = (doctorId: string, date: string | null, onRows: (ro
     window.clearInterval(poll);
   };
 };
+
+// ---------- Kept while the doctor moves between tabs ----------
+// Each tab used to start its own listener and wait for it, which made every switch slow. One listener per kind of
+// data now stays on, and each tab paints from what it already holds, then follows any change.
+
+export interface Hub {
+  key: string;
+  ready: boolean; // the first data has arrived
+  stop: (() => void) | null;
+  rows: QueueRow[];
+  subs: Set<(rows: QueueRow[]) => void>;
+}
+
+export const newHub = (): Hub => ({ key: "", ready: false, stop: null, rows: [], subs: new Set() });
+
+// Starts listening unless a listener for the same `key` is already running.
+export const keepLive = (hub: Hub, key: string, doctorId: string, date: string | null): void => {
+  if (hub.key === key && hub.stop) return;
+  hub.stop?.();
+  hub.key = key;
+  hub.ready = false;
+  hub.rows = [];
+  hub.stop = subscribeRows(doctorId, date, (rows) => {
+    hub.rows = rows;
+    hub.ready = true;
+    hub.subs.forEach((f) => f(rows));
+  });
+};
+
+export const dropHub = (hub: Hub): void => {
+  hub.stop?.();
+  Object.assign(hub, newHub());
+};

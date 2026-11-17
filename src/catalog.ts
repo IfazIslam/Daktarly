@@ -64,12 +64,14 @@ const toClinic = (id: string, d: Record<string, unknown>): Clinic => ({
 });
 
 let cached: Promise<Catalog> | null = null;
+let cachedAt = 0;
 
 const fetchCatalog = async (): Promise<Catalog> => {
   if (!db) return { doctors: sampleDoctors, clinics: sampleClinics, source: "sample" };
   try {
     const [d, c] = await Promise.all([getDocs(collection(db, "doctors")), getDocs(collection(db, "clinics"))]);
-    if (d.empty || c.empty) throw new Error("The doctors or clinics collection is empty. Run `npm run seed`.");
+    // Whatever is in the database is what the site shows, even if it is empty: real doctors only, never made-up ones.
+    // (The samples are only for when the database cannot be reached at all.)
     return {
       doctors: d.docs.map((x) => toDoctor(x.id, x.data())),
       clinics: c.docs.map((x) => toClinic(x.id, x.data())),
@@ -84,7 +86,7 @@ const fetchCatalog = async (): Promise<Catalog> => {
 // A copy of the doctors and hospitals is kept in this browser, so repeat visits show them at once while a fresh
 // copy is fetched in the background. (Only public data is kept: never appointments or personal details.)
 const SAVED_KEY = "daktarly.catalog.v1";
-const SAVED_MINUTES = 30;
+const SAVED_MINUTES = 5;
 
 const readSaved = (): Catalog | null => {
   try {
@@ -107,7 +109,18 @@ const save = (catalog: Catalog): void => {
 };
 
 export const loadCatalog = (): Promise<Catalog> => {
-  if (cached) return cached;
+  if (cached) {
+    // Kept for this visit, but looked at again in the background now and then so new doctors show up.
+    if (Date.now() - cachedAt > 120000) {
+      cachedAt = Date.now();
+      void fetchCatalog().then((fresh) => {
+        save(fresh);
+        if (fresh.source === "database") cached = Promise.resolve(fresh);
+      });
+    }
+    return cached;
+  }
+  cachedAt = Date.now();
   const saved = readSaved();
   if (saved) {
     cached = Promise.resolve(saved);
