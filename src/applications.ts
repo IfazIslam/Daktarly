@@ -1,0 +1,90 @@
+import { auth } from "./firebase";
+
+// Talks to the server routes for doctor and hospital applications (api/applications/) and staff log in
+// (api/staff/). On Vercel the site and the API share one address; with only `npm run dev`, set VITE_API_URL.
+
+export class ApplyError extends Error {}
+
+const API = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+
+const post = async <T extends { ok: true }>(path: string, data: Record<string, unknown>, signedIn = false): Promise<T> => {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (signedIn) {
+    const user = auth?.currentUser;
+    if (!user) throw new ApplyError("Please log in first.");
+    headers.Authorization = `Bearer ${await user.getIdToken()}`;
+  }
+  let response: Response;
+  try {
+    response = await fetch(`${API}${path}`, { method: "POST", headers, body: JSON.stringify(data) });
+  } catch {
+    throw new ApplyError("We could not reach Daktarly's server. Please check your connection and try again.");
+  }
+  const json = (await response.json().catch(() => null)) as (Partial<T> & { error?: string }) | null;
+  if (response.ok && json?.ok === true) return json as T;
+  if (!json || response.status === 404 || response.status === 405 || response.ok) {
+    throw new ApplyError("The server part is not running here. Deploy to Vercel, or set VITE_API_URL in .env to your deployed site.");
+  }
+  if ([400, 401, 403, 404, 409, 429].includes(response.status) && json.error) throw new ApplyError(json.error);
+  console.error("Request failed:", path, response.status, json.error);
+  throw new ApplyError("Something went wrong. Please try again in a moment.");
+};
+
+// ---------- Applying ----------
+
+export interface ApplicationForm {
+  kind: "doctor" | "hospital";
+  name: string;
+  contact: string;
+  email: string;
+  phone: string;
+  area: string;
+  regno: string;
+  message: string;
+  specialty: string;
+  degrees: string;
+  years: string;
+  places: string;
+  address: string;
+  doctorCount: string;
+  website: string;
+  confirm: boolean;
+  documents: Record<string, string[]>; // slot id -> uploaded file links
+}
+
+export const submitApplication = (form: ApplicationForm): Promise<{ ok: true }> => post("/api/applications/submit", { ...form });
+
+// ---------- Review (administrators) ----------
+
+export interface ReviewApplication {
+  id: string;
+  status: "pending" | "deciding" | "approved" | "rejected";
+  kind: "doctor" | "hospital";
+  name: string;
+  contact: string;
+  email: string;
+  phone: string;
+  area: string;
+  regno: string;
+  message: string;
+  extra: [string, string][];
+  documents: { label: string; urls: string[] }[];
+  reason: string;
+  createdAt: number | null;
+  decidedAt: number | null;
+}
+
+export const fetchApplication = async (id: string): Promise<ReviewApplication> =>
+  (await post<{ ok: true; application: ReviewApplication }>("/api/applications/get", { id }, true)).application;
+
+export const decideApplication = (id: string, decision: "approve" | "reject", reason = ""): Promise<{ ok: true; status: string }> =>
+  post("/api/applications/decide", { id, decision, reason }, true);
+
+// ---------- Staff log in (approved doctors and hospitals) ----------
+
+export type StaffState = "needs-password" | "ready" | "unknown";
+
+export const staffStatus = async (username: string): Promise<StaffState> =>
+  (await post<{ ok: true; state: StaffState }>("/api/staff/status", { username })).state;
+
+export const staffClaim = (username: string, password: string): Promise<{ ok: true }> => post("/api/staff/claim", { username, password });

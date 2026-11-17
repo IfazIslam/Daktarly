@@ -1,4 +1,4 @@
-import { displayName, getSession, logout } from "./auth";
+import { displayName, getSession, isStaff, logout } from "./auth";
 
 // Button hover: the fill starts from where the pointer enters and retracts toward where it leaves.
 export const initButtonPointer = (): void => {
@@ -81,6 +81,7 @@ export const syncAccountMenu = (): void => {
   const session = getSession();
   // Signed-in patients get the app menu (Hospitals, Appointments) instead of the introduction pages.
   document.body.classList.toggle("is-app", Boolean(session));
+  document.body.classList.toggle("is-staff", isStaff(session));
 
   menu.innerHTML = "";
   if (session) {
@@ -89,12 +90,15 @@ export const syncAccountMenu = (): void => {
     who.textContent = `Signed in as ${displayName(session)}`;
     menu.append(who);
 
-    for (const [text, href] of [
-      ["My account", "#/profile"],
-      ["My appointments", "#/appointments"],
-      ["My dashboard", "#/dashboard"],
-      ["Welcome page", "#/welcome"],
-    ]) {
+    const links: [string, string][] = isStaff(session)
+      ? [["Admin panel", "#/staff"]]
+      : [
+          ["My account", "#/profile"],
+          ["My appointments", "#/appointments"],
+          ["My dashboard", "#/dashboard"],
+          ["Welcome page", "#/welcome"],
+        ];
+    for (const [text, href] of links) {
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.href = href;

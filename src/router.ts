@@ -27,6 +27,9 @@ export const routes: Route[] = [
   { path: "dashboard", label: "Dashboard", inNav: false },
   { path: "profile", label: "My profile", inNav: false },
   { path: "partners", label: "For Hospitals & Doctors", inNav: false },
+  { path: "stafflogin", label: "Staff log in", inNav: false },
+  { path: "review", label: "Review application", inNav: false },
+  { path: "staff", label: "Staff panel", inNav: false },
 ];
 
 // Hash format: #/page or #/page/section (a ?query part is ignored)
@@ -40,17 +43,20 @@ export const currentRoute = (): Route => {
 export const currentSection = (): string => parts()[1] ?? "";
 
 // Pages for signed-in users only.
-export const memberPages = ["dashboard", "profile", "appointments", "appointment", "reschedule"];
+export const memberPages = ["dashboard", "profile", "appointments", "appointment", "reschedule", "staff"];
+
+// Pages that belong to patients only. Doctor and hospital admins are sent to their own panel instead.
+export const patientPages = ["home", "dashboard", "profile", "appointments", "appointment", "reschedule", "doctors", "clinics", "doctor", "clinic", "chat"];
 
 // Full-page views with only a Back button in the header instead of the logo and menu.
 // Doctor and hospital pages are full-page views for signed-in patients; visitors keep the normal header.
-const alwaysFocus = ["dashboard", "profile", "appointment", "reschedule"];
+const alwaysFocus = ["dashboard", "profile", "appointment", "reschedule", "staff", "review"];
 const memberFocus = ["doctor", "clinic"];
 export const isFocusPage = (path: string, signedIn: boolean): boolean =>
   alwaysFocus.includes(path) || (signedIn && memberFocus.includes(path));
 
 // Pages whose address carries an id (#/doctor/<id>), so another id means another page.
-export const idPages = ["doctor", "clinic", "appointment", "reschedule"];
+export const idPages = ["doctor", "clinic", "appointment", "reschedule", "review"];
 
 // Pages that look different when signed in, so they are drawn again when someone logs in or out.
-export const authAwarePages = ["home", "doctors", "clinics", "doctor", "clinic"];
+export const authAwarePages = ["home", "doctors", "clinics", "doctor", "clinic", "review"];

@@ -52,3 +52,108 @@ export const sendMail = async (m: Message): Promise<void> => {
   // The name people see is "Daktarly". Gmail still uses the account's own address behind that name.
   await transport.sendMail({ from: { name: process.env.MAIL_FROM_NAME || "Daktarly", address: user }, ...m });
 };
+
+// ---------- Doctor and hospital applications ----------
+
+const row = (label: string, value: string): string =>
+  `<tr><td style="padding:6px 12px 6px 0;color:#8a8c91;vertical-align:top;white-space:nowrap;">${esc(label)}</td><td style="padding:6px 0;vertical-align:top;">${esc(value) || "-"}</td></tr>`;
+
+const button = (label: string, href: string): string =>
+  `<p style="margin:24px 0;"><a href="${esc(href)}" style="display:inline-block;padding:13px 26px;background:${ACCENT};color:#ffffff;text-decoration:none;font-size:15px;">${esc(label)}</a></p>`;
+
+export interface ReviewDetails {
+  kind: "doctor" | "hospital";
+  name: string;
+  contact: string;
+  email: string;
+  phone: string;
+  area: string;
+  regno: string;
+  message: string;
+  extra: [string, string][]; // the doctor or hospital specific fields, label and value
+  documents: { label: string; urls: string[] }[];
+  reviewUrl: string;
+}
+
+// To the Daktarly administrator: everything the applicant sent, and a button to the review page.
+export const applicationReviewEmail = (d: ReviewDetails): Omit<Message, "to"> => {
+  const kindText = d.kind === "doctor" ? "Doctor" : "Hospital or clinic";
+  const docsHtml = d.documents
+    .map(
+      (doc) =>
+        `<p style="margin:0 0 8px;"><b>${esc(doc.label)}</b><br>${doc.urls.map((u, i) => `<a href="${esc(u)}" style="color:${ACCENT};">Open file ${i + 1}</a>`).join(" &nbsp;|&nbsp; ")}</p>`,
+    )
+    .join("");
+  const docsText = d.documents.map((doc) => `${doc.label}:\n${doc.urls.map((u) => `  ${u}`).join("\n")}`).join("\n");
+  const detailLines: [string, string][] = [
+    ["Registering as", kindText],
+    ["Name", d.name],
+    ["Contact person", d.contact],
+    ["Email", d.email],
+    ["Phone", d.phone],
+    ["Area", d.area],
+    [d.kind === "doctor" ? "BMDC number" : "Licence number", d.regno],
+    ...d.extra,
+    ["Message", d.message],
+  ];
+  return {
+    subject: `New ${kindText.toLowerCase()} application: ${d.name}`,
+    text: `New ${kindText.toLowerCase()} application\n\n${detailLines.map(([k, v]) => `${k}: ${v || "-"}`).join("\n")}\n\nDocuments\n${docsText}\n\nReview and decide (log in as an administrator first):\n${d.reviewUrl}\n`,
+    html: layout(
+      `New ${kindText.toLowerCase()} application`,
+      `<table style="border-collapse:collapse;font-size:14px;line-height:1.5;">${detailLines.map(([k, v]) => row(k, v)).join("")}</table>
+       <h2 style="margin:24px 0 10px;font-size:16px;font-weight:700;">Documents</h2>
+       <div style="font-size:14px;line-height:1.5;">${docsHtml}</div>
+       ${button("Review and decide", d.reviewUrl)}
+       <p style="margin:0;font-size:13px;line-height:1.6;color:#8a8c91;">You will be asked to log in with your administrator account, then you can accept or reject this application.</p>`,
+    ),
+  };
+};
+
+// To the applicant: we have it.
+export const applicationReceivedEmail = (name: string): Omit<Message, "to"> => ({
+  subject: "We received your Daktarly application",
+  text: `Thank you, ${name}.\n\nWe received your application and documents. Our team will check them and email you at this address with the result, usually within a few working days.\n\nDaktarly`,
+  html: layout(
+    "We received your application",
+    `<p style="margin:0 0 12px;line-height:1.6;">Thank you, ${esc(name)}.</p>
+     <p style="margin:0 0 12px;line-height:1.6;">We received your application and documents. Our team will check them and email you at this address with the result, usually within a few working days.</p>`,
+  ),
+});
+
+// To the applicant after approval: the admin username (no password; they choose one on first log in).
+export const applicationApprovedEmail = (name: string, username: string, loginUrl: string): Omit<Message, "to"> => ({
+  subject: "Your Daktarly application is approved",
+  text: `Congratulations, ${name}.\n\nYour application was checked and approved. This is your admin username:\n\n${username}\n\nHow to get in:\n1. Open ${loginUrl}\n2. Copy the username above and paste it into the Username box, then press Continue.\n3. The website will ask you to create a password. Choose one only you know.\n4. From then on, log in with your username and your password.\n\nKeep this username private. Daktarly staff will never ask you for your password.\n\nDaktarly`,
+  html: layout(
+    "Your application is approved",
+    `<p style="margin:0 0 12px;line-height:1.6;">Congratulations, ${esc(name)}. Your application was checked and approved. This is your admin username:</p>
+     <div style="margin:20px 0;padding:18px 24px;background:#f9f1f5;border:1px solid #e4d3dc;text-align:center;">
+       <span style="font-size:24px;letter-spacing:2px;color:${ACCENT};font-family:Consolas,'Courier New',monospace;">${esc(username)}</span>
+     </div>
+     <p style="margin:0 0 6px;line-height:1.6;"><b>How to get in</b></p>
+     <ol style="margin:0 0 12px;padding-left:20px;line-height:1.7;">
+       <li>Open the staff log in page with the button below.</li>
+       <li>Copy the username above and paste it into the Username box, then press Continue.</li>
+       <li>The website will ask you to create a password. Choose one only you know.</li>
+       <li>From then on, log in with your username and your password.</li>
+     </ol>
+     ${button("Open staff log in", loginUrl)}
+     <p style="margin:0;font-size:13px;line-height:1.6;color:#8a8c91;">Keep this username private. Daktarly staff will never ask you for your password.</p>`,
+  ),
+});
+
+// To the applicant after rejection, with the reason the administrator wrote.
+export const applicationRejectedEmail = (name: string, reason: string, applyUrl: string): Omit<Message, "to"> => ({
+  subject: "About your Daktarly application",
+  text: `Hello ${name},\n\nThank you for applying. We could not approve your application this time.\n\nReason:\n${reason}\n\nYou are welcome to apply again with corrected or clearer documents:\n${applyUrl}\n\nDaktarly`,
+  html: layout(
+    "About your application",
+    `<p style="margin:0 0 12px;line-height:1.6;">Hello ${esc(name)},</p>
+     <p style="margin:0 0 12px;line-height:1.6;">Thank you for applying. We could not approve your application this time.</p>
+     <p style="margin:0 0 6px;line-height:1.6;"><b>Reason</b></p>
+     <div style="margin:0 0 16px;padding:14px 18px;background:#f9f1f5;border:1px solid #e4d3dc;line-height:1.6;white-space:pre-wrap;">${esc(reason)}</div>
+     <p style="margin:0 0 4px;line-height:1.6;">You are welcome to apply again with corrected or clearer documents.</p>
+     ${button("Apply again", applyUrl)}`,
+  ),
+});

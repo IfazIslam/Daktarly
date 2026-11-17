@@ -129,3 +129,42 @@ export const uploadImage = async (blob: Blob): Promise<Uploaded> => {
   }
   return { url: data.secure_url, publicId: data.public_id ?? "" };
 };
+
+// ---------- Documents (PDF, JPG, PNG) for doctor and hospital applications ----------
+// Uses the same unsigned upload, through Cloudinary's "auto" endpoint so PDFs are accepted too. A separate
+// unsigned preset can be set in VITE_CLOUDINARY_DOCS_PRESET; if it is not set, the picture preset is used.
+// The link that comes back is not guessable, and it is only ever shown to the Daktarly administrator.
+
+const DOCS_PRESET = env.VITE_CLOUDINARY_DOCS_PRESET || PRESET;
+
+export const uploadDocument = async (file: File): Promise<string> => {
+  if (!CLOUD || !DOCS_PRESET) {
+    throw new Error("Daktarly is not connected to Cloudinary yet. Check VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET in .env, then restart the site.");
+  }
+  const form = new FormData();
+  form.append("file", file);
+  form.append("upload_preset", DOCS_PRESET);
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 120000);
+  let response: Response;
+  try {
+    response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/auto/upload`, { method: "POST", body: form, signal: controller.signal });
+  } catch {
+    throw new UploadNetworkError(`Could not upload “${file.name}”. Please check your connection and try again.`);
+  } finally {
+    window.clearTimeout(timer);
+  }
+
+  const data = (await response.json().catch(() => ({}))) as { secure_url?: string; error?: { message?: string } };
+  if (!response.ok || !data.secure_url) {
+    const message = data.error?.message ?? "";
+    console.error("Cloudinary document upload failed:", message || response.status);
+    throw new Error(
+      /preset/i.test(message)
+        ? "Document uploads are not set up yet (the Cloudinary upload preset is missing or not unsigned)."
+        : `“${file.name}” could not be uploaded. Please try again.`,
+    );
+  }
+  return data.secure_url;
+};

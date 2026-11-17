@@ -4399,3 +4399,140 @@ a.link-btn {
 .cx-error {
   color: #9b2c2c;
 }
+
+/* ---------- Admin pages: application review and the staff panel ---------- */
+.adm-box {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 52rem;
+  padding-bottom: 4rem;
+}
+
+.adm-card {
+  border: 1px solid var(--rule);
+  padding: 1.5rem 1.75rem;
+  background: #fff;
+}
+
+.adm-card h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.adm-card h2 em {
+  margin-left: 0.6rem;
+  font-size: 0.8rem;
+  font-style: normal;
+  color: var(--accent);
+}
+
+.adm-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.adm-row {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 1rem;
+}
+
+.adm-row dt {
+  color: rgba(59, 61, 66, 0.65);
+}
+
+.adm-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.adm-docs {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-docs li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.adm-docs li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.adm-docs span {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.adm-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.adm-reject {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.adm-reject[hidden],
+.adm-actions[hidden] {
+  display: none;
+}
+
+.adm-reject textarea {
+  width: 100%;
+  padding: 0.75rem;
+  font: inherit;
+  border: 1px solid var(--rule);
+  background: #fff;
+  resize: vertical;
+}
+
+.adm-note {
+  margin: 0;
+  color: rgba(59, 61, 66, 0.75);
+}
+
+.adm-status {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule);
+}
+
+.adm-status--ok {
+  border-color: rgba(30, 120, 70, 0.4);
+  background: rgba(30, 120, 70, 0.06);
+}
+
+.adm-status--no {
+  border-color: var(--rose-stroke);
+  background: var(--rose-fill);
+}
+
+@media (max-width: 40rem) {
+  .adm-row,
+  .adm-docs li {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}
+
+/* Doctor and hospital admins have no patient menu */
+body.is-staff .nav-link,
+body.is-staff .nav-actions .btn {
+  display: none;
+}

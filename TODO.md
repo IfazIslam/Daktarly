@@ -64,7 +64,7 @@ Built from the "Full Website Development Checklist" PDF and checked against what
 ## 3. Doctor module
 
 - [x] ✅ Email system on the server (Vercel API routes + Gmail sender named "Daktarly", free), first used for forgot password (`PASSWORD_RESET.md`, `VERCEL_DEPLOY.md`)
-- [ ] 🟡 Doctor account: application form with document uploads is built (not connected). Needs approval flow and real login
+- [x] ✅ Doctor and hospital applications: every document required, sent to the administrator by email, accept or reject, username emailed, password created on first log in (`ADMIN_APPROVAL.md`)
 - [ ] ⬜ Doctor profile: manage information and photo
 - [ ] ⬜ Qualifications and experience
 - [ ] ⬜ Specialty

@@ -65,6 +65,12 @@ export const ageFromDob = (iso: string): number | null => {
 
 export const displayName = (p: Profile): string => `${p.firstName} ${p.lastName}`.trim();
 
+// Approved doctors and hospitals log in with a username. Behind the scenes it is a normal Firebase account with
+// a made-up address, so a username maps to the same address every time. Their details are in staff/{uid}.
+export const STAFF_DOMAIN = "staff.daktarly.invalid";
+export const staffEmail = (username: string): string => `${username.trim().toLowerCase()}@${STAFF_DOMAIN}`;
+export const isStaff = (p: Profile | null): boolean => p?.role === "doctor_admin" || p?.role === "hospital_admin";
+
 export const splitName = (full: string): { firstName: string; lastName: string } => {
   const [firstName = "", ...rest] = full.split(/\s+/).filter(Boolean);
   return { firstName, lastName: rest.join(" ") };
@@ -113,6 +119,24 @@ const fromDoc = (user: User, data: Record<string, unknown>): Profile => {
   };
 };
 
+// A doctor or hospital admin: the staff record stands in for the patient profile.
+const fromStaff = (user: User, data: Record<string, unknown>): Profile => {
+  const text = (k: string): string => (typeof data[k] === "string" ? (data[k] as string) : "");
+  const names = splitName(text("contact") || text("name"));
+  return {
+    uid: user.uid,
+    firstName: names.firstName,
+    lastName: names.lastName,
+    email: text("email"),
+    dob: "",
+    sex: "",
+    photo: "",
+    health: null,
+    role: text("role") === "hospital_admin" ? "hospital_admin" : "doctor_admin",
+    emailVerified: true,
+  };
+};
+
 // Loads the signed-in person's profile from Firestore and updates the state.
 const sync = async (user: User | null): Promise<void> => {
   if (!user) {
@@ -127,8 +151,14 @@ const sync = async (user: User | null): Promise<void> => {
     current = fromDoc(user, snap.data());
     pending = null;
   } else {
-    current = null;
-    pending = { email: user.email ?? "", displayName: user.displayName ?? "" };
+    const staff = await getDoc(doc(store, "staff", user.uid));
+    if (staff.exists()) {
+      current = fromStaff(user, staff.data());
+      pending = null;
+    } else {
+      current = null;
+      pending = { email: user.email ?? "", displayName: user.displayName ?? "" };
+    }
   }
   announce();
 };
@@ -219,6 +249,19 @@ export const signIn = (email: string, password: string): Promise<SignInResult> =
     const cred = await signInWithEmailAndPassword(a, email, password);
     await sync(cred.user);
     return current ? "signed-in" : "needs-profile";
+  });
+
+// Log in with an admin username (doctor or hospital) and the password the person chose.
+export const signInStaff = (username: string, password: string): Promise<SignInResult> =>
+  exclusive(async () => {
+    const { auth: a } = need();
+    const cred = await signInWithEmailAndPassword(a, staffEmail(username), password);
+    await sync(cred.user);
+    if (!current) {
+      await signOut(a);
+      throw new Error("Daktarly could not find this staff account. Please contact Daktarly.");
+    }
+    return "signed-in" as SignInResult;
   });
 
 export const signInWithGoogle = (): Promise<SignInResult> =>

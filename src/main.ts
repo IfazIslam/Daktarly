@@ -11,6 +11,8 @@ import { renderAbout } from "./pages/about";
 import { renderCommunity } from "./pages/community";
 import { renderChat, initChat } from "./pages/chat";
 import { renderPartners, initPartners } from "./pages/partners";
+import { renderReview, initReview } from "./pages/review";
+import { renderStaff, initStaff } from "./pages/staff";
 import { renderAuth, initAuth, openAuth } from "./components/auth";
 import { renderDoctors, initDoctors } from "./pages/doctors";
 import { renderFaqPage } from "./pages/faq";
@@ -24,8 +26,8 @@ import { renderDoctorDetail, initDoctorDetail } from "./pages/doctorDetail";
 import { renderClinics, initClinics } from "./pages/clinics";
 import { renderClinicDetail, initClinicDetail } from "./pages/clinicDetail";
 import { initAccountMenu, initButtonPointer, initScrollbar, syncAccountMenu } from "./ui";
-import { authAwarePages, currentRoute, currentSection, idPages, isFocusPage, memberPages } from "./router";
-import { getPending, getSession, isAuthReady, startAuth } from "./auth";
+import { authAwarePages, currentRoute, currentSection, idPages, isFocusPage, memberPages, patientPages } from "./router";
+import { getPending, getSession, isAuthReady, isStaff, startAuth } from "./auth";
 import { retryPendingPhoto } from "./photos";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
@@ -63,6 +65,8 @@ const pages: Record<string, Page> = {
   clinics: { render: renderClinics, init: initClinics },
   clinic: { render: renderClinicDetail, init: initClinicDetail },
   profile: { render: renderProfile, init: initProfile },
+  review: { render: renderReview, init: initReview },
+  staff: { render: renderStaff, init: initStaff },
 };
 
 let cleanup: (() => void) | null = null;
@@ -94,6 +98,20 @@ const render = (): void => {
     history.replaceState(null, "", lastPath ? `#/${lastPath}` : "#/home");
     if (lastPath) return;
     route = currentRoute();
+  }
+
+  // #/stafflogin opens the staff (doctor and hospital admin) log in on top of the current page.
+  if (route.path === "stafflogin") {
+    openAuth("staff");
+    history.replaceState(null, "", lastPath ? `#/${lastPath}` : "#/home");
+    if (lastPath) return;
+    route = currentRoute();
+  }
+
+  // Doctor and hospital admins have their own panel: patient pages send them there.
+  if (isStaff(getSession()) && patientPages.includes(route.path)) {
+    location.hash = "#/staff";
+    return;
   }
 
   // My appointments, Dashboard and My profile are for signed-in users only.
@@ -162,6 +180,11 @@ window.addEventListener("daktarly-auth", () => {
   // Logging out on a members-only page goes back to the home page.
   if (!getSession() && memberPages.includes(path)) {
     location.hash = "#/home";
+    return;
+  }
+  // Staff who just logged in (or are on a patient page) go to their panel.
+  if (isStaff(getSession()) && patientPages.includes(path)) {
+    location.hash = "#/staff";
     return;
   }
   // Pages that look different when signed in are drawn again.

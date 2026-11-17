@@ -18,7 +18,7 @@ export const app = () => {
   return initializeApp({ credential: cert(JSON.parse(key)) });
 };
 
-const db = () => getFirestore(app());
+export const db = () => getFirestore(app());
 
 const realDeps = (): Deps => ({
   store: {

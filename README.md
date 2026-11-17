@@ -16,7 +16,7 @@ npm run dev
 
 ## Deploy
 
-Free on Vercel, with Gmail sending the emails: see `VERCEL_DEPLOY.md`. Password reset: `PASSWORD_RESET.md`.
+Free on Vercel, with Gmail sending the emails: see `VERCEL_DEPLOY.md`. Password reset: `PASSWORD_RESET.md`. Doctor and hospital approval: `ADMIN_APPROVAL.md`.
 
 ## Folders
 

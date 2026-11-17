@@ -1,5 +1,7 @@
 import { initCombo } from "../components/combo";
 import { places } from "../doctorsData";
+import { uploadDocument } from "../cloudinary";
+import { ApplyError, submitApplication } from "../applications";
 
 const typeOptions = ["Hospital or clinic", "Doctor"];
 
@@ -19,14 +21,14 @@ const docSlots: Record<"doctor" | "hospital", DocSlot[]> = {
     { id: "bmdc", label: "BMDC registration certificate", hint: "Shows your BMDC number clearly", required: true },
     { id: "degrees", label: "Degree certificates", hint: "MBBS and any postgraduate degrees", required: true, multiple: true },
     { id: "nid", label: "National ID or passport", hint: "Front and back, or the photo page", required: true, multiple: true },
-    { id: "chamber", label: "Chamber or appointment letter", hint: "For each hospital or chamber you list", required: false, multiple: true },
-    { id: "photo", label: "Professional photo", hint: "Clear, recent, face visible", required: false },
+    { id: "chamber", label: "Chamber or appointment letter", hint: "For each hospital or chamber you list", required: true, multiple: true },
+    { id: "photo", label: "Professional photo", hint: "Clear, recent, face visible", required: true },
   ],
   hospital: [
     { id: "licence", label: "Operating licence", hint: "Issued by the Directorate General of Health Services (DGHS)", required: true },
     { id: "trade", label: "Trade licence", hint: "Current and not expired", required: true },
     { id: "contactid", label: "Contact person’s national ID", hint: "Front and back", required: true, multiple: true },
-    { id: "doctorlist", label: "List of doctors to add", hint: "Names and BMDC numbers, as a PDF", required: false },
+    { id: "doctorlist", label: "List of doctors to add", hint: "Names and BMDC numbers, as a PDF", required: true },
   ],
 };
 
@@ -127,20 +129,20 @@ ${row(
 ${row(
   "needs",
   "What you will need",
-  `<p>You upload these documents with your application. Files can be a PDF, JPG or PNG, up to ${MAX_MB} MB each.</p>
+  `<p>Every document below is required: an application without all of them cannot be submitted. Files can be a PDF, JPG or PNG, up to ${MAX_MB} MB each.</p>
    <h3 class="sub">Doctors</h3>
    <ul class="points">
      <li><strong>BMDC registration:</strong> your certificate, showing your registration number</li>
      <li><strong>Degrees:</strong> MBBS and any postgraduate certificates, such as FCPS, MD or MS</li>
      <li><strong>Identity:</strong> your national ID or passport</li>
-     <li><strong>Practice details:</strong> an appointment or chamber letter for every hospital you list (optional but speeds things up)</li>
+     <li><strong>Practice details:</strong> an appointment or chamber letter for every hospital you list, and a clear professional photo</li>
    </ul>
    <h3 class="sub">Hospitals and clinics</h3>
    <ul class="points">
      <li><strong>Operating licence:</strong> issued by the Directorate General of Health Services (DGHS)</li>
      <li><strong>Trade licence:</strong> current and not expired</li>
      <li><strong>Contact person:</strong> their national ID and a phone number we can call</li>
-     <li><strong>Doctors:</strong> a list of the doctors you want to add, with their BMDC numbers (optional)</li>
+     <li><strong>Doctors:</strong> a list of the doctors you want to add, with their BMDC numbers</li>
    </ul>`,
 )}
 
@@ -152,7 +154,7 @@ ${row(
      <li>We check each registration number against the issuing body’s records</li>
      <li>We compare the name and photo on your documents with your application</li>
      <li>We may call the phone number you give or ask for a clearer copy of a document</li>
-     <li>Applications with missing or unreadable documents are paused until they are fixed</li>
+     <li>An application cannot be sent until every document is uploaded, and unreadable documents are sent back to be fixed</li>
    </ul>
    <p>Checks usually take a few working days. Your documents are used only for verification.</p>`,
 )}
@@ -284,8 +286,14 @@ export const initPartners = (): (() => void) => {
     say("");
   });
 
-  form.addEventListener("submit", (e) => {
+  const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const submitLabel = submitBtn.querySelector<HTMLElement>(".btn-text")!;
+  const uploaded = new WeakMap<File, string>(); // links of files already uploaded, so a retry does not upload them again
+  let sending = false;
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (sending) return;
     const data = new FormData(form);
     const get = (k: string): string => String(data.get(k) ?? "").trim();
     const kind = kindOf();
@@ -294,15 +302,21 @@ export const initPartners = (): (() => void) => {
     if (!get("contact")) return say("Please give a contact person.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get("email"))) return say("Please enter a valid email address.");
     if (get("phone").length < 6) return say("Please enter a phone number we can reach you on.");
+    if (!get("area")) return say("Please enter the area in Dhaka.");
     if (!get("regno"))
       return say(kind === "doctor" ? "Please enter your BMDC registration number." : "Please enter your licence number.");
-    if (kind === "doctor" && (!get("specialty") || !get("degrees")))
-      return say("Please enter your specialty and degrees.");
-    if (kind === "hospital" && !get("address")) return say("Please enter the full address.");
+    if (kind === "doctor") {
+      if (!get("specialty") || !get("degrees")) return say("Please enter your specialty and degrees.");
+      if (!/^\d{1,2}$/.test(get("years"))) return say("Please enter your years of experience.");
+      if (!get("places")) return say("Please enter the hospitals or chambers where you practise.");
+    }
+    if (kind === "hospital") {
+      if (!get("address")) return say("Please enter the full address.");
+      if (!/^\d{1,5}$/.test(get("doctorCount")) || Number(get("doctorCount")) < 1) return say("Please enter the approximate number of doctors.");
+    }
 
-    const missing = [...form.querySelectorAll<HTMLElement>(`.doc-list[data-group="${kind}"] .doc`)].find(
-      (s) => s.dataset.required === "true" && !files.get(s.dataset.doc!)?.length,
-    );
+    const slots = [...form.querySelectorAll<HTMLElement>(`.doc-list[data-group="${kind}"] .doc`)];
+    const missing = slots.find((s) => !files.get(s.dataset.doc!)?.length);
     if (missing) {
       missing.scrollIntoView({ behavior: "smooth", block: "center" });
       return say(`Please upload: ${missing.querySelector("strong")!.firstChild!.textContent}.`);
@@ -310,12 +324,57 @@ export const initPartners = (): (() => void) => {
     if (!(form.elements.namedItem("confirm") as HTMLInputElement).checked)
       return say("Please confirm that your details and documents are true.");
 
-    // No server yet: nothing is sent anywhere.
-    say("Thank you. Your documents are ready, but this form is not connected to a server yet, so nothing has been sent.", true);
-    form.reset();
-    files.clear();
-    form.querySelectorAll<HTMLElement>(".doc").forEach(paintSlot);
-    showKind();
+    sending = true;
+    submitBtn.disabled = true;
+    try {
+      // Upload every file first, then send the application with the links.
+      const documents: Record<string, string[]> = {};
+      const all = slots.flatMap((s) => files.get(s.dataset.doc!)!.map((f) => ({ slot: s.dataset.doc!.slice(kind.length + 1), f })));
+      let done = all.filter(({ f }) => uploaded.has(f)).length;
+      for (const { slot, f } of all) {
+        if (!uploaded.has(f)) {
+          submitLabel.textContent = `Uploading ${done + 1} of ${all.length}…`;
+          say(`Uploading “${f.name}”…`);
+          uploaded.set(f, await uploadDocument(f));
+          done += 1;
+        }
+        (documents[slot] ??= []).push(uploaded.get(f)!);
+      }
+
+      submitLabel.textContent = "Sending…";
+      say("Sending your application…");
+      await submitApplication({
+        kind,
+        name: get("name"),
+        contact: get("contact"),
+        email: get("email"),
+        phone: get("phone"),
+        area: get("area"),
+        regno: get("regno"),
+        message: get("message"),
+        specialty: get("specialty"),
+        degrees: get("degrees"),
+        years: get("years"),
+        places: get("places"),
+        address: get("address"),
+        doctorCount: get("doctorCount"),
+        website: get("website"),
+        confirm: true,
+        documents,
+      });
+
+      say("Thank you. Your application and documents were sent. We will check them and email you at the address you gave.", true);
+      form.reset();
+      files.clear();
+      form.querySelectorAll<HTMLElement>(".doc").forEach(paintSlot);
+      showKind();
+    } catch (err) {
+      say(err instanceof ApplyError || err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      sending = false;
+      submitBtn.disabled = false;
+      submitLabel.textContent = "Submit application";
+    }
   });
 
   return () => undefined;

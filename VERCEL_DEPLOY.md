@@ -35,6 +35,11 @@ FIREBASE_SERVICE_ACCOUNT   the whole text of serviceAccountKey.json
 GEMINI_API_KEY            your Google AI Studio key, used by api/chat.ts for the chatbot
 GEMINI_MODEL              optional, defaults to gemini-3.8-flash
 ```
+```
+SUPER_ADMIN_EMAILS        your administrator email(s), comma separated (see ADMIN_APPROVAL.md)
+SITE_URL                  your site address, for example https://daktarly.vercel.app
+ADMIN_EMAIL               optional, where applications are sent
+```
 Do **not** add the Cloudinary API secret yet: nothing uses it. After adding the Gemini key, **redeploy** so the chatbot can use it.
 
 ## 3. After the first deploy

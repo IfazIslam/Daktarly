@@ -51,6 +51,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Approved doctor and hospital admins: one document per person, created only by the server when an
+    // administrator accepts an application (the website cannot create or change it).
+    match /staff/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
     // Doctors and clinics are public to read (the site shows them to everyone) and cannot be changed
     // from the website. They are written with `npm run seed` (Admin SDK), later by the admin dashboard.
     match /doctors/{id} {
