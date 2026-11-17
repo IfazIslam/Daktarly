@@ -111,3 +111,20 @@ export interface DoctorProfileForm {
 // Saves the doctor's own profile and publishes it to patients. The server ties it to the signed-in doctor.
 export const saveDoctorProfile = (profile: DoctorProfileForm): Promise<{ ok: true; doctorId: string }> =>
   post("/api/staff/profile", { ...profile }, true);
+
+// ---------- Doctor's patients for the day ----------
+
+export type Visit = "waiting" | "checked-in" | "in-session" | "done" | "no-show";
+
+export interface DayPatient {
+  id: string;
+  token: number;
+  name: string;
+  session: string;
+  visit: Visit;
+}
+
+export const fetchDayPatients = async (date: string): Promise<DayPatient[]> =>
+  (await post<{ ok: true; patients: DayPatient[] }>("/api/staff/patients", { date }, true)).patients;
+
+export const setVisit = (id: string, visit: Visit): Promise<{ ok: true }> => post("/api/staff/visit", { id, visit }, true);

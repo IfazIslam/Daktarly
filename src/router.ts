@@ -56,7 +56,7 @@ export const isFocusPage = (path: string, signedIn: boolean): boolean =>
   alwaysFocus.includes(path) || (signedIn && memberFocus.includes(path));
 
 // Pages whose address carries an id (#/doctor/<id>), so another id means another page.
-export const idPages = ["doctor", "clinic", "appointment", "reschedule", "review"];
+export const idPages = ["doctor", "clinic", "appointment", "reschedule", "review", "staff"];
 
 // Pages that look different when signed in, so they are drawn again when someone logs in or out.
 export const authAwarePages = ["home", "doctors", "clinics", "doctor", "clinic", "review"];

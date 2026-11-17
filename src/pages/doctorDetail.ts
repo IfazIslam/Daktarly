@@ -4,7 +4,7 @@ import { photoImg } from "../cloudinary";
 import { initReviews, renderReviews } from "../components/reviews";
 import { icons } from "../icons";
 import { loadCatalog } from "../catalog";
-import { getSession } from "../auth";
+import { getSession, isStaff } from "../auth";
 import { slotLabels } from "../doctorsData";
 import type { Doctor } from "../doctorsData";
 import { currentSection } from "../router";
@@ -34,6 +34,7 @@ const block = (title: string, body: string): string => `
 
 const page = (d: Doctor): string => {
   const next = nextAvailable(d);
+  const preview = isStaff(getSession());
   // Signed-in patients get the Back button in the header, so no second link is needed.
   const back = getSession() ? "" : `<a class="ulink ulink--ink back-inline" href="#/doctors/find">${icons.arrowLeft}<span>All doctors</span></a>`;
   return `
@@ -44,21 +45,21 @@ const page = (d: Doctor): string => {
       <h1>${esc(d.name)}</h1>
       <p class="lead">${esc(d.specialty)} · ${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)}</p>
       <div class="svc-actions">
-        <button class="btn btn--solid btn--plain" type="button" id="dd-book"><span class="btn-inner"><span class="btn-text">Book appointment</span></span></button>
+        ${preview ? `<p class="doc-note">This is how patients see your page. Booking is hidden while you preview.</p>` : `<button class="btn btn--solid btn--plain" type="button" id="dd-book"><span class="btn-inner"><span class="btn-text">Book appointment</span></span></button>`}
       </div>
     </div>
     <div class="dd-photo">${d.photo ? photoImg(d.photo, { w: 416, h: 416, eager: true }) : avatar}</div>
   </header>
 
   <dl class="dash-stats">
-    <div><dt>Rating</dt><dd id="dd-rating">${d.rating.toFixed(1)}</dd><dd class="dd-sub" id="dd-rating-sub">Sample rating</dd></div>
+    <div><dt>Rating</dt><dd id="dd-rating">${d.rating > 0 ? d.rating.toFixed(1) : "New"}</dd><dd class="dd-sub" id="dd-rating-sub">${d.rating > 0 ? "Sample rating" : "No reviews yet"}</dd></div>
     <div><dt>Consultation fee</dt><dd>৳${d.fee.toLocaleString("en")}</dd></div>
     <div><dt>Experience</dt><dd>${d.experience}</dd><dd class="dd-sub">${d.experience === 1 ? "year" : "years"}</dd></div>
   </dl>
 
   <div class="pf-grid">
     <div class="pf-main">
-      ${renderBooking(`Book an appointment with ${esc(d.name)}`)}
+      ${preview ? "" : renderBooking(`Book an appointment with ${esc(d.name)}`)}
 
       ${block(
         "About",
@@ -94,7 +95,7 @@ const page = (d: Doctor): string => {
       ${block(
         "Where to find the doctor",
         `<p>${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)}, ${esc(d.area)}, Dhaka</p>
-         <p class="doc-note">Sample doctor profile for now. Real profiles are added once doctors are verified.</p>`,
+         `,
       )}
     </div>
 
@@ -122,11 +123,12 @@ export const initDoctorDetail = (): (() => void) => {
     document.title = `${doctor.name} · Daktarly`;
     root.innerHTML = page(doctor);
 
-    root.querySelector("#dd-book")!.addEventListener("click", () => {
+    root.querySelector("#dd-book")?.addEventListener("click", () => {
       root.querySelector("#bk-root")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
-    initBooking(root.querySelector<HTMLElement>("#bk-root")!, { doctors: [doctor], doctorId: doctor.id, source: catalog.source });
+    const bookingBox = root.querySelector<HTMLElement>("#bk-root");
+    if (bookingBox) initBooking(bookingBox, { doctors: [doctor], doctorId: doctor.id, source: catalog.source });
 
     // Once patient reviews exist, the rating shown is their average instead of the sample number.
     initReviews(root.querySelector<HTMLElement>("#rv-root")!, {

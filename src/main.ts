@@ -109,7 +109,8 @@ const render = (): void => {
   }
 
   // Doctor and hospital admins have their own panel: patient pages send them there.
-  if (isStaff(getSession()) && patientPages.includes(route.path)) {
+  // (A doctor may open the doctor page to see how patients see them.)
+  if (isStaff(getSession()) && patientPages.includes(route.path) && !(route.path === "doctor" && getSession()?.role === "doctor_admin")) {
     location.hash = "#/staff";
     return;
   }
