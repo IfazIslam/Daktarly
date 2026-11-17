@@ -5568,3 +5568,75 @@ body.is-focus .back-link { display: inline-flex; }
   .profile-photo-actions .btn--ghost::before,
   .back-link::before { transition: none; }
 }
+
+/* ===== Final Aura interaction correction: seamless button fills + slower fields ===== */
+/* Use a single clipped fill layer that extends beneath the outline. This avoids
+   the transparent radial-mask seam that previously exposed a hairline gap. */
+.back-link.btn::before,
+.profile-photo-actions .btn--ghost::before {
+  inset: -2px !important;
+  border-radius: inherit;
+  background: var(--olive-btn) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  clip-path: circle(0 at var(--x, 50%) var(--y, 50%));
+  transition: clip-path .78s cubic-bezier(.22,.72,.22,1) !important;
+  will-change: clip-path;
+}
+.back-link.btn:hover::before,
+.back-link.btn:focus-visible::before,
+.profile-photo-actions .btn--ghost:hover::before,
+.profile-photo-actions .btn--ghost:focus-visible::before {
+  clip-path: circle(160% at var(--x, 50%) var(--y, 50%));
+}
+.back-link.btn,
+.profile-photo-actions .btn--ghost {
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: rgba(63,90,75,.3);
+  transition: color .72s ease, border-color .72s ease, box-shadow .72s ease, transform .72s cubic-bezier(.22,.72,.22,1);
+}
+.back-link.btn:hover,
+.back-link.btn:focus-visible,
+.profile-photo-actions .btn--ghost:hover,
+.profile-photo-actions .btn--ghost:focus-visible {
+  border-color: var(--olive-btn);
+  color: #fff;
+}
+.profile-photo-actions .btn--ghost {
+  background: var(--paper);
+  color: var(--forest);
+}
+.back-link.btn .btn-inner,
+.profile-photo-actions .btn--ghost .btn-inner {
+  position: relative;
+  z-index: 1;
+}
+
+/* Form-field hover/focus highlights should ease in deliberately, not snap. */
+.rv-form textarea,
+.field input:not([type="checkbox"]):not([type="radio"]),
+.field select,
+.field textarea,
+.cl-search input,
+.filters input:not([type="checkbox"]):not([type="radio"]) {
+  transition:
+    background .82s cubic-bezier(.22,.72,.22,1),
+    border-color .72s ease,
+    box-shadow .82s cubic-bezier(.22,.72,.22,1),
+    transform .72s cubic-bezier(.22,.72,.22,1) !important;
+}
+.field:focus-within { animation-duration: .72s; }
+@media (prefers-reduced-motion: reduce) {
+  .back-link.btn::before,
+  .profile-photo-actions .btn--ghost::before,
+  .back-link.btn,
+  .profile-photo-actions .btn--ghost,
+  .rv-form textarea,
+  .field input,
+  .field select,
+  .field textarea,
+  .cl-search input,
+  .filters input { transition: none !important; }
+  .field:focus-within { animation: none !important; }
+}
