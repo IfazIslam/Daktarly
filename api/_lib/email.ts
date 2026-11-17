@@ -75,13 +75,17 @@ export interface ReviewDetails {
   reviewUrl: string;
 }
 
+// The same Cloudinary file as a download. Some browsers (for example Firefox based ones) can hang on the built-in
+// PDF viewer, so every "Open file" link has a "download" link next to it.
+const downloadUrl = (u: string): string => (u.includes("/upload/fl_attachment/") ? u : u.replace("/upload/", "/upload/fl_attachment/"));
+
 // To the Daktarly administrator: everything the applicant sent, and a button to the review page.
 export const applicationReviewEmail = (d: ReviewDetails): Omit<Message, "to"> => {
   const kindText = d.kind === "doctor" ? "Doctor" : "Hospital or clinic";
   const docsHtml = d.documents
     .map(
       (doc) =>
-        `<p style="margin:0 0 8px;"><b>${esc(doc.label)}</b><br>${doc.urls.map((u, i) => `<a href="${esc(u)}" style="color:${ACCENT};">Open file ${i + 1}</a>`).join(" &nbsp;|&nbsp; ")}</p>`,
+        `<p style="margin:0 0 8px;"><b>${esc(doc.label)}</b><br>${doc.urls.map((u, i) => `<a href="${esc(u)}" style="color:${ACCENT};">Open file ${i + 1}</a> (<a href="${esc(downloadUrl(u))}" style="color:${ACCENT};">download</a>)`).join(" &nbsp;|&nbsp; ")}</p>`,
     )
     .join("");
   const docsText = d.documents.map((doc) => `${doc.label}:\n${doc.urls.map((u) => `  ${u}`).join("\n")}`).join("\n");

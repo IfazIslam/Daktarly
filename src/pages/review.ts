@@ -14,6 +14,9 @@ const idFromHash = (): string => location.hash.replace(/^#\/?/, "").split("?")[0
 const when = (ms: number | null): string =>
   ms ? new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
+// The same Cloudinary file as a download, for browsers that hang on the built-in PDF viewer.
+const downloadUrl = (u: string): string => (u.includes("/upload/fl_attachment/") ? u : u.replace("/upload/", "/upload/fl_attachment/"));
+
 export const renderReview = (): string => `
 <div class="wrap">
   <header class="doc-hero">
@@ -70,7 +73,7 @@ const detail = (a: ReviewApplication): string => {
       .map(
         (d) =>
           `<li><strong>${esc(d.label)}</strong><span>${d.urls
-            .map((u, i) => `<a class="ulink ulink--ink" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span>Open file ${i + 1}</span></a>`)
+            .map((u, i) => `<a class="ulink ulink--ink" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span>Open file ${i + 1}</span></a> <a class="ulink ulink--ink" href="${esc(downloadUrl(u))}" target="_blank" rel="noopener noreferrer"><span>download</span></a>`)
             .join(" ")}</span></li>`,
       )
       .join("")}</ul>
