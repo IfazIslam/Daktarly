@@ -131,11 +131,20 @@ export const uploadImage = async (blob: Blob): Promise<Uploaded> => {
 };
 
 // ---------- Documents (PDF, JPG, PNG) for doctor and hospital applications ----------
-// Uses the same unsigned upload, through Cloudinary's "auto" endpoint so PDFs are accepted too. A separate
-// unsigned preset can be set in VITE_CLOUDINARY_DOCS_PRESET; if it is not set, the picture preset is used.
+// Uses the same unsigned upload. PDFs go to the "raw" endpoint and pictures to the "image" endpoint, always into
+// the documents folder (see DOCS_FOLDER). A separate unsigned preset can be set in VITE_CLOUDINARY_DOCS_PRESET; if it is not set, the picture preset is used.
 // The link that comes back is not guessable, and it is only ever shown to the Daktarly administrator.
 
-const DOCS_PRESET = env.VITE_CLOUDINARY_DOCS_PRESET || PRESET;
+const DOCS_PRESET = env.VITE_CLOUDINARY_DOCS_PRESET?.trim() || PRESET;
+
+// Documents go to their own Cloudinary folder, never into the profile pictures folder.
+// The folder is sent with every upload, so it applies even if the upload preset has a different folder set.
+export const DOCS_FOLDER = (env.VITE_CLOUDINARY_DOCS_FOLDER ?? "").trim() || "daktarly/documents";
+
+// PDFs are uploaded as "raw" files. Cloudinary then serves the file as it is, so the link opens in the browser's
+// own PDF viewer. (As an "image" upload, a PDF is passed through Cloudinary's image delivery, which is blocked by
+// default for PDFs and left the page blank, waiting for Cloudinary.) JPG and PNG scans stay normal images.
+const isPdf = (file: File): boolean => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
 
 export const uploadDocument = async (file: File): Promise<string> => {
   if (!CLOUD || !DOCS_PRESET) {
@@ -144,12 +153,14 @@ export const uploadDocument = async (file: File): Promise<string> => {
   const form = new FormData();
   form.append("file", file);
   form.append("upload_preset", DOCS_PRESET);
+  form.append("folder", DOCS_FOLDER);
+  form.append("asset_folder", DOCS_FOLDER);
 
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 120000);
   let response: Response;
   try {
-    response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/auto/upload`, { method: "POST", body: form, signal: controller.signal });
+    response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/${isPdf(file) ? "raw" : "image"}/upload`, { method: "POST", body: form, signal: controller.signal });
   } catch {
     throw new UploadNetworkError(`Could not upload “${file.name}”. Please check your connection and try again.`);
   } finally {

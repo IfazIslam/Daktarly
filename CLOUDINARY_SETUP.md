@@ -39,3 +39,8 @@ After changing `public/sw.js`, bump `VERSION` in it so old caches are removed.
 
 ## Using images elsewhere
 Any page can show a Cloudinary picture with `photoImg(url, { w, h })` from `src/cloudinary.ts`. To upload more pictures (doctors, hospitals), use `uploadImage(blob)` and save the returned `url` in the matching Firebase document. The Firestore rules accept profile photos only if they start with `https://res.cloudinary.com/girbejji/image/upload/` (change the cloud name in `firestore.rules` if you ever move to another Cloudinary account).
+
+## Documents (PDF, JPG, PNG) for doctor and hospital applications
+- Documents are uploaded to the folder `daktarly/documents` (change it with `VITE_CLOUDINARY_DOCS_FOLDER`). Profile pictures stay in `daktarly/profiles`. The folder is sent with every upload, so it does not depend on the preset's folder setting.
+- PDFs are uploaded as **raw** files, so the link opens straight in the browser's PDF viewer. JPG and PNG scans are normal image uploads.
+- The preset used for documents (`VITE_CLOUDINARY_DOCS_PRESET`, or the picture preset if empty) must allow `pdf` in **Allowed formats** (or leave that field empty).
