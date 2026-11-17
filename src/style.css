@@ -5502,3 +5502,69 @@ body.is-focus .back-link { display: inline-flex; }
   .rv-form textarea, .field input, .field select, .field textarea, .back-link, .back-link::before { transition: none; }
   .field:focus-within { animation: none; }
 }
+
+/* ===== Aura correction: fields stay neutral until pointer hover ===== */
+.rv-form textarea,
+.field input:not([type="checkbox"]):not([type="radio"]),
+.field select,
+.field textarea,
+.cl-search input,
+.filters input:not([type="checkbox"]):not([type="radio"]) {
+  background: #fff;
+}
+.rv-form textarea:hover,
+.field input:not([type="checkbox"]):not([type="radio"]):hover,
+.field select:hover,
+.field textarea:hover,
+.cl-search input:hover,
+.filters input:not([type="checkbox"]):not([type="radio"]):hover {
+  background: radial-gradient(circle at var(--field-x, 50%) var(--field-y, 50%), rgba(125,148,119,.14), #fff 68%);
+}
+.rv-form textarea:focus,
+.field input:not([type="checkbox"]):not([type="radio"]):focus,
+.field select:focus,
+.field textarea:focus,
+.cl-search input:focus,
+.filters input:focus {
+  background-color: #fff;
+}
+
+/* Photo actions: neutral paper surface, olive pointer-origin fill on hover. */
+.profile-photo-actions .btn--ghost {
+  background: var(--paper);
+  border-color: rgba(63,90,75,.3);
+  color: var(--forest);
+}
+.profile-photo-actions .btn--ghost::before {
+  inset: -1px;
+  background: var(--olive-btn);
+  -webkit-mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--r, 0px) - 30px), transparent var(--r, 0px));
+  mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--r, 0px) - 30px), transparent var(--r, 0px));
+  transition: --r .42s cubic-bezier(.2,.75,.25,1);
+}
+.profile-photo-actions .btn--ghost:hover::before,
+.profile-photo-actions .btn--ghost:focus-visible::before { --r: 360px; }
+.profile-photo-actions .btn--ghost:hover,
+.profile-photo-actions .btn--ghost:focus-visible {
+  color: #fff;
+  border-color: var(--olive-btn);
+}
+
+/* Back button: feathered pointer reveal overlaps the border to prevent hairline gaps. */
+.back-link::before {
+  inset: -1px;
+  border-radius: inherit;
+  clip-path: none;
+  -webkit-mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--r, 0px) - 34px), transparent var(--r, 0px));
+  mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--r, 0px) - 34px), transparent var(--r, 0px));
+  transition: --r .44s cubic-bezier(.2,.75,.25,1);
+}
+.back-link:hover::before,
+.back-link:focus-visible::before { --r: 420px; }
+.back-link:hover,
+.back-link:focus-visible { border-color: var(--olive-btn); }
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-photo-actions .btn--ghost::before,
+  .back-link::before { transition: none; }
+}
