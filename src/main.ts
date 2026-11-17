@@ -253,7 +253,17 @@ document.addEventListener("pointermove", (event) => {
   const target = event.target as Element | null;
   const chip = target?.closest<HTMLElement>(".chips .chip");
   const navLink = target?.closest<HTMLElement>(".site-header .nav-link");
+  const field = target?.closest<HTMLElement>(".field input, .field select, .field textarea, .rv-form textarea, .cl-search input, .filters input, .back-link");
   const pointerTarget = chip ?? navLink;
+  if (field) {
+    const rect = field.getBoundingClientRect();
+    field.style.setProperty("--field-x", `${event.clientX - rect.left}px`);
+    field.style.setProperty("--field-y", `${event.clientY - rect.top}px`);
+    if (field.classList.contains("back-link")) {
+      field.style.setProperty("--back-x", `${event.clientX - rect.left}px`);
+      field.style.setProperty("--back-y", `${event.clientY - rect.top}px`);
+    }
+  }
   if (!pointerTarget) return;
   const rect = pointerTarget.getBoundingClientRect();
   const x = `${event.clientX - rect.left}px`;

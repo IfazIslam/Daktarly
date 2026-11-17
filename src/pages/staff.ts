@@ -571,7 +571,7 @@ export const initStaff = (): (() => void) => {
            ${field("Full name", "name", p.name, 'autocomplete="name"')}
            ${field("Specialty", "specialty", p.specialty, 'placeholder="for example Cardiology"')}
            ${field("Degrees", "degrees", p.degrees, 'placeholder="for example MBBS, FCPS (Medicine)"')}
-           ${field("Years of experience", "experience", p.experience || "", 'inputmode="numeric"')}
+           <div class="field"><label class="field-label" for="stf-experience">Years of experience</label><input class="stf-number" id="stf-experience" name="experience" type="number" min="0" max="70" step="1" value="${esc(String(p.experience || ""))}" inputmode="numeric" /></div>
          </div>
          ${area("Short description (shown on your card)", "about", p.about, 2, 'maxlength="240"')}
          ${area("In your own words (optional)", "bio", p.bio, 5, 'maxlength="1500"')}
