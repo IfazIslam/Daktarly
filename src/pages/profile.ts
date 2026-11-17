@@ -34,8 +34,8 @@ export const renderProfile = (): string => {
         <div class="avatar avatar--lg" id="pf-avatar">${avatarInner(p, 144)}</div>
         <p class="profile-name" id="pf-name">${esc(displayName(p))}</p>
         <div class="profile-photo-actions">
-          <button class="link-btn" type="button" id="pf-upload">Change photo</button>
-          <button class="link-btn" type="button" id="pf-remove"${p.photo ? "" : " hidden"}>Remove</button>
+          <button class="btn btn--ghost btn--plain" type="button" id="pf-upload"><span class="btn-inner"><span class="btn-text">Change photo</span></span></button>
+          <button class="btn btn--ghost btn--plain" type="button" id="pf-remove"${p.photo ? "" : " hidden"}><span class="btn-inner"><span class="btn-text">Remove</span></span></button>
         </div>
         <div class="profile-photo-save" id="pf-photo-save" hidden>
           <button class="btn btn--solid btn--plain" type="button" id="pf-save-photo"><span class="btn-inner"><span class="btn-text">Save photo</span></span></button>

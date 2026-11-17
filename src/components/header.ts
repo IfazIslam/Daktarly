@@ -22,7 +22,7 @@ export const renderHeader = (): string => `
   </div>
 
   <div class="navbar">
-    <a class="back-link ulink ulink--ink" id="back-link" href="#/chat">${icons.arrowLeft}<span>Back</span></a>
+    <a class="back-link btn btn--ghost" id="back-link" href="#/chat"><span class="btn-inner"><span class="back-icon">${icons.arrowLeft}</span><span class="btn-text">Back</span></span></a>
     <a class="logo" href="#/home">Daktarly</a>
     <nav class="nav" aria-label="Main">
       ${routes

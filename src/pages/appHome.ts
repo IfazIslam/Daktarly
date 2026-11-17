@@ -34,7 +34,7 @@ export const renderAppHome = (): string => {
     <p class="lead">What do you need today?</p>
     <nav class="qa" aria-label="Quick actions">
       ${actions
-        .map((a) => `<a class="qa-item" href="${a.href}"><span class="qa-title">${a.title}${icons.arrowRight}</span><span class="qa-text">${a.text}</span></a>`)
+        .map((a) => `<a class="qa-item" href="${a.href}"><span class="qa-content"><span class="qa-title">${a.title}${icons.arrowRight}</span><span class="qa-text">${a.text}</span></span></a>`)
         .join("")}
     </nav>
   </div>

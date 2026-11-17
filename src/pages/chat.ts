@@ -125,7 +125,7 @@ const avatar = (p: Profile): string => `<span class="avatar avatar--sm">${avatar
 const chatApp = (p: Profile): string => `
 <div class="cx" data-section="assistant">
   <aside class="cx-side" id="cx-side" aria-label="Chats">
-    <button class="ulink cx-new" type="button" id="cx-new"><span>New chat</span>${icons.arrowRight}</button>
+    <button class="btn btn--ghost cx-new" type="button" id="cx-new"><span class="btn-inner"><span class="btn-text">New chat</span><span class="btn-arrow">${icons.arrow}</span></span></button>
     <p class="cx-label">Recent</p>
     <ul class="cx-history" id="cx-history"></ul>
     <div class="cx-me">${avatar(p)}<span>${esc(displayName(p))}</span></div>

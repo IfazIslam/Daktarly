@@ -3,7 +3,7 @@ import { displayName, getSession, isStaff, logout } from "./auth";
 // Button hover: the fill starts from where the pointer enters and retracts toward where it leaves.
 export const initButtonPointer = (): void => {
   const setPos = (e: MouseEvent): void => {
-    const btn = (e.target as Element).closest<HTMLElement>(".btn, .opt");
+    const btn = (e.target as Element).closest<HTMLElement>(".btn, .opt, .qa-item");
     if (!btn) return;
     const related = e.relatedTarget as Node | null;
     if (related && btn.contains(related)) return;
