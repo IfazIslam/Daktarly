@@ -33,7 +33,7 @@ export const resetCodeEmail = (code: string, minutes: number): Omit<Message, "to
   html: layout(
     "Reset your password",
     `<p style="margin:0 0 16px;line-height:1.6;">We received a request to reset the password of your Daktarly account. Enter this code on the website to choose a new password:</p>
-     <div style="margin:24px 0;padding:22px 24px;background:#f9f1f5;border:1px solid #e4d3dc;text-align:center;">
+     <div style="margin:24px 0;padding:22px 24px;background:#eef8fa;border:1px solid #cfe6ea;text-align:center;">
        <h1 style="margin:0;padding-left:10px;font-size:46px;line-height:1.1;font-weight:400;letter-spacing:10px;color:${ACCENT};font-family:Consolas,'Courier New',monospace;">${esc(code)}</h1>
      </div>
      <p style="margin:0 0 12px;line-height:1.6;">This code expires in ${minutes} minutes and works once.</p>
@@ -56,11 +56,11 @@ export const slotLabels: Record<string, string> = {
 
 export const kindLabel = (a: Pick<Application, "kind">): string => (a.kind === "doctor" ? "Doctor" : "Hospital or clinic");
 
-const ACCENT = "#8e2352";
+const ACCENT = "#0e8a9c";
 
 const layout = (title: string, body: string): string => `<!doctype html>
 <html><body style="margin:0;padding:24px;background:#f5f3ef;font-family:Arial,Helvetica,sans-serif;color:#3b3d42;">
-<div style="max-width:620px;margin:0 auto;background:#ffffff;padding:32px;border:1px solid #e4d3dc;">
+<div style="max-width:620px;margin:0 auto;background:#ffffff;padding:32px;border:1px solid #cfe6ea;">
   <p style="margin:0 0 4px;font-size:22px;letter-spacing:-0.5px;">Daktarly</p>
   <h1 style="margin:0 0 20px;font-size:24px;font-weight:400;color:${ACCENT};">${esc(title)}</h1>
   ${body}
@@ -148,7 +148,7 @@ export const credentialsEmail = (a: Application, passcode: string, loginUrl: str
     "Your account is ready",
     `<p>Hello ${esc(a.contact)},</p>
      <p>Your application was approved. Welcome to Daktarly!</p>
-     <table style="border-collapse:collapse;font-size:15px;margin:16px 0;background:#f9f1f5;padding:16px;">
+     <table style="border-collapse:collapse;font-size:15px;margin:16px 0;background:#eef8fa;padding:16px;">
        <tr><td style="padding:10px 18px 4px;color:#8a8c91;">Username</td></tr>
        <tr><td style="padding:0 18px 10px;font-weight:bold;">${esc(a.email)}</td></tr>
        <tr><td style="padding:10px 18px 4px;color:#8a8c91;">Temporary passcode</td></tr>

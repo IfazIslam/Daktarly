@@ -2,7 +2,7 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { app, db } from "../_lib/deps.js";
 import { requireDoctor } from "../_lib/admin.js";
-import { patientCheckedInEmail, sendMail } from "../_lib/email.js";
+import { patientYourTurnEmail, sendMail } from "../_lib/email.js";
 import { HttpError, route } from "../_lib/http.js";
 import { siteUrl } from "../_lib/applications.js";
 import { daysBetween, inOrder, isActive, toRow } from "../_lib/queue.js";
@@ -69,14 +69,24 @@ export default route(async (body, _ip, req) => {
   }
   await ref.update(update);
 
-  // Tell the patient they are checked in (a failed email never blocks the doctor).
-  if (to === "checked-in" && row.patientId) {
+  // Email the patient who is now next in line, so they know it is their turn.
+  // This happens when the patient ahead leaves the queue (done, no-show or rejected), not at check-in.
+  // A failed email never blocks the doctor.
+  if (to === "done" || to === "no-show" || to === "rejected") {
     try {
-      const email = (await getAuth(app()).getUser(row.patientId)).email;
-      const doctorName = typeof data.doctorName === "string" ? data.doctorName : "your doctor";
-      if (email) await sendMail({ to: email, ...patientCheckedInEmail(row.name, doctorName, row.token, `${siteUrl(req)}/#/appointment/${id}`) });
+      const after = await store.collection("appointments").where("doctorId", "==", doctorId).where("date", "==", row.date).get();
+      const next = after.docs
+        .filter((d) => d.data().status !== "cancelled")
+        .map((d) => toRow(d.id, d.data()))
+        .filter(isActive)
+        .sort(inOrder)[0];
+      if (next && next.visit === "waiting" && next.patientId) {
+        const email = (await getAuth(app()).getUser(next.patientId)).email;
+        const doctorName = typeof data.doctorName === "string" ? data.doctorName : "your doctor";
+        if (email) await sendMail({ to: email, ...patientYourTurnEmail(next.name, doctorName, next.token, `${siteUrl(req)}/#/appointment/${next.id}`) });
+      }
     } catch (e) {
-      console.warn("Check-in email not sent:", e);
+      console.warn("Your-turn email not sent:", e);
     }
   }
   return { ok: true, patientType, feeCharged };

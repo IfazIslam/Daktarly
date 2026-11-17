@@ -9,13 +9,13 @@ const shell = (title: string, body: string): string => `<!doctype html>
 <meta name="robots" content="noindex"><title>${esc(title)} · Daktarly</title>
 <style>
   body{margin:0;padding:24px;background:#f5f3ef;font-family:Arial,Helvetica,sans-serif;color:#3b3d42;line-height:1.5}
-  main{max-width:660px;margin:0 auto;background:#fff;padding:32px;border:1px solid #e4d3dc}
-  h1{margin:0 0 16px;font-size:26px;font-weight:400;color:#8e2352}
+  main{max-width:660px;margin:0 auto;background:#fff;padding:32px;border:1px solid #cfe6ea}
+  h1{margin:0 0 16px;font-size:26px;font-weight:400;color:#0e8a9c}
   .logo{margin:0 0 4px;font-size:22px}
   button{font:inherit;font-weight:bold;border:0;padding:14px 26px;cursor:pointer}
-  .ok{background:#8e2352;color:#fff}.no{background:#fff;color:#8e2352;border:1px solid #8e2352}
+  .ok{background:#0e8a9c;color:#fff}.no{background:#fff;color:#0e8a9c;border:1px solid #0e8a9c}
   textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #c9b6c0;margin:6px 0 14px}
-  a{color:#8e2352}.muted{color:#8a8c91;font-size:13px}.box{background:#f9f1f5;padding:14px 18px;margin:16px 0}
+  a{color:#0e8a9c}.muted{color:#8a8c91;font-size:13px}.box{background:#eef8fa;padding:14px 18px;margin:16px 0}
   .code{font-family:Consolas,monospace;font-size:20px;font-weight:bold;letter-spacing:1px}
 </style></head><body><main><p class="logo">Daktarly</p>${body}</main></body></html>`;
 

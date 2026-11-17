@@ -160,6 +160,10 @@ const render = (): void => {
     }</div>`;
   }
 
+  page.classList.remove("page-enter");
+  void page.offsetWidth; // restart the entrance animation
+  page.classList.add("page-enter");
+
   document.title = route.path === "home" ? "Daktarly" : `${route.label} · Daktarly`;
   updateActiveNav();
   requestAnimationFrame(() => scrollToSection(section, false));
@@ -219,6 +223,12 @@ window.addEventListener("hashchange", render);
 startAuth().then(() => {
   syncAccountMenu();
   render();
+  // Hide the loading screen once the site is ready (shown at least a moment so it does not flash).
+  const loader = document.getElementById("boot-loader");
+  setTimeout(() => {
+    loader?.classList.add("is-finishing");
+    setTimeout(() => loader?.classList.add("is-done"), 380);
+  }, 700);
   void retryPendingPhoto(); // a picture that was waiting for a connection
   // Signed in earlier (for example with Google) but never gave their details: ask for them now.
   if (getPending()) openAuth("complete");
