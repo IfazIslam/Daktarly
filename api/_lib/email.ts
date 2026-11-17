@@ -125,25 +125,29 @@ export const applicationReceivedEmail = (name: string): Omit<Message, "to"> => (
   ),
 });
 
-// To the applicant after approval: the admin username (no password; they choose one on first log in).
+// To the applicant after approval: a congratulation, the admin username (no password; they choose one on first log in)
+// and the steps from the first log in to a public profile.
 export const applicationApprovedEmail = (name: string, username: string, loginUrl: string): Omit<Message, "to"> => ({
-  subject: "Your Daktarly application is approved",
-  text: `Congratulations, ${name}.\n\nYour application was checked and approved. This is your admin username:\n\n${username}\n\nHow to get in:\n1. Open ${loginUrl}\n2. Copy the username above and paste it into the Username box, then press Continue.\n3. The website will ask you to create a password. Choose one only you know.\n4. From then on, log in with your username and your password.\n\nKeep this username private. Daktarly staff will never ask you for your password.\n\nDaktarly`,
+  subject: "Congratulations, your Daktarly application is approved",
+  text: `Congratulations, ${name}!\n\nYour application was checked and approved. Welcome to Daktarly.\n\nYour admin username:\n\n${username}\n\nThis username is not a password. You choose your own password the first time you log in.\n\nHow to get in:\n1. Open ${loginUrl}\n2. Copy the username above, paste it into the Username box and press Continue.\n3. Create a password only you know, then press "Create password and log in".\n4. You land in your panel. Follow the short steps there: an optional photo, your details, and where and when you see patients.\n5. When you save, your profile goes live and patients can find and book you.\n\nFrom then on, log in with your username and your password. Keep your username private. Daktarly staff will never ask you for your password.\n\nDaktarly`,
   html: layout(
-    "Your application is approved",
-    `<p style="margin:0 0 12px;line-height:1.6;">Congratulations, ${esc(name)}. Your application was checked and approved. This is your admin username:</p>
-     <div style="margin:20px 0;padding:18px 24px;background:#f9f1f5;border:1px solid #e4d3dc;text-align:center;">
+    "Congratulations, you are approved",
+    `<p style="margin:0 0 12px;line-height:1.6;">Congratulations, ${esc(name)}! Your application was checked and approved. Welcome to Daktarly.</p>
+     <p style="margin:0 0 6px;line-height:1.6;">Your admin username:</p>
+     <div style="margin:12px 0 16px;padding:18px 24px;background:#f9f1f5;border:1px solid #e4d3dc;text-align:center;">
        <span style="font-size:24px;letter-spacing:2px;color:${ACCENT};font-family:Consolas,'Courier New',monospace;">${esc(username)}</span>
      </div>
+     <p style="margin:0 0 16px;line-height:1.6;font-size:14px;color:#5b5d63;">This is not a password. You choose your own password the first time you log in.</p>
      <p style="margin:0 0 6px;line-height:1.6;"><b>How to get in</b></p>
      <ol style="margin:0 0 12px;padding-left:20px;line-height:1.7;">
        <li>Open the staff log in page with the button below.</li>
-       <li>Copy the username above and paste it into the Username box, then press Continue.</li>
-       <li>The website will ask you to create a password. Choose one only you know.</li>
-       <li>From then on, log in with your username and your password.</li>
+       <li>Copy the username above, paste it into the Username box and press <b>Continue</b>.</li>
+       <li>Create a password only you know, then press <b>Create password and log in</b>.</li>
+       <li>You land in your panel. Follow the short steps there: an optional photo, your details, and where and when you see patients.</li>
+       <li>When you save, your profile goes live and patients can find and book you.</li>
      </ol>
      ${button("Open staff log in", loginUrl)}
-     <p style="margin:0;font-size:13px;line-height:1.6;color:#8a8c91;">Keep this username private. Daktarly staff will never ask you for your password.</p>`,
+     <p style="margin:0;font-size:13px;line-height:1.6;color:#8a8c91;">From then on, log in with your username and your password. Keep your username private. Daktarly staff will never ask you for your password.</p>`,
   ),
 });
 

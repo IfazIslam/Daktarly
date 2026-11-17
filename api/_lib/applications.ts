@@ -130,9 +130,10 @@ export const documentList = (a: Application): { label: string; urls: string[] }[
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
 export const makeUsername = (kind: Kind): string =>
-  `${kind === "doctor" ? "dr" : "hosp"}-${Array.from({ length: 12 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("")}`;
+  `${kind === "doctor" ? "dr" : "hosp"}-${Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("")}`;
 
-export const USERNAME_PATTERN = /^(dr|hosp)-[a-z0-9]{12}$/;
+// 8 characters now (easier to type and remember); accounts made earlier have 12.
+export const USERNAME_PATTERN = /^(dr|hosp)-[a-z0-9]{8,12}$/;
 
 export const normaliseUsername = (raw: unknown): string => String(raw ?? "").trim().toLowerCase().slice(0, 40);
 

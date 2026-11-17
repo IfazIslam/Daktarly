@@ -88,3 +88,26 @@ export const staffStatus = async (username: string): Promise<StaffState> =>
   (await post<{ ok: true; state: StaffState }>("/api/staff/status", { username })).state;
 
 export const staffClaim = (username: string, password: string): Promise<{ ok: true }> => post("/api/staff/claim", { username, password });
+
+// ---------- Doctor profile (approved doctors) ----------
+
+export interface DoctorProfileForm {
+  name: string;
+  specialty: string;
+  degrees: string;
+  experience: number;
+  about: string;
+  bio: string;
+  treats: string[];
+  hospital: string;
+  area: string;
+  fee: number;
+  days: number[];
+  slots: string[];
+  capacity: number;
+  photo: string; // a Cloudinary link, or "" for no photo
+}
+
+// Saves the doctor's own profile and publishes it to patients. The server ties it to the signed-in doctor.
+export const saveDoctorProfile = (profile: DoctorProfileForm): Promise<{ ok: true; doctorId: string }> =>
+  post("/api/staff/profile", { ...profile }, true);

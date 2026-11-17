@@ -19,7 +19,7 @@ export const doctorCard = (d: Doctor, why: string[] = []): string => `
   <p class="dr-spec">${esc(d.specialty)}</p>
   <p class="dr-place">${d.clinicId ? `<a href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)} · ${esc(d.area)}</p>
   <p class="dr-meta">
-    <span class="dr-rating">${icons.star}<b>${d.rating.toFixed(1)}</b><span>(${d.reviews} reviews)</span></span>
+    <span class="dr-rating">${icons.star}${d.reviews === 0 && d.rating === 0 ? "<b>New</b>" : `<b>${d.rating.toFixed(1)}</b><span>(${d.reviews} reviews)</span>`}</span>
     <span class="dr-fee">৳${d.fee.toLocaleString("en")}</span>
   </p>
   ${why.length ? `<p class="dr-why">Matches: ${esc(why.join(", "))}</p>` : ""}

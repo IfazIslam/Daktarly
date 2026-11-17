@@ -25,4 +25,10 @@ Privacy note: document links are long random addresses, but anyone who has a lin
 
 Local testing: the API routes only run on Vercel (or `vercel dev`). With plain `npm run dev`, set `VITE_API_URL` in `.env` to your deployed site.
 
-Not built yet (next step): the patient list, check in and check out, reject from the queue, patient view of their check in status, and the hospital's list of doctors. The panel page shows a placeholder for these.
+## Doctor profile and going live
+
+After the first log in a doctor lands in the **Doctor admin panel** and is walked through four short steps: an optional photo (there is an "I would rather not add a photo" choice), their details (name, specialty, degrees, experience, a short description, what they treat), where and when they see patients (hospital or chamber, area, fee, days, sessions, patients per session), and a review. Saving calls `api/staff/profile`, which creates the doctor's public page in the `doctors` collection (id shown in `#/doctor/<id>`). Patients then find the doctor in search and can book. The doctor can edit the profile any time; the server only lets a doctor change their own page.
+
+Usernames are now 8 characters after the prefix (for example `dr-k3m9x2q7`); older 12 character usernames still work.
+
+Not built yet (next step): the patient list, check in and check out, the patient's view of their check in status, and the hospital's list of doctors. The doctor panel shows placeholders for applied, checked in and rejected patients; reviews and rating are live once patients review.
