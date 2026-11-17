@@ -1,4 +1,5 @@
 import { icons } from "../icons";
+import { button } from "./button";
 import { photoImg } from "../cloudinary";
 import type { Clinic } from "../clinicsData";
 import type { Summary } from "../reviews";
@@ -32,5 +33,5 @@ export const clinicCard = (clinic: Clinic, line: string, rating?: Summary): stri
       : `<span>No reviews yet</span>`
   }</p>
   <p class="cl-docs">${esc(line)}</p>
-  <a class="dr-book" href="#/clinic/${esc(clinic.id)}"><span>View details</span>${icons.arrowRight}</a>
+  <div class="dr-action">${button("View details", `#/clinic/${esc(clinic.id)}`, "solid")}</div>
 </article>`;

@@ -13,11 +13,11 @@ export interface Message {
 export const esc = (s: unknown): string =>
   String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-const ACCENT = "#0e8a9c";
+const ACCENT = "#3f5a4b";
 
 const layout = (title: string, body: string): string => `<!doctype html>
-<html><body style="margin:0;padding:24px;background:#f1f9fa;font-family:Arial,Helvetica,sans-serif;color:#3b3d42;">
-<div style="max-width:620px;margin:0 auto;background:#ffffff;padding:32px;border:1px solid #cfe6ea;">
+<html><body style="margin:0;padding:24px;background:#f8f6f0;font-family:Arial,Helvetica,sans-serif;color:#3b3d42;">
+<div style="max-width:620px;margin:0 auto;background:#ffffff;padding:32px;border:1px solid #ded8c8;">
   <p style="margin:0 0 4px;font-size:22px;letter-spacing:-0.5px;">Daktarly</p>
   <h1 style="margin:0 0 20px;font-size:24px;font-weight:400;color:${ACCENT};">${esc(title)}</h1>
   ${body}
@@ -31,7 +31,7 @@ export const resetCodeEmail = (code: string, minutes: number): Omit<Message, "to
   html: layout(
     "Reset your password",
     `<p style="margin:0 0 16px;line-height:1.6;">We received a request to reset the password of your Daktarly account. Enter this code on the website to choose a new password:</p>
-     <div style="margin:24px 0;padding:22px 24px;background:#eef8fa;border:1px solid #cfe6ea;text-align:center;">
+     <div style="margin:24px 0;padding:22px 24px;background:#f1ede3;border:1px solid #ded8c8;text-align:center;">
        <h1 style="margin:0;padding-left:10px;font-size:46px;line-height:1.1;font-weight:400;letter-spacing:10px;color:${ACCENT};font-family:Consolas,'Courier New',monospace;">${esc(code)}</h1>
      </div>
      <p style="margin:0 0 12px;line-height:1.6;">This code expires in ${minutes} minutes and works once.</p>
@@ -134,7 +134,7 @@ export const applicationApprovedEmail = (name: string, username: string, loginUr
     "Congratulations, you are approved",
     `<p style="margin:0 0 12px;line-height:1.6;">Congratulations, ${esc(name)}! Your application was checked and approved. Welcome to Daktarly.</p>
      <p style="margin:0 0 6px;line-height:1.6;">Your admin username:</p>
-     <div style="margin:12px 0 16px;padding:18px 24px;background:#eef8fa;border:1px solid #cfe6ea;text-align:center;">
+     <div style="margin:12px 0 16px;padding:18px 24px;background:#f1ede3;border:1px solid #ded8c8;text-align:center;">
        <span style="font-size:24px;letter-spacing:2px;color:${ACCENT};font-family:Consolas,'Courier New',monospace;">${esc(username)}</span>
      </div>
      <p style="margin:0 0 16px;line-height:1.6;font-size:14px;color:#5b5d63;">This is not a password. You choose your own password the first time you log in.</p>
@@ -173,7 +173,7 @@ export const applicationRejectedEmail = (name: string, reason: string, applyUrl:
     `<p style="margin:0 0 12px;line-height:1.6;">Hello ${esc(name)},</p>
      <p style="margin:0 0 12px;line-height:1.6;">Thank you for applying. We could not approve your application this time.</p>
      <p style="margin:0 0 6px;line-height:1.6;"><b>Reason</b></p>
-     <div style="margin:0 0 16px;padding:14px 18px;background:#eef8fa;border:1px solid #cfe6ea;line-height:1.6;white-space:pre-wrap;">${esc(reason)}</div>
+     <div style="margin:0 0 16px;padding:14px 18px;background:#f1ede3;border:1px solid #ded8c8;line-height:1.6;white-space:pre-wrap;">${esc(reason)}</div>
      <p style="margin:0 0 4px;line-height:1.6;">You are welcome to apply again with corrected or clearer documents.</p>
      ${button("Apply again", applyUrl)}`,
   ),

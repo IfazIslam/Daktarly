@@ -248,6 +248,25 @@ new ResizeObserver(setHeaderHeight).observe(header);
 setHeaderHeight();
 
 initMega();
+// Let service-section chips reveal their soft background from the pointer position.
+document.addEventListener("pointermove", (event) => {
+  const target = event.target as Element | null;
+  const chip = target?.closest<HTMLElement>(".chips .chip");
+  const navLink = target?.closest<HTMLElement>(".site-header .nav-link");
+  const pointerTarget = chip ?? navLink;
+  if (!pointerTarget) return;
+  const rect = pointerTarget.getBoundingClientRect();
+  const x = `${event.clientX - rect.left}px`;
+  const y = `${event.clientY - rect.top}px`;
+  if (chip) {
+    chip.style.setProperty("--chip-x", x);
+    chip.style.setProperty("--chip-y", y);
+  }
+  if (navLink) {
+    navLink.style.setProperty("--nav-x", x);
+    navLink.style.setProperty("--nav-y", y);
+  }
+});
 initButtonPointer();
 initAccountMenu();
 initScrollbar();

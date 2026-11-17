@@ -1,4 +1,5 @@
 import { icons } from "../icons";
+import { button } from "./button";
 import { photoImg } from "../cloudinary";
 import type { Doctor } from "../doctorsData";
 
@@ -23,5 +24,5 @@ export const doctorCard = (d: Doctor, why: string[] = []): string => `
     <span class="dr-fee">৳${d.fee.toLocaleString("en")}</span>
   </p>
   ${why.length ? `<p class="dr-why">Matches: ${esc(why.join(", "))}</p>` : ""}
-  <a class="dr-book" href="#/doctor/${esc(d.id)}"><span>Book now</span>${icons.arrowRight}</a>
+  <div class="dr-action">${button("Book now", `#/doctor/${esc(d.id)}`, "solid")}</div>
 </article>`;

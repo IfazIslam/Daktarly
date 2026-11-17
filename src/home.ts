@@ -111,6 +111,12 @@ const renderHero = (): string => `
       )
       .join("")}
   </div>
+  <button class="hero-arrow hero-arrow--prev" type="button" aria-label="Previous highlight" data-hero-step="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+  </button>
+  <button class="hero-arrow hero-arrow--next" type="button" aria-label="Next highlight" data-hero-step="1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+  </button>
   <div class="hero-previews">
     ${slides
       .map(
@@ -169,6 +175,7 @@ export const renderHome = (): string => `${renderHero()}${renderFeatures()}`;
 export const initHome = (): (() => void) => {
   const slideEls = [...document.querySelectorAll<HTMLElement>(".slide")];
   const previewEls = [...document.querySelectorAll<HTMLButtonElement>(".preview")];
+  const arrowEls = [...document.querySelectorAll<HTMLButtonElement>("[data-hero-step]")];
   let current = 0;
   let timer = 0;
 
@@ -194,12 +201,19 @@ export const initHome = (): (() => void) => {
     }, INTERVAL_MS);
   };
 
-  previewEls.forEach((el, i) =>
-    el.addEventListener("click", () => {
-      show(i);
+  const previewHandlers = previewEls.map((el, i) => {
+    const handler = (): void => { show(i); schedule(); };
+    el.addEventListener("click", handler);
+    return handler;
+  });
+  const arrowHandlers = arrowEls.map((el) => {
+    const handler = (): void => {
+      show(current + Number(el.dataset.heroStep));
       schedule();
-    }),
-  );
+    };
+    el.addEventListener("click", handler);
+    return handler;
+  });
 
   slideEls.forEach((el, i) => (el.inert = i !== 0));
   schedule();
@@ -302,5 +316,7 @@ export const initHome = (): (() => void) => {
     cancelAnimationFrame(raf);
     window.removeEventListener("scroll", kick);
     window.removeEventListener("resize", kick);
+    previewEls.forEach((el, i) => el.removeEventListener("click", previewHandlers[i]));
+    arrowEls.forEach((el, i) => el.removeEventListener("click", arrowHandlers[i]));
   };
 };

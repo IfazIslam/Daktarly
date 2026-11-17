@@ -50,11 +50,10 @@ const page = (): string => `
             <input id="find-date" name="date" type="text" readonly placeholder="Choose a date" aria-label="Date" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal-find-date" />
             <div class="cal" id="cal-find-date" role="dialog" aria-label="Choose a date"></div>
           </div>
-          <select name="slot" aria-label="Time of day">
-            ${Object.entries(slotLabels)
-              .map(([v, l]) => `<option value="${v}">${l}</option>`)
-              .join("")}
-          </select>
+          <div class="combo combo--select" data-combo="slot">
+            <input id="f-slot" name="slot" type="text" readonly value="${slotLabels.any}" autocomplete="off" aria-label="Time of day" role="combobox" aria-expanded="false" aria-controls="list-slot" />
+            <ul class="combo-list" id="list-slot" role="listbox"></ul>
+          </div>
         </div>`,
       )}
       ${field(
@@ -122,9 +121,12 @@ export const initDoctors = (): (() => void) => {
   const title = document.querySelector<HTMLElement>("#results-title")!;
   const note = document.querySelector<HTMLElement>("#results-note")!;
 
+  // Place and hospital accept typing; "Any time" is a fixed list, so it is read-only like the other dropdowns.
   form.querySelectorAll<HTMLElement>("[data-combo]").forEach((el) => {
-    initCombo(el, el.dataset.combo === "place" ? places : hospitals);
+    if (el.dataset.combo === "slot") initCombo(el, Object.values(slotLabels), { readonly: true });
+    else initCombo(el, el.dataset.combo === "place" ? places : hospitals);
   });
+  const slotKey = (label: string): string => Object.entries(slotLabels).find(([, l]) => l === label)?.[0] ?? "any";
 
   // Same custom calendar as the date of birth field; only today and the next year can be chosen.
   const datePicker = initDatePicker(form.querySelector<HTMLElement>("[data-datepick]")!, {
@@ -168,7 +170,7 @@ export const initDoctors = (): (() => void) => {
     const filters = {
       place: String(data.get("place") ?? "").trim(),
       date: datePicker.get(),
-      slot: String(data.get("slot") ?? "any"),
+      slot: slotKey(String(data.get("slot") ?? "")),
       query: String(data.get("q") ?? "").trim(),
       hospital: String(data.get("hospital") ?? "").trim(),
     };

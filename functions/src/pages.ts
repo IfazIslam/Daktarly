@@ -8,14 +8,14 @@ const shell = (title: string, body: string): string => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${esc(title)} · Daktarly</title>
 <style>
-  body{margin:0;padding:24px;background:#f5f3ef;font-family:Arial,Helvetica,sans-serif;color:#3b3d42;line-height:1.5}
-  main{max-width:660px;margin:0 auto;background:#fff;padding:32px;border:1px solid #cfe6ea}
-  h1{margin:0 0 16px;font-size:26px;font-weight:400;color:#0e8a9c}
+  body{margin:0;padding:24px;background:#f8f6f0;font-family:Arial,Helvetica,sans-serif;color:#3b3d42;line-height:1.5}
+  main{max-width:660px;margin:0 auto;background:#fff;padding:32px;border:1px solid #ded8c8}
+  h1{margin:0 0 16px;font-size:26px;font-weight:400;color:#3f5a4b}
   .logo{margin:0 0 4px;font-size:22px}
   button{font:inherit;font-weight:bold;border:0;padding:14px 26px;cursor:pointer}
-  .ok{background:#0e8a9c;color:#fff}.no{background:#fff;color:#0e8a9c;border:1px solid #0e8a9c}
+  .ok{background:#3f5a4b;color:#fff}.no{background:#fff;color:#3f5a4b;border:1px solid #3f5a4b}
   textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #c9b6c0;margin:6px 0 14px}
-  a{color:#0e8a9c}.muted{color:#8a8c91;font-size:13px}.box{background:#eef8fa;padding:14px 18px;margin:16px 0}
+  a{color:#3f5a4b}.muted{color:#8a8c91;font-size:13px}.box{background:#f1ede3;padding:14px 18px;margin:16px 0}
   .code{font-family:Consolas,monospace;font-size:20px;font-weight:bold;letter-spacing:1px}
 </style></head><body><main><p class="logo">Daktarly</p>${body}</main></body></html>`;
 
