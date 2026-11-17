@@ -4283,9 +4283,6 @@ a.link-btn {
   display: grid;
   justify-items: start;
   align-content: center;
-  padding: 2rem 2.25rem;
-  background: var(--rose-fill);
-  border: 1px solid var(--rose-stroke);
 }
 
 .tok span {
@@ -4295,11 +4292,12 @@ a.link-btn {
 }
 
 .tok strong {
-  margin: 0.25rem 0;
+  margin: 0.25rem 0 0.25rem -0.05em;
   font-size: clamp(4.5rem, 10vw, 7rem);
   font-weight: 300;
-  letter-spacing: -0.05em;
+  letter-spacing: 0;
   line-height: 1;
+  font-variant-numeric: lining-nums proportional-nums;
   color: var(--accent);
 }
 
@@ -4310,8 +4308,7 @@ a.link-btn {
 }
 
 .tok--small {
-  min-width: 6rem;
-  padding: 0.9rem 1.25rem;
+  min-width: 4rem;
 }
 
 .tok--small strong {
@@ -4568,12 +4565,8 @@ body.is-staff .nav-actions .btn {
 }
 
 .stf-steps li span {
-  display: inline-grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 1px solid currentColor;
   font-size: 0.78rem;
+  opacity: 0.7;
 }
 
 .stf-steps li.is-now {
@@ -4647,9 +4640,6 @@ body.is-staff .nav-actions .btn {
 
 .ap-live {
   margin: 0 0 1.5rem;
-  padding: 1rem 0;
-  border-top: 1px solid var(--rose-stroke);
-  border-bottom: 1px solid var(--rose-stroke);
   line-height: 1.6;
 }
 

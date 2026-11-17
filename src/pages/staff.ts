@@ -4,6 +4,7 @@ import { db } from "../firebase";
 import { ApplyError, fetchCurrentPatient, saveDoctorProfile, setVisit } from "../applications";
 import type { CurrentPatient, DoctorProfileForm, QueueRow, Visit } from "../applications";
 import { formatDuration } from "../booking";
+import { elapsedSince, serverNow } from "../clock";
 import { UploadNetworkError, photoImg, prepareSquare, uploadImage } from "../cloudinary";
 import { initCombo } from "../components/combo";
 import { avatar } from "../components/doctorCard";
@@ -160,7 +161,7 @@ const todayISO = (): string => {
 };
 
 const clock = (since: number): string => {
-  const t = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  const t = elapsedSince(since);
   const h = Math.floor(t / 3600);
   const mm = String(Math.floor((t % 3600) / 60)).padStart(2, "0");
   const ss = String(t % 60).padStart(2, "0");
@@ -262,7 +263,7 @@ export const initStaff = (): (() => void) => {
   // A change shows at once on the screen, then the server confirms it (and only accepts the first in line).
   const apply = async (id: string, to: Visit): Promise<void> => {
     const before = rows;
-    const now = Date.now();
+    const now = serverNow();
     rows = rows.map((r) => {
       if (r.id !== id) return r;
       if (to === "checked-in") return { ...r, visit: to, checkedInAt: now, checkedOutAt: 0, durationSec: 0 };

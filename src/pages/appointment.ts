@@ -1,4 +1,5 @@
 import { friendlyError } from "../auth";
+import { elapsedSince } from "../clock";
 import { BookingError, CANCEL_HOURS, canChange, cancelAppointment, formatDuration, getAppointment, isUpcoming, watchAppointment } from "../booking";
 import { sessionWindows, formatDay } from "../booking";
 import type { Appointment } from "../booking";
@@ -10,7 +11,7 @@ const statusText = (a: Appointment): string =>
   a.status === "cancelled" ? "Cancelled" : isUpcoming(a) ? "Confirmed" : "Past visit";
 
 const clock = (ms: number): string => {
-  const t = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  const t = elapsedSince(ms);
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 };
 

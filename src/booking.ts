@@ -63,11 +63,14 @@ export const formatDay = (date: string): string =>
 export const whenText = (a: Pick<Appointment, "date" | "session">): string =>
   `${formatDay(a.date)} · ${sessionWindows[a.session].name}, ${sessionWindows[a.session].time}`;
 
-export const isUpcoming = (a: Appointment, now = new Date()): boolean => a.status === "booked" && a.startsAt.getTime() > now.getTime();
+// The doctor's assistant has finished with this booking (seen, did not come, or rejected).
+export const isFinished = (a: Appointment): boolean => ["done", "no-show", "rejected"].includes(a.visit);
+
+export const isUpcoming = (a: Appointment, now = new Date()): boolean => a.status === "booked" && !isFinished(a) && a.startsAt.getTime() > now.getTime();
 
 // Can the patient still cancel or reschedule? Only until CANCEL_HOURS before the session starts.
 export const canChange = (a: Appointment, now = new Date()): boolean =>
-  a.status === "booked" && a.startsAt.getTime() - CANCEL_HOURS * 3600 * 1000 > now.getTime();
+  a.status === "booked" && !isFinished(a) && a.startsAt.getTime() - CANCEL_HOURS * 3600 * 1000 > now.getTime();
 
 const toDate = (v: unknown): Date =>
   v && typeof (v as { toDate?: unknown }).toDate === "function" ? (v as Timestamp).toDate() : new Date(0);
@@ -175,7 +178,7 @@ export const bookAppointment = async (doctor: Doctor, date: string, slot: Slot, 
   if (from && from.sessionId === sid) throw new BookingError("That is the same session. Please choose a different date or time.");
 
   const mine = await myAppointments();
-  if (mine.some((a) => a.status === "booked" && a.sessionId === sid)) {
+  if (mine.some((a) => a.status === "booked" && !isFinished(a) && a.sessionId === sid)) {
     throw new BookingError("You already have an appointment in this session.");
   }
 
