@@ -185,7 +185,7 @@ export const initHospital = (): (() => void) => {
     notice = "";
     const msg = root.querySelector<HTMLElement>("#hsp-msg")!;
     const out = root.querySelector<HTMLElement>("#hsp-results")!;
-    let input: HTMLInputElement;
+    let input: HTMLInputElement | null = null;
     const say = (t: string): void => void (msg.textContent = t);
     let found: FoundDoctor[] = [];
 
@@ -204,6 +204,7 @@ export const initHospital = (): (() => void) => {
 
     let request = 0;
     const searchLive = async (): Promise<void> => {
+      if (!input) return;
       const q = input.value.trim();
       const ticket = ++request;
       if (q.length < 2) { found = []; out.innerHTML = ""; say(q ? "Type at least two letters to search." : ""); return; }
@@ -227,27 +228,32 @@ export const initHospital = (): (() => void) => {
       overlay.className = "hsp-search-overlay";
       overlay.innerHTML = `<div class="hsp-search-dialog" role="dialog" aria-modal="true" aria-label="Doctor search"><button class="hsp-search-close" type="button" aria-label="Close search">×</button><h2>Find a doctor</h2><p>Enter a doctor's name, specialty or degree. Results update as you type.</p><div class="field"><label class="field-label" for="hsp-q">Doctor's name, specialty or degree</label><input id="hsp-q" type="text" autocomplete="off" placeholder="For example, Rahman or Cardiology" /></div><div class="hsp-search-results"></div></div>`;
       document.body.append(overlay);
-      input = overlay.querySelector<HTMLInputElement>("#hsp-q")!;
+      const searchInput = overlay.querySelector<HTMLInputElement>("#hsp-q")!;
+      input = searchInput;
       const results = overlay.querySelector<HTMLElement>(".hsp-search-results")!;
       results.append(out); // keep the real result nodes so Invite and profile links keep their handlers
       const close = (): void => { root.querySelector("#hsp-results")?.append(out); overlay.remove(); };
       let debounce = 0;
-      input.addEventListener("input", () => {
+      searchInput.addEventListener("input", () => {
         window.clearTimeout(debounce);
         debounce = window.setTimeout(() => void searchLive(), 220);
       });
-      results.addEventListener("click", (event) => { if ((event.target as HTMLElement).closest('a[href^="#/doctor/"]')) { restoredFindQuery = input.value; restoreFindSearch = true; close(); } });
+      results.addEventListener("click", (event) => { if ((event.target as HTMLElement).closest('a[href^="#/doctor/"]')) { restoredFindQuery = searchInput.value; restoreFindSearch = true; close(); } });
       overlay.querySelector(".hsp-search-close")!.addEventListener("click", close);
       overlay.addEventListener("click", (event) => { if (event.target === overlay) close(); });
-      input.focus();
+      searchInput.focus();
     };
     root.querySelector<HTMLButtonElement>("#hsp-open-search")!.addEventListener("click", openSearch);
     if (restoreFindSearch) {
       const query = restoredFindQuery;
       restoreFindSearch = false;
       openSearch();
-      input.value = query;
-      if (query.trim()) void searchLive();
+      const searchInput = document.querySelector<HTMLInputElement>(".hsp-search-overlay #hsp-q");
+      if (searchInput) {
+        input = searchInput;
+        searchInput.value = query;
+        if (query.trim()) void searchLive();
+      }
     }
 
     out.addEventListener("click", async (e) => {
