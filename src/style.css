@@ -5780,3 +5780,15 @@ body.is-focus .back-pill { display: inline-flex; }
   .rv-scroll { scroll-behavior: auto; }
   .rv-scroll .rv-item { opacity: 1; transform: none; transition: none; }
 }
+
+
+/* ===== Administrator: List of doctors (plain text and lines, no boxes) ===== */
+.al-search { max-width: 30rem; margin-bottom: 1rem; }
+.al-title { display: flex; align-items: baseline; gap: 0.6rem; margin: 2.5rem 0 0.5rem; font-size: 1.35rem; font-weight: 500; letter-spacing: -0.02em; }
+.al-title span { font-size: 0.9rem; font-weight: 400; color: rgba(33, 42, 38, 0.6); }
+.al-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.al-row { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 0.9rem 0; border-bottom: 1px solid var(--rule); }
+.al-row strong { display: block; font-weight: 600; }
+.al-row span { display: block; font-size: 0.9rem; color: rgba(33, 42, 38, 0.7); }
+.al-row .nav-pill { flex: none; }
+.al-row .nav-pill:disabled { opacity: 0.5; cursor: default; }

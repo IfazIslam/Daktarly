@@ -1,4 +1,5 @@
 import { displayName, getSession, isStaff, logout } from "./auth";
+import { isSuperAdmin } from "./applications";
 
 // Button hover: the fill starts from where the pointer enters and retracts toward where it leaves.
 export const initButtonPointer = (): void => {
@@ -107,6 +108,20 @@ export const syncAccountMenu = (): void => {
       a.textContent = text;
       li.append(a);
       menu.append(li);
+    }
+
+    // Only the Daktarly administrator gets this entry (the server confirms it).
+    if (!isStaff(session)) {
+      void isSuperAdmin().then((yes) => {
+        if (!yes || getSession()?.uid !== session.uid || menu.querySelector("[data-admin-link]")) return;
+        const li = document.createElement("li");
+        li.dataset.adminLink = "1";
+        const a = document.createElement("a");
+        a.href = "#/admin";
+        a.textContent = "List of doctors";
+        li.append(a);
+        menu.insertBefore(li, menu.lastElementChild);
+      });
     }
 
     const item = document.createElement("li");

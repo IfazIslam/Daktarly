@@ -170,3 +170,30 @@ export interface CurrentPatient {
 // The patient who is checked in right now (a short profile), or null.
 export const fetchCurrentPatient = async (): Promise<CurrentPatient | null> =>
   (await post<{ ok: true; patient: CurrentPatient | null }>("/api/staff/current", {}, true)).patient;
+
+
+// ---------- Daktarly administrator: List of doctors ----------
+
+export interface AdminDoctor { id: string; name: string; specialty: string; hospital: string; area: string }
+export interface AdminClinic { id: string; name: string; kind: string; area: string }
+
+// Asks the server (never decided in the browser) whether this login is a Daktarly administrator.
+let adminCheck: { uid: string; answer: Promise<boolean> } | null = null;
+export const isSuperAdmin = (): Promise<boolean> => {
+  const uid = auth?.currentUser?.uid;
+  if (!uid) return Promise.resolve(false);
+  const known = adminCheck;
+  if (known && known.uid === uid) return known.answer;
+  const answer = post("/api/applications/get", { action: "whoami" }, true).then(() => true, () => false);
+  adminCheck = { uid, answer };
+  return answer;
+};
+export const forgetAdminCheck = (): void => {
+  adminCheck = null;
+};
+
+export const adminList = (): Promise<{ ok: true; doctors: AdminDoctor[]; clinics: AdminClinic[] }> =>
+  post("/api/applications/get", { action: "list" }, true);
+
+export const adminRemove = (kind: "doctor" | "clinic", id: string): Promise<unknown> =>
+  post("/api/applications/get", { action: "remove", kind, id }, true);

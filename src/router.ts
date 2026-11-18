@@ -30,6 +30,7 @@ export const routes: Route[] = [
   { path: "stafflogin", label: "Staff log in", inNav: false },
   { path: "review", label: "Review application", inNav: false },
   { path: "staff", label: "Staff panel", inNav: false },
+  { path: "admin", label: "List of doctors", inNav: false },
 ];
 
 // Hash format: #/page or #/page/section (a ?query part is ignored)
@@ -43,14 +44,14 @@ export const currentRoute = (): Route => {
 export const currentSection = (): string => parts()[1] ?? "";
 
 // Pages for signed-in users only.
-export const memberPages = ["dashboard", "profile", "appointments", "appointment", "reschedule", "staff"];
+export const memberPages = ["dashboard", "profile", "appointments", "appointment", "reschedule", "staff", "admin"];
 
 // Pages that belong to patients only. Doctor and hospital admins are sent to their own panel instead.
 export const patientPages = ["home", "dashboard", "profile", "appointments", "appointment", "reschedule", "doctors", "clinics", "doctor", "clinic", "chat"];
 
 // Full-page views with only a Back button in the header instead of the logo and menu.
 // Doctor and hospital pages are full-page views for signed-in patients; visitors keep the normal header.
-const alwaysFocus = ["dashboard", "profile", "appointment", "reschedule", "staff", "review"];
+const alwaysFocus = ["dashboard", "profile", "appointment", "reschedule", "staff", "review", "admin"];
 const memberFocus = ["doctor", "clinic"];
 export const isFocusPage = (path: string, signedIn: boolean): boolean =>
   alwaysFocus.includes(path) || (signedIn && memberFocus.includes(path));

@@ -12,6 +12,7 @@ import { renderCommunity } from "./pages/community";
 import { renderChat, initChat } from "./pages/chat";
 import { renderPartners, initPartners } from "./pages/partners";
 import { renderReview, initReview } from "./pages/review";
+import { renderAdminList, initAdminList } from "./pages/adminList";
 import { renderStaff, initStaff } from "./pages/staff";
 import { renderAuth, initAuth, openAuth } from "./components/auth";
 import { renderDoctors, initDoctors } from "./pages/doctors";
@@ -67,6 +68,7 @@ const pages: Record<string, Page> = {
   profile: { render: renderProfile, init: initProfile },
   review: { render: renderReview, init: initReview },
   staff: { render: renderStaff, init: initStaff },
+  admin: { render: renderAdminList, init: initAdminList },
 };
 
 let cleanup: (() => void) | null = null;
