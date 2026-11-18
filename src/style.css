@@ -5816,3 +5816,24 @@ body.is-focus .back-pill { display: inline-flex; }
 @media (max-width: 640px) {
   .rv-item { gap: 0.8rem; padding: 1rem 1rem; }
 }
+
+
+/* ===== Chat: doctors the assistant suggests, and deleting a saved chat ===== */
+.cx-docs { display: grid; gap: 0.6rem; margin-top: 0.9rem; }
+.cx-doc {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.85rem 1.1rem;
+  background: #fff;
+  border: 1px solid rgba(43, 58, 52, 0.08);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
+}
+.cx-doc:hover { border-color: rgba(63, 90, 75, 0.35); box-shadow: 0 10px 26px rgba(43, 58, 52, 0.08); }
+.cx-doc strong { font-weight: 600; }
+.cx-doc span { font-size: 0.88rem; color: rgba(33, 42, 38, 0.7); }
+.cx-doc em { font-size: 0.8rem; font-style: normal; font-weight: 600; color: var(--accent); }
+.cx-del { margin-left: auto; flex: none; font-size: 0.82rem; font-weight: 500; }
+.cx-del[hidden] { display: none; }

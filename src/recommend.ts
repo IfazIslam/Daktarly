@@ -205,3 +205,42 @@ export const recommend = (profile: Profile, catalog: Catalog): Recommendation | 
 
   return { focus, specialties, doctors, hospitals };
 };
+
+// ---------- Doctors for the chat assistant ----------
+// The doctors the assistant may suggest in a conversation: the ones that fit what the patient has just written,
+// together with their health answers, best first. The assistant only ever sees (and so only ever names) these.
+
+const CHAT_STOP = new Set(["have", "has", "had", "been", "for", "two", "days", "day", "week", "weeks", "since", "from", "that", "this", "with", "what", "which", "who", "how", "can", "could", "should", "would", "will", "you", "your", "please", "want", "need", "like", "see", "any", "some", "doctor", "doctors", "suggest", "recommend", "good", "best", "find", "show", "tell", "about", "when", "there", "they", "them", "very", "much", "feel", "feeling", "get", "getting", "got", "also", "just", "not", "are", "was", "were", "but", "and", "the", "its", "our", "out", "too", "now", "then", "than", "more", "lot", "bad", "hospital", "clinic", "appointment", "book"]);
+
+export const doctorsForChat = (profile: Profile | null, catalog: Catalog, chatText: string, limit = 12): Doctor[] => {
+  const answers: Answer[] = [];
+  const h = profile?.health;
+  if (profile && h) {
+    const impact = h.impact === "severe" ? 1.5 : h.impact === "moderate" ? 1.25 : 1;
+    for (const key of h.problems) {
+      if (key === "none") continue;
+      const specialty = specialtyOf("problems", key);
+      if (specialty === "Gynecology" && profile.sex === "Male") continue;
+      const label = labelOf("problems", key);
+      answers.push({ label, specialty, terms: words(label).filter((w) => !GENERIC.has(w)), extra: (SYNONYMS[key] ?? []).map(stem), weight: 1 * impact });
+    }
+    for (const key of h.conditions) {
+      if (key === "none") continue;
+      const label = labelOf("conditions", key);
+      answers.push({ label, specialty: specialtyOf("conditions", key), terms: words(label).filter((w) => !GENERIC.has(w)), extra: (SYNONYMS[key] ?? []).map(stem), weight: 1.5 * impact });
+    }
+  }
+  // What the patient wrote counts the most: each of their own words is matched on its own.
+  const mine = [...new Set(words(chatText).filter((w) => w.length > 2 && !GENERIC.has(w) && !CHAT_STOP.has(w)))].slice(0, 40);
+  for (const w of mine) answers.push({ label: w, terms: [w], extra: [], weight: 4 });
+
+  return catalog.doctors
+    .map((doctor) => {
+      let score = 0;
+      for (const a of answers) score += fit(doctor, a) * a.weight;
+      return { doctor, score, tie: Math.min(doctor.experience, 40) / 40 + doctor.rating / 5 };
+    })
+    .sort((a, b) => b.score - a.score || b.tie - a.tie || a.doctor.name.localeCompare(b.doctor.name))
+    .slice(0, limit)
+    .map((x) => x.doctor);
+};

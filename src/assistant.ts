@@ -35,7 +35,20 @@ export const profileContext = (p: Profile): string => {
   return lines.join("\n");
 };
 
-export const askAssistant = async (messages: Turn[], context: string, signal: AbortSignal): Promise<string> => {
+// A doctor the assistant is allowed to suggest, taken from the doctors listed on Daktarly.
+export interface Candidate {
+  name: string;
+  specialty: string;
+  hospital: string;
+  area: string;
+  fee: number;
+  experience: number;
+  rating: number;
+  reviews: number;
+  treats: string[];
+}
+
+export const askAssistant = async (messages: Turn[], context: string, signal: AbortSignal, doctors: Candidate[] = []): Promise<string> => {
   const user = auth?.currentUser;
   if (!user) throw new AssistantError("Please log in to chat with the assistant.");
 
@@ -45,7 +58,7 @@ export const askAssistant = async (messages: Turn[], context: string, signal: Ab
     response = await fetch(`${API}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ messages, context }),
+      body: JSON.stringify({ messages, context, doctors }),
       signal,
     });
   } catch (e) {

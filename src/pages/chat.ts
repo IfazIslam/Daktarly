@@ -1,12 +1,19 @@
 import { button } from "../components/button";
 import { icons } from "../icons";
 import { displayName, getSession } from "../auth";
+import { auth } from "../firebase";
 import { avatarInner } from "../photos";
 import type { Profile } from "../auth";
 import { hideScrollbarWhenIdle } from "../ui";
 import { parseReply, plainText } from "../chatText";
 import type { Block } from "../chatText";
 import { askAssistant, AssistantError, profileContext } from "../assistant";
+import type { Candidate } from "../assistant";
+import { loadCatalog } from "../catalog";
+import type { Catalog } from "../catalog";
+import { doctorsForChat } from "../recommend";
+import { deleteChat, newChatId, readLocalChats, saveChat, syncChats } from "../chatStore";
+import type { StoredChat } from "../chatStore";
 
 const robot = `
 <svg class="robot" viewBox="0 0 260 260" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" role="img" aria-label="Illustration of a friendly assistant robot">
@@ -69,6 +76,7 @@ ${row(
   "What it can help with",
   `<ul class="points">
      <li>Describe how you feel and get ideas for which specialist to look for</li>
+     <li>Suggest a doctor listed on Daktarly that fits your problem</li>
      <li>Prepare questions before an appointment</li>
      <li>Understand how booking, live wait time and ratings work on Daktarly</li>
    </ul>`,
@@ -79,7 +87,7 @@ ${row(
   `<p>It does not diagnose and it does not replace a doctor. If it is urgent, go to the nearest hospital or call 999. During development the assistant is being built on Google’s Gemini through Google AI Studio.</p>`,
 )}`;
 
-// ---------- Chat state (kept while the page is open, not saved) ----------
+// ---------- Chat state (saved: in this browser at once, and in the patient's account) ----------
 
 interface Message {
   who: "bot" | "you";
@@ -88,20 +96,60 @@ interface Message {
 }
 
 interface Conversation {
-  id: number;
+  id: string;
   title: string;
+  updatedAt: number;
   messages: Message[];
 }
 
 const textBlocks = (text: string): Block[] => [{ type: "p", text }];
 
-let nextId = 1;
 const conversations: Conversation[] = [];
-let activeId: number | null = null; // null = a new, empty chat
+let activeId: string | null = null; // null = a new, empty chat
+
+const fromStored = (c: StoredChat): Conversation => ({
+  id: c.id,
+  title: c.title,
+  updatedAt: c.updatedAt,
+  messages: c.messages.map((m) => ({ who: m.who, text: m.text, blocks: m.who === "bot" ? parseReply(m.text) : textBlocks(m.text) })),
+});
+
+const toStored = (c: Conversation): StoredChat => ({
+  id: c.id,
+  title: c.title,
+  updatedAt: c.updatedAt,
+  messages: c.messages.map((m) => ({ who: m.who, text: m.text })),
+});
+
+// Puts the saved chats into the list (newest last, as the list is drawn newest first).
+const loadInto = (list: StoredChat[]): void => {
+  conversations.splice(0, conversations.length, ...[...list].sort((a, b) => a.updatedAt - b.updatedAt).map(fromStored));
+  if (activeId !== null && !conversations.some((c) => c.id === activeId)) activeId = null;
+};
+
+// The doctors a reply names, as links to their pages, so the patient can open the doctor and book.
+const doctorLinks = (text: string, catalog: Catalog | null): string => {
+  if (!catalog) return "";
+  const lower = text.toLowerCase();
+  const found = catalog.doctors
+    .filter((d) => {
+      const bare = d.name.toLowerCase().replace(/^dr\.?\s+/, "").trim();
+      return bare.length > 3 && lower.includes(bare);
+    })
+    .slice(0, 3);
+  if (!found.length) return "";
+  return `<div class="cx-docs">${found
+    .map(
+      (d) =>
+        `<a class="cx-doc" href="#/doctor/${esc(d.id)}"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.hospital].filter(Boolean).join(" · "))}</span><em>View and book</em></a>`,
+    )
+    .join("")}</div>`;
+};
 
 const suggestions = [
   "I have had a headache for two days",
   "Which doctor should I see for back pain?",
+  "Suggest a doctor for my problem",
   "Help me prepare questions for my appointment",
 ];
 
@@ -136,6 +184,7 @@ const chatApp = (p: Profile): string => `
     <div class="cx-top">
       <button class="cx-toggle" type="button" id="cx-toggle" aria-label="Show chats">${menu}</button>
       <span class="cx-title" id="cx-title">New chat</span>
+      <button class="link-btn cx-del" type="button" id="cx-del" hidden>Delete chat</button>
     </div>
     <div class="cx-scroll" id="cx-scroll"><div class="cx-thread" id="cx-thread"></div></div>
     <form class="cx-composer" id="cx-form" autocomplete="off">
@@ -177,10 +226,19 @@ export const initChat = (): (() => void) => {
     const form = root.querySelector<HTMLFormElement>("#cx-form")!;
     const field = form.elements.namedItem("msg") as HTMLTextAreaElement;
     const sendBtn = root.querySelector<HTMLButtonElement>("#cx-send")!;
+    const del = root.querySelector<HTMLButtonElement>("#cx-del")!;
     hideScrollbarWhenIdle(scroll);
 
     const first = session.firstName || "there";
+    const uid = auth?.currentUser?.uid ?? "";
     const active = (): Conversation | undefined => conversations.find((c) => c.id === activeId);
+    let catalog: Catalog | null = null;
+    if (uid) loadInto(readLocalChats(uid));
+
+    const save = (convo: Conversation): void => {
+      convo.updatedAt = Date.now();
+      if (uid) saveChat(uid, toStored(convo));
+    };
 
     const toBottom = (force = false): void => {
       const near = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 140;
@@ -201,7 +259,7 @@ export const initChat = (): (() => void) => {
 
     const drawHistory = (): void => {
       history.innerHTML = [...conversations]
-        .reverse()
+        .sort((a, b) => b.updatedAt - a.updatedAt)
         .map(
           (c) =>
             `<li><button type="button" class="cx-item${c.id === activeId ? " is-active" : ""}" data-id="${c.id}">${esc(c.title)}</button></li>`,
@@ -212,6 +270,7 @@ export const initChat = (): (() => void) => {
     const drawThread = (): void => {
       const convo = active();
       title.textContent = convo?.title ?? "New chat";
+      del.hidden = !convo;
       thread.innerHTML = "";
       if (!convo || convo.messages.length === 0) {
         thread.innerHTML = `
@@ -226,7 +285,7 @@ export const initChat = (): (() => void) => {
       }
       for (const m of convo.messages) {
         const el = messageEl(m.who);
-        el.querySelector(".cx-body")!.innerHTML = blocksHtml(m.blocks);
+        el.querySelector(".cx-body")!.innerHTML = blocksHtml(m.blocks) + (m.who === "bot" ? doctorLinks(m.text, catalog) : "");
         thread.append(el);
       }
       toBottom(true);
@@ -267,13 +326,21 @@ export const initChat = (): (() => void) => {
         if (shown.length) {
           convo.messages.push({ who: "bot", blocks: shown, text: plainText(shown) });
           body.innerHTML = blocksHtml(shown);
+          save(convo);
         } else el.remove();
       };
 
       const history = convo.messages.map((m) => ({ role: m.who === "you" ? ("user" as const) : ("model" as const), text: m.text }));
+      // The doctors the assistant may suggest: the ones on Daktarly that fit what the patient has written.
+      const cat = catalog ?? (await loadCatalog().catch(() => null));
+      catalog = cat;
+      const written = convo.messages.filter((m) => m.who === "you").slice(-3).map((m) => m.text).join(" ");
+      const candidates: Candidate[] = cat
+        ? doctorsForChat(session, cat, written, 12).map((d) => ({ name: d.name, specialty: d.specialty, hospital: d.hospital, area: d.area, fee: d.fee, experience: d.experience, rating: d.rating, reviews: d.reviews, treats: d.treats }))
+        : [];
       let reply: string;
       try {
-        reply = await askAssistant(history, profileContext(session), controller.signal);
+        reply = await askAssistant(history, profileContext(session), controller.signal, candidates);
       } catch (e) {
         if (stopped) return;
         done();
@@ -311,7 +378,8 @@ export const initChat = (): (() => void) => {
         if (bi >= blocks.length) {
           done();
           convo.messages.push({ who: "bot", blocks, text: reply });
-          body.innerHTML = blocksHtml(blocks);
+          body.innerHTML = blocksHtml(blocks) + doctorLinks(reply, catalog);
+          save(convo);
           toBottom();
         }
       }, 40);
@@ -321,7 +389,7 @@ export const initChat = (): (() => void) => {
       if (streaming) return;
       let convo = active();
       if (!convo) {
-        convo = { id: nextId++, title: text.length > 34 ? `${text.slice(0, 34).trimEnd()}…` : text, messages: [] };
+        convo = { id: newChatId(), title: text.length > 34 ? `${text.slice(0, 34).trimEnd()}…` : text, updatedAt: Date.now(), messages: [] };
         conversations.push(convo);
         activeId = convo.id;
         drawHistory();
@@ -329,6 +397,9 @@ export const initChat = (): (() => void) => {
         thread.innerHTML = "";
       }
       convo.messages.push({ who: "you", blocks: textBlocks(text), text });
+      save(convo);
+      drawHistory();
+      del.hidden = false;
       const el = messageEl("you");
       el.querySelector(".cx-body")!.innerHTML = blocksHtml(textBlocks(text));
       thread.querySelector(".cx-empty")?.remove();
@@ -385,14 +456,45 @@ export const initChat = (): (() => void) => {
       const item = (e.target as Element).closest<HTMLElement>("[data-id]");
       if (!item) return;
       if (streaming) cancel?.();
-      activeId = Number(item.dataset.id);
+      activeId = item.dataset.id ?? null;
       drawHistory();
       drawThread();
       closeSide();
     });
 
+    del.addEventListener("click", () => {
+      const convo = active();
+      if (!convo || !window.confirm("Delete this chat? It is removed from your account too.")) return;
+      if (streaming) cancel?.();
+      if (uid) deleteChat(uid, convo.id);
+      conversations.splice(0, conversations.length, ...conversations.filter((c) => c.id !== convo.id));
+      activeId = null;
+      drawHistory();
+      drawThread();
+    });
+
     drawHistory();
     drawThread();
+
+    // The doctors, so a doctor named in a saved reply can be shown as a link.
+    void loadCatalog()
+      .then((c) => {
+        catalog = c;
+        if (root.isConnected && !streaming && active()) drawThread();
+      })
+      .catch(() => undefined);
+
+    // Chats saved in the account (for example from another device).
+    if (uid) {
+      void syncChats(uid)
+        .then((list) => {
+          if (!root.isConnected || streaming) return;
+          loadInto(list);
+          drawHistory();
+          drawThread();
+        })
+        .catch((e) => console.warn("Could not load the saved chats:", e));
+    }
   };
 
   paint();
