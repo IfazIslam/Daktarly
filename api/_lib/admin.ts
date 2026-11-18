@@ -22,6 +22,23 @@ export const requireSuperAdmin = async (authorization: unknown): Promise<{ uid: 
   return { uid: decoded.uid, email };
 };
 
+// A signed-in approved hospital or clinic admin: a staff record of kind "hospital".
+export const requireHospital = async (authorization: unknown): Promise<{ uid: string; staff: Record<string, unknown> }> => {
+  const token = /^Bearer\s+(.+)$/i.exec(String(authorization ?? ""))?.[1];
+  if (!token) throw new HttpError("Please log in first.", 401);
+  let uid = "";
+  try {
+    uid = (await getAuth(app()).verifyIdToken(token)).uid;
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? "";
+    if (code.startsWith("auth/")) throw new HttpError("Your login has expired. Please log in again.", 401);
+    throw e;
+  }
+  const snap = await db().collection("staff").doc(uid).get();
+  if (!snap.exists || snap.data()?.kind !== "hospital") throw new HttpError("This page is only for approved hospitals and clinics.", 403);
+  return { uid, staff: snap.data() as Record<string, unknown> };
+};
+
 // A signed-in approved doctor: the token must belong to an account that has a staff record of kind "doctor".
 export const requireDoctor = async (authorization: unknown): Promise<{ uid: string; staff: Record<string, unknown> }> => {
   const token = /^Bearer\s+(.+)$/i.exec(String(authorization ?? ""))?.[1];

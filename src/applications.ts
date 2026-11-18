@@ -206,3 +206,29 @@ export const adminList = (): Promise<{ ok: true; doctors: AdminDoctor[]; clinics
 
 export const adminRemove = (kind: "doctor" | "clinic", id: string): Promise<unknown> =>
   post("/api/applications/get", { action: "remove", kind, id }, true);
+
+// ---------- Hospital and clinic admin ----------
+
+export interface HospitalForm {
+  name: string;
+  kind: "Hospital" | "Clinic";
+  area: string;
+  address: string;
+  phone: string;
+  hours: string[];
+  about: string;
+  services: string[];
+  treatments: string[];
+  advancements: string[];
+  limitations: string[];
+  photo: string;
+}
+export interface HospitalDoctor extends DoctorProfileForm { id: string }
+
+export const hospitalLoad = (): Promise<{ ok: true; defaultName: string; defaultPhone: string; clinic: (HospitalForm & { id: string }) | null; doctors: HospitalDoctor[] }> =>
+  post("/api/staff/profile", { scope: "hospital-load" }, true);
+export const hospitalSave = (form: HospitalForm): Promise<{ ok: true; clinicId: string }> =>
+  post("/api/staff/profile", { scope: "hospital-save", ...form }, true);
+export const hospitalDoctorSave = (form: DoctorProfileForm, id: string): Promise<{ ok: true; doctorId: string }> =>
+  post("/api/staff/profile", { scope: "hospital-doctor-save", ...form, id }, true);
+export const hospitalDoctorRemove = (id: string): Promise<unknown> => post("/api/staff/profile", { scope: "hospital-doctor-remove", id }, true);

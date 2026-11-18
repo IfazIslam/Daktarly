@@ -51,6 +51,21 @@ export default route(async (body, _ip, req) => {
         }
       }
     }
+    if (kind === "clinic") {
+      // Doctors the hospital added itself go with it, and so does the hospital's admin login.
+      const added = await store.collection("doctors").where("clinicId", "==", target).get();
+      for (const d of added.docs) if (typeof d.data().addedBy === "string" && d.data().addedBy) await d.ref.delete();
+      const staff = await store.collection("staff").where("clinicId", "==", target).get();
+      for (const s of staff.docs) {
+        await s.ref.delete();
+        try {
+          const user = await getAuth(app()).getUser(s.id);
+          if ((user.email ?? "").endsWith("@staff.daktarly.invalid")) await getAuth(app()).deleteUser(s.id);
+        } catch {
+          /* the login was already gone */
+        }
+      }
+    }
     await ref.delete();
     return { ok: true };
   }

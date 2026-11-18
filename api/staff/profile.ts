@@ -2,6 +2,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { db, getDeps } from "../_lib/deps.js";
 import { requireDoctor } from "../_lib/admin.js";
 import { HttpError, route } from "../_lib/http.js";
+import { hospitalAction } from "../_lib/hospital.js";
 
 // POST /api/staff/profile   { name, specialty, degrees, experience, about, bio, treats, hospital, area, fee,
 //                             feeFollowUp, followUpDays, days, slots, capacity, photo }   ->   { ok: true, doctorId }
@@ -40,6 +41,8 @@ const slug = (name: string): string =>
 
 export default route(
   async (body, _ip, req) => {
+    // Hospital and clinic admins use this same route for their own page and the doctors they add.
+    if (typeof body.scope === "string" && body.scope.startsWith("hospital-")) return hospitalAction(body, req.headers.authorization);
     const { uid, staff } = await requireDoctor(req.headers.authorization);
     const hour = Math.floor(Date.now() / 3_600_000);
     await getDeps().limit(`staffprofile-${uid}-${hour}`, 60, "Too many saves. Please try again later.");

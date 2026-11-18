@@ -5792,3 +5792,14 @@ body.is-focus .back-pill { display: inline-flex; }
 .al-row span { display: block; font-size: 0.9rem; color: rgba(33, 42, 38, 0.7); }
 .al-row .nav-pill { flex: none; }
 .al-row .nav-pill:disabled { opacity: 0.5; cursor: default; }
+
+
+/* ===== Hospital admin panel (plain text and lines) ===== */
+.hsp-nav { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 1rem 0 0 -1rem; }
+.hsp-nav .nav-pill.is-here { color: var(--accent); }
+.hsp-nav .nav-pill.is-here::before { clip-path: circle(150% at 50% 50%); }
+.hsp-add { margin: 0 0 1rem; }
+.al-pic { flex: none; width: 3rem; height: 3rem; border-radius: 50%; overflow: hidden; display: grid; place-items: center; }
+.al-pic img, .al-pic svg { width: 100%; height: 100%; object-fit: cover; }
+.al-text { flex: 1; min-width: 0; }
+.al-actions { flex: none; display: flex; gap: 0.25rem; }

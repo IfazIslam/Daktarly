@@ -11,6 +11,7 @@ import { avatar } from "../components/doctorCard";
 import { places, slotLabels } from "../doctorsData";
 import { questions } from "../health";
 import type { Health } from "../health";
+import { initHospital, renderHospital } from "./hospitalAdmin";
 import { dropHub, inOrder, isActive, keepLive, newHub } from "../staffLive";
 
 // The home of an approved doctor or hospital admin.
@@ -56,19 +57,7 @@ export const renderStaff = (): string => {
   const s = getSession();
   if (!s || !isStaff(s)) return `<div class="wrap"><header class="doc-hero"><h1>Admin panel</h1><p class="lead">Please log in with your admin username.</p></header></div>`;
   if (s.role === "hospital_admin") {
-    return `
-<div class="wrap">
-  <header class="doc-hero">
-    <h1>Hospital admin panel</h1>
-    <p class="lead">Welcome, ${esc(displayName(s))}. Your application was approved and your account is ready.</p>
-  </header>
-  <section class="svc svc--last">
-    <div class="svc-row">
-      <div class="svc-head"><h2>Doctors at your hospital</h2></div>
-      <div class="svc-body"><p>The list of doctors registered to your hospital is being built and will appear here.</p></div>
-    </div>
-  </section>
-</div>`;
+    return renderHospital(displayName(s));
   }
   return `
 <div class="wrap">
@@ -192,6 +181,7 @@ const healthList = (id: keyof Health, keys: string[]): string => {
 export const initStaff = (): (() => void) => {
   const root = document.querySelector<HTMLElement>("#stf-root");
   const session = getSession();
+  if (session?.role === "hospital_admin") return initHospital();
   if (!root || !session || session.role !== "doctor_admin" || !db) return () => undefined;
   const store = db;
   const title = document.querySelector<HTMLElement>("#stf-title")!;
