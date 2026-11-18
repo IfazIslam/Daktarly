@@ -5941,3 +5941,8 @@ body.is-focus .back-pill { display: inline-flex; }
 @media (prefers-reduced-motion: reduce) {
   .hsp-search-overlay, .hsp-search-dialog { animation: none !important; }
 }
+
+/* Keep the hospital-invitation approval label white on its filled button. */
+.dash-list button[data-accept] .btn-text {
+  color: #fff;
+}
