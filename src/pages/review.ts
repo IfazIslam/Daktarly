@@ -88,9 +88,9 @@ export const initReview = (): (() => void) => {
   let alive = true;
 
   const note = (text: string, withLogin = false): void => {
-    box.innerHTML = `<p class="adm-note">${esc(text)}</p>${
+    box.innerHTML = `<div class="adm-empty"><p class="adm-note">${esc(text)}</p>${
       withLogin ? '<p><button class="btn btn--solid btn--plain" type="button" data-login><span class="btn-inner"><span class="btn-text">Log in</span></span></button></p>' : ""
-    }`;
+    }</div>`;
     box.querySelector("[data-login]")?.addEventListener("click", () => openAuth("login"));
   };
 

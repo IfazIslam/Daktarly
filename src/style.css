@@ -5842,3 +5842,8 @@ body.is-focus .back-pill { display: inline-flex; }
 /* ===== Doctor and hospital cards open their page when clicked anywhere ===== */
 .dr-card, .cl-card { cursor: pointer; }
 .hsp-sub { margin: 2rem 0 0.5rem; font-size: 1.1rem; }
+
+/* The message inside the review box (log in, loading, errors): space from the box edge, text and button aligned left */
+.adm-empty { display: grid; justify-items: start; gap: 1.25rem; padding: 2rem 2.25rem; }
+.adm-empty p { margin: 0; }
+@media (max-width: 600px) { .adm-empty { padding: 1.5rem 1.25rem; } }
