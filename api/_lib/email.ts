@@ -151,6 +151,21 @@ export const applicationApprovedEmail = (name: string, username: string, loginUr
   ),
 });
 
+// To a doctor: a hospital would like to list them. They decide inside their Daktarly panel.
+export const doctorInviteEmail = (doctor: string, hospital: string, area: string, panelUrl: string): Omit<Message, "to"> => ({
+  subject: `${hospital} would like to add you on Daktarly`,
+  text: `Hello ${doctor},\n\n${hospital}${area ? ` (${area})` : ""} would like to list you as one of its doctors on Daktarly.\n\nNothing changes until you say yes. Log in to your doctor panel to approve or decline:\n${panelUrl}\n\nIf you approve, you will appear on the hospital's doctors page and your profile will show the hospital's name. You can leave the hospital later from your Admin panel.\n\nIf you do not know this hospital, just decline or ignore this email.\n\nDaktarly`,
+  html: layout(
+    "A hospital would like to add you",
+    `<p style="margin:0 0 12px;line-height:1.6;">Hello ${esc(doctor)},</p>
+     <p style="margin:0 0 16px;line-height:1.6;"><b>${esc(hospital)}</b>${area ? ` (${esc(area)})` : ""} would like to list you as one of its doctors on Daktarly.</p>
+     <p style="margin:0 0 16px;line-height:1.6;">Nothing changes until you say yes. Log in to your doctor panel to approve or decline.</p>
+     ${button("Review the invitation", panelUrl)}
+     <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#8a8c91;">If you approve, you appear on the hospital's doctors page and your profile shows the hospital's name. You can leave the hospital later from your Admin panel.</p>
+     <p style="margin:0;font-size:13px;line-height:1.6;color:#8a8c91;">If you do not know this hospital, just decline or ignore this email.</p>`,
+  ),
+});
+
 // To a patient when they become the next in line: it is their turn.
 export const patientYourTurnEmail = (name: string, doctor: string, token: number, appointmentUrl: string): Omit<Message, "to"> => ({
   subject: `It is your turn with ${doctor}`,

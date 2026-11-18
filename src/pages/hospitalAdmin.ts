@@ -1,11 +1,12 @@
-import { ApplyError, hospitalDoctorRemove, hospitalDoctorSave, hospitalLoad, hospitalSave } from "../applications";
-import type { DoctorProfileForm, HospitalDoctor, HospitalForm } from "../applications";
+import { ApplyError, hospitalDoctorRemove, hospitalDoctorSave, hospitalFindDoctors, hospitalInvite, hospitalInviteCancel, hospitalLoad, hospitalSave } from "../applications";
+import type { DoctorProfileForm, FoundDoctor, HospitalDoctor, HospitalForm, SentInvite } from "../applications";
 import { UploadNetworkError, photoImg, prepareSquare, uploadImage } from "../cloudinary";
 import { avatar } from "../components/doctorCard";
 import { places, slotLabels } from "../doctorsData";
 
 // The hospital or clinic admin's panel (#/staff). Plain text and lines, no boxes.
-//   Doctors         the doctors the hospital added, with Edit and Remove, and Add a doctor
+//   Doctors         the hospital's doctors, with Edit and Remove, and Add a doctor
+//   Find doctors    search the doctors already on Daktarly and invite them; the doctor says yes by email/panel
 //   Hospital page   the hospital's own public page (details, services, treatments, picture)
 // Doctors added here get a public page, appear under this hospital and in Our Doctors, and can be booked.
 
@@ -61,6 +62,7 @@ export const initHospital = (): (() => void) => {
   let alive = true;
   let clinic: (HospitalForm & { id: string }) | null = null;
   let doctors: HospitalDoctor[] = [];
+  let invites: SentInvite[] = [];
   let defaults = { name: "", phone: "" };
   let notice = "";
 
@@ -77,13 +79,14 @@ export const initHospital = (): (() => void) => {
     lead.textContent = l;
   };
 
-  const showNav = (here: "doctors" | "hospital" | "none"): void => {
+  const showNav = (here: "doctors" | "find" | "hospital" | "none"): void => {
     nav.hidden = here === "none";
-    nav.innerHTML = `<button class="nav-pill${here === "doctors" ? " is-here" : ""}" type="button" data-go="doctors">Doctors</button><button class="nav-pill${here === "hospital" ? " is-here" : ""}" type="button" data-go="hospital">Hospital page</button>`;
+    nav.innerHTML = `<button class="nav-pill${here === "doctors" ? " is-here" : ""}" type="button" data-go="doctors">Doctors</button><button class="nav-pill${here === "find" ? " is-here" : ""}" type="button" data-go="find">Find doctors</button><button class="nav-pill${here === "hospital" ? " is-here" : ""}" type="button" data-go="hospital">Hospital page</button>`;
     nav.querySelectorAll<HTMLElement>("[data-go]").forEach((b) =>
       b.addEventListener("click", () => {
         notice = "";
         if (b.dataset.go === "doctors") showDoctors();
+        else if (b.dataset.go === "find") showFind();
         else showHospital();
       }),
     );
@@ -94,6 +97,7 @@ export const initHospital = (): (() => void) => {
     if (!alive) return;
     clinic = r.clinic;
     doctors = r.doctors;
+    invites = r.invites ?? [];
     defaults = { name: r.defaultName, phone: r.defaultPhone };
   };
 
@@ -106,21 +110,26 @@ export const initHospital = (): (() => void) => {
     const row = (d: HospitalDoctor): string => `
 <li class="al-row">
   <span class="al-pic">${d.photo ? photoImg(d.photo, { w: 96, h: 96, alt: "" }) : avatar}</span>
-  <div class="al-text"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.degrees].filter(Boolean).join(" · "))}</span></div>
-  <div class="al-actions"><button class="nav-pill" type="button" data-edit="${esc(d.id)}">Edit</button><button class="nav-pill" type="button" data-remove="${esc(d.id)}">Remove</button></div>
+  <div class="al-text"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.degrees].filter(Boolean).join(" · "))}${d.linked ? " · Joined by invitation" : ""}</span></div>
+  <div class="al-actions">${d.linked ? "" : `<button class="nav-pill" type="button" data-edit="${esc(d.id)}">Edit</button>`}<button class="nav-pill" type="button" data-remove="${esc(d.id)}">Remove</button></div>
 </li>`;
     root.innerHTML = `
       ${notice ? `<p class="auth-msg is-ok" role="status">${esc(notice)}</p>` : ""}
       <p class="hsp-add"><button class="btn btn--solid btn--plain" type="button" data-add><span class="btn-inner"><span class="btn-text">Add a doctor</span></span></button></p>
       <p class="auth-msg" id="hsp-msg" role="alert"></p>
-      ${doctors.length ? `<ul class="al-list">${doctors.map(row).join("")}</ul>` : `<p class="dr-empty">You have not added any doctors yet. Press Add a doctor to begin.</p>`}`;
+      ${doctors.length ? `<ul class="al-list">${doctors.map(row).join("")}</ul>` : `<p class="dr-empty">You have no doctors yet. Press Find doctors to invite doctors who are already on Daktarly, or Add a doctor to create one yourself.</p>`}
+      ${invites.length ? `<p class="doc-note">${invites.length} invitation${invites.length === 1 ? "" : "s"} waiting for a doctor's answer. See Find doctors.</p>` : ""}`;
     notice = "";
     root.querySelector("[data-add]")!.addEventListener("click", () => showDoctorForm(null));
     root.querySelectorAll<HTMLElement>("[data-edit]").forEach((b) => b.addEventListener("click", () => showDoctorForm(doctors.find((d) => d.id === b.dataset.edit) ?? null)));
     root.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach((b) =>
       b.addEventListener("click", async () => {
         const d = doctors.find((x) => x.id === b.dataset.remove);
-        if (!d || !window.confirm(`Remove ${d.name} from your hospital? Their page is deleted and patients can no longer book them.`)) return;
+        if (!d) return;
+        const ask = d.linked
+          ? `Remove ${d.name} from your hospital? They stay on Daktarly with their own profile, but are no longer listed under your hospital.`
+          : `Remove ${d.name} from your hospital? Their page is deleted and patients can no longer book them.`;
+        if (!window.confirm(ask)) return;
         b.disabled = true;
         try {
           await hospitalDoctorRemove(d.id);
@@ -131,6 +140,98 @@ export const initHospital = (): (() => void) => {
         } catch (e) {
           b.disabled = false;
           root.querySelector<HTMLElement>("#hsp-msg")!.textContent = e instanceof ApplyError ? e.message : "It could not be removed. Please try again.";
+        }
+      }),
+    );
+  };
+
+  // ---------- Find doctors already on Daktarly, and invite them ----------
+
+  const showFind = (): void => {
+    if (!clinic) return showHospital();
+    heading("Find doctors", "Search doctors who are already on Daktarly. When you invite one, they get an email and decide for themselves.");
+    showNav("find");
+    const waitingRow = (i: SentInvite): string => `
+<li class="al-row">
+  <div class="al-text"><strong>${esc(i.doctorName)}</strong><span>Invitation sent. Waiting for the doctor's answer.</span></div>
+  <div class="al-actions"><button class="nav-pill" type="button" data-cancel="${esc(i.doctorId)}">Cancel</button></div>
+</li>`;
+    root.innerHTML = `
+      ${notice ? `<p class="auth-msg is-ok" role="status">${esc(notice)}</p>` : ""}
+      <form class="hsp-add" id="hsp-search" novalidate>
+        <div class="field"><label class="field-label" for="hsp-q">Doctor's name, specialty or degree</label><input id="hsp-q" type="text" autocomplete="off" placeholder="for example Rahman or Cardiology" /></div>
+        <p><button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner"><span class="btn-text">Search</span></span></button></p>
+      </form>
+      <p class="auth-msg" id="hsp-msg" role="alert"></p>
+      <div id="hsp-results"></div>
+      ${invites.length ? `<h2 class="hsp-sub">Waiting for an answer</h2><ul class="al-list">${invites.map(waitingRow).join("")}</ul>` : ""}`;
+    notice = "";
+    const msg = root.querySelector<HTMLElement>("#hsp-msg")!;
+    const out = root.querySelector<HTMLElement>("#hsp-results")!;
+    const input = root.querySelector<HTMLInputElement>("#hsp-q")!;
+    const say = (t: string): void => void (msg.textContent = t);
+    let found: FoundDoctor[] = [];
+
+    const card = (d: FoundDoctor): string => `
+<li class="al-row">
+  <span class="al-pic">${d.photo ? photoImg(d.photo, { w: 96, h: 96, alt: "" }) : avatar}</span>
+  <div class="al-text"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.degrees, d.experience ? `${d.experience} years` : ""].filter(Boolean).join(" · "))}</span><span>${esc([d.hospital, d.area].filter(Boolean).join(", "))}</span></div>
+  <div class="al-actions">
+    <a class="nav-pill" href="#/doctor/${esc(d.id)}" target="_blank" rel="noopener">View profile</a>
+    <button class="nav-pill" type="button" data-invite="${esc(d.id)}"${d.invited ? " disabled" : ""}>${d.invited ? "Invited" : "Invite"}</button>
+  </div>
+</li>`;
+    const paint = (): void => {
+      out.innerHTML = found.length ? `<ul class="al-list">${found.map(card).join("")}</ul>` : "";
+    };
+
+    root.querySelector<HTMLFormElement>("#hsp-search")!.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (q.length < 2) return say("Please type at least two letters.");
+      say("");
+      out.innerHTML = `<p class="dr-empty">Searching…</p>`;
+      try {
+        found = await hospitalFindDoctors(q);
+        if (!alive) return;
+        if (!found.length) out.innerHTML = `<p class="dr-empty">No doctor matched. Doctors must have joined Daktarly and saved their profile first.</p>`;
+        else paint();
+      } catch (err) {
+        out.innerHTML = "";
+        say(err instanceof ApplyError ? err.message : "The search did not work. Please try again.");
+      }
+    });
+
+    out.addEventListener("click", async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-invite]");
+      if (!b || b.disabled) return;
+      const d = found.find((x) => x.id === b.dataset.invite);
+      if (!d) return;
+      if (!window.confirm(`Invite ${d.name}? They will get an email and appear on your list only if they approve.`)) return;
+      b.disabled = true;
+      say("");
+      try {
+        await hospitalInvite(d.id);
+        await load();
+        notice = `Invitation sent to ${d.name}. They will appear on your list once they approve.`;
+        if (alive) showFind();
+      } catch (err) {
+        b.disabled = false;
+        say(err instanceof ApplyError ? err.message : "The invitation could not be sent. Please try again.");
+      }
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-cancel]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try {
+          await hospitalInviteCancel(b.dataset.cancel!);
+          await load();
+          notice = "The invitation was cancelled.";
+          if (alive) showFind();
+        } catch (err) {
+          b.disabled = false;
+          say(err instanceof ApplyError ? err.message : "It could not be cancelled. Please try again.");
         }
       }),
     );

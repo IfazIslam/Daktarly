@@ -223,12 +223,31 @@ export interface HospitalForm {
   limitations: string[];
   photo: string;
 }
-export interface HospitalDoctor extends DoctorProfileForm { id: string }
+export interface HospitalDoctor extends DoctorProfileForm { id: string; linked?: boolean } // linked: joined by invitation
 
-export const hospitalLoad = (): Promise<{ ok: true; defaultName: string; defaultPhone: string; clinic: (HospitalForm & { id: string }) | null; doctors: HospitalDoctor[] }> =>
+export const hospitalLoad = (): Promise<{ ok: true; defaultName: string; defaultPhone: string; clinic: (HospitalForm & { id: string }) | null; doctors: HospitalDoctor[]; invites: SentInvite[] }> =>
   post("/api/staff/profile", { scope: "hospital-load" }, true);
 export const hospitalSave = (form: HospitalForm): Promise<{ ok: true; clinicId: string }> =>
   post("/api/staff/profile", { scope: "hospital-save", ...form }, true);
 export const hospitalDoctorSave = (form: DoctorProfileForm, id: string): Promise<{ ok: true; doctorId: string }> =>
   post("/api/staff/profile", { scope: "hospital-doctor-save", ...form, id }, true);
 export const hospitalDoctorRemove = (id: string): Promise<unknown> => post("/api/staff/profile", { scope: "hospital-doctor-remove", id }, true);
+
+// ---------- Doctors joining a hospital (invitation, then the doctor's answer) ----------
+
+export interface SentInvite { doctorId: string; doctorName: string; createdAt: number }
+export interface FoundDoctor { id: string; name: string; specialty: string; degrees: string; experience: number; hospital: string; area: string; about: string; photo: string; invited: boolean }
+
+// Hospital side: search the doctors already on Daktarly, invite one (they get an email), or take an invitation back.
+export const hospitalFindDoctors = async (q: string): Promise<FoundDoctor[]> =>
+  (await post<{ ok: true; doctors: FoundDoctor[] }>("/api/staff/profile", { scope: "hospital-find", q }, true)).doctors;
+export const hospitalInvite = (doctorId: string): Promise<unknown> => post("/api/staff/profile", { scope: "hospital-invite", doctorId }, true);
+export const hospitalInviteCancel = (doctorId: string): Promise<unknown> => post("/api/staff/profile", { scope: "hospital-invite-cancel", doctorId }, true);
+
+// Doctor side: the invitations waiting for me, my answer, and leaving a hospital.
+export interface ReceivedInvite { id: string; clinicId: string; clinicName: string; kind: "Hospital" | "Clinic"; area: string; createdAt: number }
+export const doctorInvites = (): Promise<{ ok: true; invites: ReceivedInvite[]; current: { clinicId: string; clinicName: string } | null }> =>
+  post("/api/staff/profile", { scope: "doctor-invites" }, true);
+export const doctorInviteDecide = (id: string, decision: "accept" | "decline"): Promise<unknown> =>
+  post("/api/staff/profile", { scope: "doctor-invite-decide", id, decision }, true);
+export const doctorLeave = (): Promise<unknown> => post("/api/staff/profile", { scope: "doctor-leave" }, true);

@@ -2,12 +2,17 @@ import { Timestamp } from "firebase-admin/firestore";
 import { db, getDeps } from "./deps.js";
 import { requireHospital } from "./admin.js";
 import { HttpError } from "./http.js";
+import { inviteId, sendInvite, unlinkDoctor } from "./doctorLink.js";
 
 // Everything a hospital or clinic admin can do, behind POST /api/staff/profile with a `scope`:
 //   hospital-load           ->  { clinic, doctors, defaultName, defaultPhone }
 //   hospital-save           ->  saves the hospital's own public page          { clinicId }
 //   hospital-doctor-save    ->  adds a doctor (no id) or edits one (id)       { doctorId }
-//   hospital-doctor-remove  ->  removes one of the hospital's own doctors     { id }
+//   hospital-doctor-remove  ->  removes a doctor: one the hospital added (deleted), or one who joined by
+//                               invitation (taken off the list; the doctor's own page stays)   { id }
+//   hospital-find           ->  searches the doctors already on Daktarly      { q }  ->  { doctors }
+//   hospital-invite         ->  invites one of them and emails them           { doctorId }
+//   hospital-invite-cancel  ->  takes an invitation back                      { doctorId }
 // Everything is tied to the signed-in hospital's login, never to an id sent by the browser: a hospital can only
 // change its own page and the doctors it added itself. (It lives inside the profile route so the project stays
 // within Vercel's free limit of 12 functions.)
@@ -51,7 +56,7 @@ const photoOf = (v: unknown): string => {
   return photo;
 };
 
-export const hospitalAction = async (body: Record<string, unknown>, authorization: unknown): Promise<Record<string, unknown>> => {
+export const hospitalAction = async (body: Record<string, unknown>, authorization: unknown, site = ""): Promise<Record<string, unknown>> => {
   const { uid, staff } = await requireHospital(authorization);
   const hour = Math.floor(Date.now() / 3_600_000);
   await getDeps().limit(`hospitalpanel-${uid}-${hour}`, 200, "Too many changes. Please try again later.");
@@ -67,7 +72,14 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
 
   if (scope === "hospital-load") {
     const clinic = await myClinic();
-    const docs = await store.collection("doctors").where("addedBy", "==", uid).get();
+    // The doctors this hospital added itself, and the ones who joined it by invitation.
+    const added = await store.collection("doctors").where("addedBy", "==", uid).get();
+    const joined = clinicId ? await store.collection("doctors").where("clinicId", "==", clinicId).get() : null;
+    const seen = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
+    added.docs.forEach((d) => seen.set(d.id, d));
+    joined?.docs.filter((d) => typeof d.data().staffUid === "string" && d.data().staffUid).forEach((d) => seen.set(d.id, d));
+    const docs = { docs: [...seen.values()] };
+    const waiting = clinicId ? await store.collection("invites").where("clinicId", "==", clinicId).where("status", "==", "pending").get() : null;
     const arr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
     return {
       ok: true,
@@ -109,9 +121,13 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
             slots: arr(x.slots),
             capacity: typeof x.capacity === "number" ? x.capacity : 20,
             photo: typeof x.photo === "string" ? x.photo : "",
+            linked: x.addedBy !== uid, // joined by invitation: the doctor keeps control of their own profile
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name, "en")),
+      invites: (waiting?.docs ?? [])
+        .map((i) => ({ doctorId: text(i.data().doctorId, 80), doctorName: text(i.data().doctorName, 120), createdAt: i.data().createdAt?.toMillis?.() ?? 0 }))
+        .sort((a, b) => b.createdAt - a.createdAt),
     };
   }
 
@@ -148,9 +164,13 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
     await store.collection("staff").doc(uid).update({ clinicId: id, profileDone: true, profileUpdatedAt: Timestamp.now() });
     // Doctors added by this hospital show the hospital's current name and area.
     const mine = await store.collection("doctors").where("addedBy", "==", uid).get();
+    const joined = await store.collection("doctors").where("clinicId", "==", id).get();
+    const all = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
+    mine.docs.forEach((d) => all.set(d.id, d));
+    joined.docs.filter((d) => d.data().staffUid).forEach((d) => all.set(d.id, d)); // doctors who joined by invitation show the new name too
     const batch = store.batch();
-    mine.docs.forEach((d) => batch.update(d.ref, { hospital: name, area, clinicId: id }));
-    if (!mine.empty) await batch.commit();
+    all.forEach((d) => batch.update(d.ref, { hospital: name, area, clinicId: id }));
+    if (all.size) await batch.commit();
     return { ok: true, clinicId: id };
   }
 
@@ -161,8 +181,88 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
     const id = text(body.id, 80);
     const ref = store.collection("doctors").doc(DOC_ID.test(id) ? id : "-");
     const snap = await ref.get();
-    if (!snap.exists || snap.data()?.addedBy !== uid) throw new HttpError("That doctor was not found.", 404);
-    await ref.delete();
+    const mine = snap.exists && snap.data()?.addedBy === uid;
+    const joined = snap.exists && !mine && snap.data()?.clinicId === clinicId && Boolean(snap.data()?.staffUid);
+    if (!mine && !joined) throw new HttpError("That doctor was not found.", 404);
+    if (mine) await ref.delete();
+    else await unlinkDoctor(ref); // a doctor who joined by invitation keeps their own page; they just leave this hospital
+    return { ok: true };
+  }
+
+  if (scope === "hospital-find") {
+    const q = text(body.q, 60).toLowerCase();
+    if (q.length < 2) return { ok: true, doctors: [] };
+    // Only doctors who registered themselves (they have their own login) can be invited.
+    const all = await store.collection("doctors").where("staffUid", ">", "").limit(500).get();
+    const waiting = new Set((await store.collection("invites").where("clinicId", "==", clinicId).where("status", "==", "pending").get()).docs.map((i) => String(i.data().doctorId)));
+    return {
+      ok: true,
+      doctors: all.docs
+        .filter((d) => d.data().clinicId !== clinicId)
+        .filter((d) => [d.data().name, d.data().specialty, d.data().degrees, d.data().hospital].some((v) => typeof v === "string" && v.toLowerCase().includes(q)))
+        .slice(0, 20)
+        .map((d) => {
+          const x = d.data();
+          return {
+            id: d.id,
+            name: text(x.name, 120),
+            specialty: text(x.specialty, 80),
+            degrees: text(x.degrees, 200),
+            experience: typeof x.experience === "number" ? x.experience : 0,
+            hospital: text(x.hospital, 120),
+            area: text(x.area, 60),
+            about: text(x.about, 240),
+            photo: typeof x.photo === "string" ? x.photo : "",
+            invited: waiting.has(d.id),
+          };
+        }),
+    };
+  }
+
+  if (scope === "hospital-invite") {
+    await getDeps().limit(`hospitalinvite-${uid}-${hour}`, 30, "You have sent many invitations. Please try again in an hour.");
+    const doctorId = text(body.doctorId, 80);
+    const doctorSnap = await store.collection("doctors").doc(DOC_ID.test(doctorId) ? doctorId : "-").get();
+    const d = doctorSnap.data();
+    if (!doctorSnap.exists || !d || typeof d.staffUid !== "string" || !d.staffUid) throw new HttpError("That doctor was not found.", 404);
+    if (d.clinicId === clinicId) throw bad("This doctor is already on your list.");
+    const doctorStaff = (await store.collection("staff").doc(d.staffUid).get()).data();
+    const email = typeof doctorStaff?.email === "string" ? doctorStaff.email : "";
+    if (!email) throw bad("We have no email address for this doctor, so we cannot invite them.");
+
+    const ref = store.collection("invites").doc(inviteId(clinicId, doctorId));
+    // One open invitation at a time per doctor and hospital.
+    await store.runTransaction(async (tx) => {
+      const old = await tx.get(ref);
+      if (old.exists && old.data()?.status === "pending") throw new HttpError("You already invited this doctor. Waiting for their answer.", 409);
+      tx.set(ref, {
+        clinicId,
+        clinicName: text(clinic.name, 120),
+        kind: clinic.kind === "Clinic" ? "Clinic" : "Hospital",
+        area: text(clinic.area, 60),
+        hospitalUid: uid,
+        doctorId,
+        doctorUid: d.staffUid,
+        doctorName: text(d.name, 120),
+        status: "pending",
+        createdAt: Timestamp.now(),
+      });
+    });
+    try {
+      await sendInvite(email, text(d.name, 120), text(clinic.name, 120), text(clinic.area, 60), `${site}/#/staff`);
+    } catch (e) {
+      await ref.delete().catch(() => undefined); // no email went out, so there is nothing to wait for
+      throw e;
+    }
+    return { ok: true };
+  }
+
+  if (scope === "hospital-invite-cancel") {
+    const doctorId = text(body.doctorId, 80);
+    const ref = store.collection("invites").doc(inviteId(clinicId, DOC_ID.test(doctorId) ? doctorId : "-"));
+    const snap = await ref.get();
+    if (!snap.exists || snap.data()?.hospitalUid !== uid || snap.data()?.status !== "pending") throw new HttpError("That invitation was not found.", 404);
+    await ref.update({ status: "cancelled", decidedAt: Timestamp.now() });
     return { ok: true };
   }
 

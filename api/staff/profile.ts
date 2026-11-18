@@ -3,6 +3,8 @@ import { db, getDeps } from "../_lib/deps.js";
 import { requireDoctor } from "../_lib/admin.js";
 import { HttpError, route } from "../_lib/http.js";
 import { hospitalAction } from "../_lib/hospital.js";
+import { doctorLinkAction } from "../_lib/doctorLink.js";
+import { siteUrl } from "../_lib/applications.js";
 
 // POST /api/staff/profile   { name, specialty, degrees, experience, about, bio, treats, hospital, area, fee,
 //                             feeFollowUp, followUpDays, days, slots, capacity, photo }   ->   { ok: true, doctorId }
@@ -42,7 +44,9 @@ const slug = (name: string): string =>
 export default route(
   async (body, _ip, req) => {
     // Hospital and clinic admins use this same route for their own page and the doctors they add.
-    if (typeof body.scope === "string" && body.scope.startsWith("hospital-")) return hospitalAction(body, req.headers.authorization);
+    if (typeof body.scope === "string" && body.scope.startsWith("hospital-")) return hospitalAction(body, req.headers.authorization, siteUrl(req));
+    // A doctor answering a hospital's invitation, or leaving a hospital (see doctorLink.ts).
+    if (typeof body.scope === "string" && body.scope.startsWith("doctor-")) return doctorLinkAction(body, req.headers.authorization);
     const { uid, staff } = await requireDoctor(req.headers.authorization);
     const hour = Math.floor(Date.now() / 3_600_000);
     await getDeps().limit(`staffprofile-${uid}-${hour}`, 60, "Too many saves. Please try again later.");
@@ -50,8 +54,16 @@ export default route(
     const name = text(body.name, 120);
     const specialty = text(body.specialty, 80);
     const degrees = text(body.degrees, 200);
-    const hospital = text(body.hospital, 120);
-    const area = text(body.area, 60);
+    const store = db();
+    const doctorId = typeof staff.doctorId === "string" && staff.doctorId ? staff.doctorId : `${slug(name)}-${uid.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5)}`;
+    const ref = store.collection("doctors").doc(doctorId);
+    const existing = await ref.get();
+    // A doctor who joined a hospital by invitation keeps that hospital until they (or the hospital) end it.
+    // Saving the profile never moves them: the hospital's name and area come from the hospital, not this form.
+    const was = existing.data() ?? {};
+    const linkedTo = typeof was.clinicId === "string" ? was.clinicId : "";
+    const hospital = linkedTo ? text(was.hospital, 120) : text(body.hospital, 120);
+    const area = linkedTo ? text(was.area, 60) : text(body.area, 60);
     if (!name) throw bad("Please enter your name.");
     if (!specialty) throw bad("Please enter your specialty.");
     if (!degrees) throw bad("Please enter your degrees, for example MBBS, FCPS.");
@@ -80,14 +92,10 @@ export default route(
       throw bad("That photo could not be accepted. Please choose it again.");
     }
 
-    const store = db();
-    const doctorId = typeof staff.doctorId === "string" && staff.doctorId ? staff.doctorId : `${slug(name)}-${uid.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5)}`;
-    const ref = store.collection("doctors").doc(doctorId);
-    const existing = await ref.get();
 
     const keywords = [...new Set([specialty, ...treats, name, hospital, area].map((k) => k.toLowerCase()))];
     const data: Record<string, unknown> = {
-      clinicId: "",
+      clinicId: linkedTo,
       name,
       specialty,
       hospital,

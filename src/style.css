@@ -5841,3 +5841,4 @@ body.is-focus .back-pill { display: inline-flex; }
 
 /* ===== Doctor and hospital cards open their page when clicked anywhere ===== */
 .dr-card, .cl-card { cursor: pointer; }
+.hsp-sub { margin: 2rem 0 0.5rem; font-size: 1.1rem; }

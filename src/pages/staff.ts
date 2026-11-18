@@ -1,7 +1,7 @@
 import { doc, getDoc } from "firebase/firestore";
 import { displayName, getSession, isStaff } from "../auth";
 import { db } from "../firebase";
-import { ApplyError, fetchCurrentPatient, saveDoctorProfile, setVisit, syncTreated } from "../applications";
+import { ApplyError, doctorInviteDecide, doctorInvites, doctorLeave, fetchCurrentPatient, saveDoctorProfile, setVisit, syncTreated } from "../applications";
 import type { CurrentPatient, DoctorProfileForm, QueueRow, Visit } from "../applications";
 import { formatDuration } from "../booking";
 import { elapsedSince, serverNow } from "../clock";
@@ -33,6 +33,7 @@ const CATALOG_KEY = "daktarly.catalog.v1"; // the doctors list kept in the brows
 
 interface Saved extends DoctorProfileForm {
   id: string;
+  clinicId: string; // set while the doctor is listed under a hospital (they joined by invitation)
   rating: number;
   reviews: number;
 }
@@ -120,6 +121,7 @@ const nums = (v: unknown): number[] => (Array.isArray(v) ? v.filter((x): x is nu
 
 const fromDoc = (id: string, d: Record<string, unknown>): Saved => ({
   id,
+  clinicId: str(d.clinicId),
   name: str(d.name),
   specialty: str(d.specialty),
   degrees: str(d.degrees),
@@ -303,13 +305,60 @@ export const initStaff = (): (() => void) => {
       <div><dt>Seen</dt><dd>${rows.filter((r) => r.visit === "done").length}</dd></div>`;
   };
 
+  // ----- Invitations from hospitals: the doctor decides. Nothing changes until they approve. -----
+  const showInvites = async (box: HTMLElement, message = ""): Promise<void> => {
+    let got;
+    try {
+      got = await doctorInvites();
+    } catch {
+      return; // the invitations are an extra; the rest of the page works without them
+    }
+    if (!alive || !got.invites.length) {
+      if (message) box.innerHTML = `<p class="auth-msg is-ok" role="status">${esc(message)}</p>`;
+      return;
+    }
+    const row = (i: (typeof got.invites)[number]): string => `
+      <li>
+        <div><strong>${esc(i.clinicName)}</strong><span>${esc([i.kind, i.area].filter(Boolean).join(" · "))} would like to list you as one of its doctors.</span></div>
+        <div class="al-actions"><button class="btn btn--solid btn--plain" type="button" data-accept="${esc(i.id)}"><span class="btn-inner"><span class="btn-text">Approve</span></span></button><button class="nav-pill" type="button" data-decline="${esc(i.id)}">Decline</button></div>
+      </li>`;
+    box.innerHTML = `${message ? `<p class="auth-msg is-ok" role="status">${esc(message)}</p>` : ""}${bar(
+      "Hospital invitations",
+      got.current ? `You are listed under ${esc(got.current.clinicName)} now. Approving another hospital moves you there.` : "A hospital would like to add you. Nothing changes until you approve.",
+      `<ul class="dash-list">${got.invites.map(row).join("")}</ul><p class="auth-msg" id="stf-invite-msg" role="alert"></p>`,
+    )}`;
+    const answer = async (id: string, decision: "accept" | "decline", b: HTMLButtonElement): Promise<void> => {
+      const name = got.invites.find((i) => i.id === id)?.clinicName ?? "the hospital";
+      if (decision === "accept" && !window.confirm(`Approve ${name}? You will appear on its doctors page and your profile will show its name.`)) return;
+      box.querySelectorAll<HTMLButtonElement>("button").forEach((x) => (x.disabled = true));
+      try {
+        await doctorInviteDecide(id, decision);
+        try {
+          localStorage.removeItem(CATALOG_KEY); // so the doctors lists show the change at once
+        } catch {
+          /* storage may be unavailable */
+        }
+        panel = null;
+        if (alive) await showInvites(box, decision === "accept" ? `You are now listed under ${name}.` : "The invitation was declined.");
+      } catch (e) {
+        box.querySelectorAll<HTMLButtonElement>("button").forEach((x) => (x.disabled = false));
+        b.disabled = false;
+        const m = box.querySelector<HTMLElement>("#stf-invite-msg");
+        if (m) m.textContent = e instanceof ApplyError ? e.message : "That did not work. Please try again.";
+      }
+    };
+    box.querySelectorAll<HTMLButtonElement>("[data-accept]").forEach((b) => b.addEventListener("click", () => void answer(b.dataset.accept!, "accept", b)));
+    box.querySelectorAll<HTMLButtonElement>("[data-decline]").forEach((b) => b.addEventListener("click", () => void answer(b.dataset.decline!, "decline", b)));
+  };
+
   // ----- Home: the top five -----
   const showHome = (p: Saved): void => {
     heading("Home", `Welcome, ${displayName(session)}. The next patients in your queue.`);
     showNav();
     const banner = justPublished ? `<p class="auth-msg is-ok" role="status">Your profile is live. Patients can now find and book you.</p>` : "";
     justPublished = false;
-    root.innerHTML = `${banner}<dl class="dash-stats" id="stf-counts"></dl><div id="stf-body"></div>`;
+    root.innerHTML = `${banner}<div id="stf-invites"></div><dl class="dash-stats" id="stf-counts"></dl><div id="stf-body"></div>`;
+    void showInvites(root.querySelector<HTMLElement>("#stf-invites")!);
     repaint = (): void => {
       root.querySelector("#stf-counts")!.innerHTML = counts();
       const top = rows.filter(isActive).slice(0, 5);
@@ -572,7 +621,7 @@ export const initStaff = (): (() => void) => {
         "Where and when",
         "Where you see patients, your sessions and your fees.",
         `<div class="apply-grid">
-           ${field("Hospital or chamber", "hospital", p.hospital)}
+           ${field("Hospital or chamber", "hospital", p.hospital, existing?.clinicId ? "readonly" : "")}
            <div class="field combo combo--select" data-combo="stf-area">
              <label class="field-label" for="stf-area">Area</label>
              <input id="stf-area" name="area" type="text" readonly autocomplete="off" value="${esc(p.area)}" placeholder="Select your area" role="combobox" aria-expanded="false" aria-controls="list-stf-area" />
@@ -583,6 +632,7 @@ export const initStaff = (): (() => void) => {
            ${field("Follow-up period (days)", "followUpDays", p.followUpDays, 'inputmode="numeric"')}
            ${field("Patients per session", "capacity", p.capacity, 'inputmode="numeric"')}
          </div>
+         ${existing?.clinicId ? `<p class="doc-note">You are listed under ${esc(p.hospital)}, so the hospital and area are set by the hospital. If you have left, press <button class="link-btn" type="button" id="stf-leave">Leave this hospital</button>.</p>` : ""}
          <p class="doc-note">A patient who finished a visit with you within the follow-up period is marked as a follow-up patient when checked in, and pays the follow-up fee.</p>
          <p class="field-label">Days you see patients</p>
          ${checks("days", DAYS.map((d, i) => ({ value: String(i), label: d })), p.days.map(String))}
@@ -622,6 +672,25 @@ export const initStaff = (): (() => void) => {
     const pick = root.querySelector<HTMLButtonElement>("#stf-pick")!;
     const noPhotoBox = root.querySelector<HTMLInputElement>("#stf-nophoto")!;
     initCombo(form.querySelector<HTMLElement>("[data-combo]")!, places, { readonly: true });
+    root.querySelector<HTMLButtonElement>("#stf-leave")?.addEventListener("click", async (e) => {
+      if (!window.confirm(`Leave ${p.hospital}? You will no longer be listed on its doctors page. Your own profile stays on Daktarly.`)) return;
+      const b = e.currentTarget as HTMLButtonElement;
+      b.disabled = true;
+      try {
+        await doctorLeave();
+        try {
+          localStorage.removeItem(CATALOG_KEY);
+        } catch {
+          /* storage may be unavailable */
+        }
+        panel = null;
+        const fresh = await load();
+        if (alive && fresh.profile) showProfile(fresh.profile, fresh.username, "You left the hospital. Check your hospital or chamber below and save if needed.");
+      } catch (err) {
+        b.disabled = false;
+        say(err instanceof ApplyError || err instanceof Error ? err.message : "That did not work. Please try again.");
+      }
+    });
 
     const say = (t: string, ok = false): void => {
       msg.textContent = t;

@@ -41,3 +41,12 @@ Not built yet (next step): the patient list, check in and check out, the patient
 - **Admin panel** (`#/staff/admin`) and **Dashboard** (`#/staff/dashboard`) are opened from the profile menu and have a Back button. The Dashboard is the doctor's whole history, live: patients seen, no-shows, average time, fees collected, new and follow-up patients, day by day.
 - **Fees:** a new patient pays the standard fee. A patient who finished a visit with the same doctor within the follow-up period (default 15 days, set by the doctor) is marked a follow-up patient at check in and pays the follow-up fee. The amount is stored on the booking as `feeCharged`.
 - **Live updates:** the panel listens to Firestore. This needs the updated `firestore.rules` (the doctor may read bookings made with their own page). Until the rules are published it falls back to asking the server every 4 seconds.
+
+## Hospitals inviting doctors who are already on Daktarly
+
+1. A hospital admin opens **Find doctors**, searches by name, specialty or degree, can open the doctor's public profile, and presses **Invite**. This creates a `pending` document in the `invites` collection and emails the doctor (`api/_lib/doctorLink.ts`, email in `api/_lib/email.ts`).
+2. The doctor logs in; **Home** shows a **Hospital invitations** bar with **Approve** and **Decline**. Only **Approve** sets the doctor's `clinicId`, `hospital` and `area`, so they appear on the hospital's doctors page and in Our Doctors. The place they practised before is remembered.
+3. **Remove** (hospital's Doctors tab) takes a joined doctor off the list. Their own page stays and gets its earlier place back. A doctor can also press **Leave this hospital** in their Admin panel. A hospital can **Cancel** an invitation that is still waiting.
+4. A doctor who is listed under a hospital cannot change the hospital name from their own form: saving the profile never moves them.
+
+No new Vercel function was added (all of it runs inside `api/staff/profile.ts`, which is why the 12 function limit still holds). No new Firestore rule is needed: `invites` stays closed to the website and only the server uses it.
