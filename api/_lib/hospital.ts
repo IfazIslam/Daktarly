@@ -121,6 +121,8 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
             slots: arr(x.slots),
             capacity: typeof x.capacity === "number" ? x.capacity : 20,
             photo: typeof x.photo === "string" ? x.photo : "",
+            rating: typeof x.rating === "number" ? x.rating : 0,
+            reviews: typeof x.reviews === "number" ? x.reviews : 0,
             linked: x.addedBy !== uid, // joined by invitation: the doctor keeps control of their own profile
           };
         })

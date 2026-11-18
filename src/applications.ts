@@ -223,7 +223,7 @@ export interface HospitalForm {
   limitations: string[];
   photo: string;
 }
-export interface HospitalDoctor extends DoctorProfileForm { id: string; linked?: boolean } // linked: joined by invitation
+export interface HospitalDoctor extends DoctorProfileForm { id: string; linked?: boolean; rating?: number; reviews?: number } // linked: joined by invitation
 
 export const hospitalLoad = (): Promise<{ ok: true; defaultName: string; defaultPhone: string; clinic: (HospitalForm & { id: string }) | null; doctors: HospitalDoctor[]; invites: SentInvite[] }> =>
   post("/api/staff/profile", { scope: "hospital-load" }, true);

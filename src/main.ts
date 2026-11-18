@@ -112,7 +112,7 @@ const render = (): void => {
 
   // Doctor and hospital admins have their own panel: patient pages send them there.
   // (A doctor may open the doctor page to see how patients see them.)
-  if (isStaff(getSession()) && patientPages.includes(route.path) && !(route.path === "doctor" && getSession()?.role === "doctor_admin")) {
+  if (isStaff(getSession()) && patientPages.includes(route.path) && !(route.path === "doctor" && ["doctor_admin", "hospital_admin"].includes(getSession()?.role ?? ""))) {
     location.hash = "#/staff";
     return;
   }
@@ -192,7 +192,7 @@ window.addEventListener("daktarly-auth", () => {
     return;
   }
   // Staff who just logged in (or are on a patient page) go to their panel.
-  if (isStaff(getSession()) && patientPages.includes(path)) {
+  if (isStaff(getSession()) && patientPages.includes(path) && !(path === "doctor" && ["doctor_admin", "hospital_admin"].includes(getSession()?.role ?? ""))) {
     location.hash = "#/staff";
     return;
   }

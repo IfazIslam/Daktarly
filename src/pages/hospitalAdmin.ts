@@ -3,11 +3,12 @@ import type { DoctorProfileForm, FoundDoctor, HospitalDoctor, HospitalForm, Sent
 import { UploadNetworkError, photoImg, prepareSquare, uploadImage } from "../cloudinary";
 import { avatar } from "../components/doctorCard";
 import { places, slotLabels } from "../doctorsData";
+import { loadClinicSummaries } from "../reviews";
 
 // The hospital or clinic admin's panel (#/staff). Plain text and lines, no boxes.
-//   Doctors         the hospital's doctors, with Edit and Remove, and Add a doctor
-//   Find doctors    search the doctors already on Daktarly and invite them; the doctor says yes by email/panel
-//   Hospital page   the hospital's own public page (details, services, treatments, picture)
+//   Hospital page   read-only public profile preview and rating
+//   Doctors         all listed doctors grouped by specialty/treatment
+//   Find doctors    live search and invite doctors already on Daktarly
 // Doctors added here get a public page, appear under this hospital and in Our Doctors, and can be booked.
 
 const esc = (s: unknown): string =>
@@ -17,11 +18,11 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 const SLOT_KEYS = ["morning", "afternoon", "evening"];
 const CATALOG_KEY = "daktarly.catalog.v1";
 
-export const renderHospital = (name: string): string => `
+export const renderHospital = (_name: string): string => `
 <div class="wrap">
   <header class="doc-hero">
-    <h1 id="hsp-title">Hospital admin panel</h1>
-    <p class="lead" id="hsp-lead">Welcome, ${esc(name)}.</p>
+    <h1 id="hsp-title">Hospital space</h1>
+    <p class="lead" id="hsp-lead">Hospital workspace</p>
     <nav class="hsp-nav" id="hsp-nav" hidden></nav>
   </header>
   <div id="hsp-root"><p class="dr-empty">Loading your panel…</p></div>
@@ -65,6 +66,7 @@ export const initHospital = (): (() => void) => {
   let invites: SentInvite[] = [];
   let defaults = { name: "", phone: "" };
   let notice = "";
+  let clinicRating = { average: 0, count: 0 };
 
   const fresh = (): void => {
     try {
@@ -81,13 +83,13 @@ export const initHospital = (): (() => void) => {
 
   const showNav = (here: "doctors" | "find" | "hospital" | "none"): void => {
     nav.hidden = here === "none";
-    nav.innerHTML = `<button class="nav-pill${here === "doctors" ? " is-here" : ""}" type="button" data-go="doctors">Doctors</button><button class="nav-pill${here === "find" ? " is-here" : ""}" type="button" data-go="find">Find doctors</button><button class="nav-pill${here === "hospital" ? " is-here" : ""}" type="button" data-go="hospital">Hospital page</button>`;
+    nav.innerHTML = `<button class="nav-pill${here === "hospital" ? " is-here" : ""}" type="button" data-go="hospital">Hospital space</button><button class="nav-pill${here === "doctors" ? " is-here" : ""}" type="button" data-go="doctors">Doctors</button><button class="nav-pill${here === "find" ? " is-here" : ""}" type="button" data-go="find">Find doctors</button>`;
     nav.querySelectorAll<HTMLElement>("[data-go]").forEach((b) =>
       b.addEventListener("click", () => {
         notice = "";
         if (b.dataset.go === "doctors") showDoctors();
         else if (b.dataset.go === "find") showFind();
-        else showHospital();
+        else showHospitalPreview();
       }),
     );
   };
@@ -99,12 +101,19 @@ export const initHospital = (): (() => void) => {
     doctors = r.doctors;
     invites = r.invites ?? [];
     defaults = { name: r.defaultName, phone: r.defaultPhone };
+    // Hospital accounts are identified by the organisation, not the owner's personal name.
+    if (clinic?.name) {
+      const accountLabel = document.querySelector<HTMLElement>(".account-btn span");
+      const accountWho = document.querySelector<HTMLElement>(".account-who");
+      if (accountLabel) accountLabel.textContent = clinic.name;
+      if (accountWho) accountWho.textContent = `Signed in as ${clinic.name}`;
+    }
   };
 
   // ---------- Doctors ----------
 
   const showDoctors = (): void => {
-    if (!clinic) return showHospital();
+    if (!clinic) return showHospitalEditor();
     heading("Doctors", `The doctors of ${clinic.name}. Each one appears on your hospital page and in Our Doctors.`);
     showNav("doctors");
     const row = (d: HospitalDoctor): string => `
@@ -117,7 +126,14 @@ export const initHospital = (): (() => void) => {
       ${notice ? `<p class="auth-msg is-ok" role="status">${esc(notice)}</p>` : ""}
       <p class="hsp-add"><button class="btn btn--solid btn--plain" type="button" data-add><span class="btn-inner"><span class="btn-text">Add a doctor</span></span></button></p>
       <p class="auth-msg" id="hsp-msg" role="alert"></p>
-      ${doctors.length ? `<ul class="al-list">${doctors.map(row).join("")}</ul>` : `<p class="dr-empty">You have no doctors yet. Press Find doctors to invite doctors who are already on Daktarly, or Add a doctor to create one yourself.</p>`}
+      ${doctors.length ? (() => {
+        const groups = new Map<string, HospitalDoctor[]>();
+        for (const d of doctors) {
+          const cats = [...new Set([d.specialty, ...d.treats].map((x) => x.trim()).filter(Boolean))];
+          for (const category of (cats.length ? cats : ["Other doctors"])) groups.set(category, [...(groups.get(category) ?? []), d]);
+        }
+        return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([category, list]) => `<section class="hsp-category"><h2>${esc(category)}</h2><ul class="al-list">${list.map(row).join("")}</ul></section>`).join("");
+      })() : `<p class="dr-empty">You have no doctors yet. Press Find doctors to invite doctors who are already on Daktarly, or Add a doctor to create one yourself.</p>`}
       ${invites.length ? `<p class="doc-note">${invites.length} invitation${invites.length === 1 ? "" : "s"} waiting for a doctor's answer. See Find doctors.</p>` : ""}`;
     notice = "";
     root.querySelector("[data-add]")!.addEventListener("click", () => showDoctorForm(null));
@@ -148,7 +164,7 @@ export const initHospital = (): (() => void) => {
   // ---------- Find doctors already on Daktarly, and invite them ----------
 
   const showFind = (): void => {
-    if (!clinic) return showHospital();
+    if (!clinic) return showHospitalEditor();
     heading("Find doctors", "Search doctors who are already on Daktarly. When you invite one, they get an email and decide for themselves.");
     showNav("find");
     const waitingRow = (i: SentInvite): string => `
@@ -158,17 +174,14 @@ export const initHospital = (): (() => void) => {
 </li>`;
     root.innerHTML = `
       ${notice ? `<p class="auth-msg is-ok" role="status">${esc(notice)}</p>` : ""}
-      <form class="hsp-add" id="hsp-search" novalidate>
-        <div class="field"><label class="field-label" for="hsp-q">Doctor's name, specialty or degree</label><input id="hsp-q" type="text" autocomplete="off" placeholder="for example Rahman or Cardiology" /></div>
-        <p><button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner"><span class="btn-text">Search</span></span></button></p>
-      </form>
+      <p class="hsp-add"><button class="btn btn--solid btn--plain" type="button" id="hsp-open-search"><span class="btn-inner"><span class="btn-text">Search doctors</span></span></button></p>
       <p class="auth-msg" id="hsp-msg" role="alert"></p>
       <div id="hsp-results"></div>
       ${invites.length ? `<h2 class="hsp-sub">Waiting for an answer</h2><ul class="al-list">${invites.map(waitingRow).join("")}</ul>` : ""}`;
     notice = "";
     const msg = root.querySelector<HTMLElement>("#hsp-msg")!;
     const out = root.querySelector<HTMLElement>("#hsp-results")!;
-    const input = root.querySelector<HTMLInputElement>("#hsp-q")!;
+    let input: HTMLInputElement;
     const say = (t: string): void => void (msg.textContent = t);
     let found: FoundDoctor[] = [];
 
@@ -177,7 +190,7 @@ export const initHospital = (): (() => void) => {
   <span class="al-pic">${d.photo ? photoImg(d.photo, { w: 96, h: 96, alt: "" }) : avatar}</span>
   <div class="al-text"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.degrees, d.experience ? `${d.experience} years` : ""].filter(Boolean).join(" · "))}</span><span>${esc([d.hospital, d.area].filter(Boolean).join(", "))}</span></div>
   <div class="al-actions">
-    <a class="nav-pill" href="#/doctor/${esc(d.id)}" target="_blank" rel="noopener">View profile</a>
+    <a class="nav-pill" href="#/doctor/${esc(d.id)}">View profile</a>
     <button class="nav-pill" type="button" data-invite="${esc(d.id)}"${d.invited ? " disabled" : ""}>${d.invited ? "Invited" : "Invite"}</button>
   </div>
 </li>`;
@@ -185,22 +198,46 @@ export const initHospital = (): (() => void) => {
       out.innerHTML = found.length ? `<ul class="al-list">${found.map(card).join("")}</ul>` : "";
     };
 
-    root.querySelector<HTMLFormElement>("#hsp-search")!.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    let request = 0;
+    const searchLive = async (): Promise<void> => {
       const q = input.value.trim();
-      if (q.length < 2) return say("Please type at least two letters.");
+      const ticket = ++request;
+      if (q.length < 2) { found = []; out.innerHTML = ""; say(q ? "Type at least two letters to search." : ""); return; }
       say("");
       out.innerHTML = `<p class="dr-empty">Searching…</p>`;
       try {
-        found = await hospitalFindDoctors(q);
-        if (!alive) return;
+        const result = await hospitalFindDoctors(q);
+        if (!alive || ticket !== request) return;
+        found = result;
         if (!found.length) out.innerHTML = `<p class="dr-empty">No doctor matched. Doctors must have joined Daktarly and saved their profile first.</p>`;
         else paint();
       } catch (err) {
+        if (ticket !== request) return;
         out.innerHTML = "";
         say(err instanceof ApplyError ? err.message : "The search did not work. Please try again.");
       }
-    });
+    };
+    const openSearch = (): void => {
+      if (root.querySelector(".hsp-search-overlay")) return;
+      const overlay = document.createElement("div");
+      overlay.className = "hsp-search-overlay";
+      overlay.innerHTML = `<div class="hsp-search-dialog" role="dialog" aria-modal="true" aria-label="Doctor search"><button class="hsp-search-close" type="button" aria-label="Close search">×</button><h2>Find a doctor</h2><p>Enter a doctor's name, specialty or degree. Results update as you type.</p><div class="field"><label class="field-label" for="hsp-q">Doctor's name, specialty or degree</label><input id="hsp-q" type="text" autocomplete="off" placeholder="For example, Rahman or Cardiology" /></div><div class="hsp-search-results"></div></div>`;
+      document.body.append(overlay);
+      input = overlay.querySelector<HTMLInputElement>("#hsp-q")!;
+      const results = overlay.querySelector<HTMLElement>(".hsp-search-results")!;
+      results.append(out); // keep the real result nodes so Invite and profile links keep their handlers
+      const close = (): void => { root.querySelector("#hsp-results")?.append(out); overlay.remove(); };
+      let debounce = 0;
+      input.addEventListener("input", () => {
+        window.clearTimeout(debounce);
+        debounce = window.setTimeout(() => void searchLive(), 220);
+      });
+      results.addEventListener("click", (event) => { if ((event.target as HTMLElement).closest('a[href^="#/doctor/"]')) close(); });
+      overlay.querySelector(".hsp-search-close")!.addEventListener("click", close);
+      overlay.addEventListener("click", (event) => { if (event.target === overlay) close(); });
+      input.focus();
+    };
+    root.querySelector<HTMLButtonElement>("#hsp-open-search")!.addEventListener("click", openSearch);
 
     out.addEventListener("click", async (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-invite]");
@@ -214,6 +251,7 @@ export const initHospital = (): (() => void) => {
         await hospitalInvite(d.id);
         await load();
         notice = `Invitation sent to ${d.name}. They will appear on your list once they approve.`;
+        document.querySelector(".hsp-search-overlay")?.remove();
         if (alive) showFind();
       } catch (err) {
         b.disabled = false;
@@ -379,15 +417,41 @@ export const initHospital = (): (() => void) => {
     window.scrollTo({ top: 0 });
   };
 
-  // ---------- The hospital's own page ----------
+  // ---------- Read-only hospital profile preview ----------
 
-  const showHospital = (): void => {
+  const showHospitalPreview = (): void => {
+    if (!clinic) return showHospitalEditor();
+    heading(clinic.name, `${clinic.kind} · ${clinic.area || "Dhaka"}`);
+    showNav("hospital");
+    const top = [...doctors].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviews ?? 0) - (a.reviews ?? 0) || a.name.localeCompare(b.name)).slice(0, 5);
+    const doctorRow = (d: HospitalDoctor): string => `<li class="al-row"><span class="al-pic">${d.photo ? photoImg(d.photo, { w: 96, h: 96, alt: "" }) : avatar}</span><div class="al-text"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.degrees].filter(Boolean).join(" · "))}</span><span>${d.rating ? `★ ${d.rating.toFixed(1)} · ${d.reviews ?? 0} reviews` : "No ratings yet"}</span></div><a class="nav-pill" href="#/doctor/${esc(d.id)}">View profile</a></li>`;
+    root.innerHTML = `
+      <section class="hsp-profile-hero">
+        <div class="hsp-profile-photo">${clinic.photo ? photoImg(clinic.photo, { w: 720, h: 480, alt: `${clinic.name} building` }) : avatar}</div>
+        <div class="hsp-profile-copy"><p class="cl-kind">${esc(clinic.kind)}</p><h2>${esc(clinic.name)}</h2><p>${esc([clinic.address, clinic.area].filter(Boolean).join(" · "))}</p><div class="hsp-rating"><strong>${clinicRating.count ? clinicRating.average.toFixed(1) : "New"}</strong><span>${clinicRating.count ? `${clinicRating.count} patient ${clinicRating.count === 1 ? "review" : "reviews"}` : "No patient ratings yet"}</span></div><button class="nav-pill" type="button" data-manage>Manage hospital profile</button></div>
+      </section>
+      <section class="hsp-preview-section"><h2>About the hospital</h2><p>${esc(clinic.about || "Hospital information has not been added yet.")}</p><div class="hsp-preview-facts">${clinic.phone ? `<p><strong>Phone</strong> ${esc(clinic.phone)}</p>` : ""}${clinic.hours.map((h) => `<p><strong>Hours</strong> ${esc(h)}</p>`).join("")}</div></section>
+      ${clinic.services.length ? `<section class="hsp-preview-section"><h2>Services</h2><ul class="points">${clinic.services.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
+      ${clinic.treatments.length ? `<section class="hsp-preview-section"><h2>Treatments</h2><ul class="points">${clinic.treatments.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
+      ${clinic.advancements.length ? `<section class="hsp-preview-section"><h2>Equipment and strengths</h2><ul class="points">${clinic.advancements.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
+      ${clinic.limitations.length ? `<section class="hsp-preview-section"><h2>Things patients should know</h2><ul class="points">${clinic.limitations.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
+      <section class="hsp-preview-section"><div class="hsp-preview-heading"><div><h2>Top 5 doctors at ${esc(clinic.name)}</h2><p>Highly rated doctors listed by your hospital</p></div><button class="nav-pill" type="button" data-more>See all doctors</button></div>${top.length ? `<ul class="al-list">${top.map(doctorRow).join("")}</ul>` : `<p class="dr-empty">No doctors are listed yet. Add doctors to feature them here.</p>`}</section>
+      ${doctors.length > 5 ? `<section class="hsp-preview-section"><h2>Other doctors</h2><ul class="al-list">${doctors.filter((d) => !top.some((t) => t.id === d.id)).map(doctorRow).join("")}</ul></section>` : ""}
+      <section class="hsp-preview-section"><h2>More about our doctors</h2><p>Browse the complete list of doctors by specialty and treatment category in the Doctors space.</p><button class="nav-pill" type="button" data-more>Explore doctors</button></section>`;
+    root.querySelectorAll<HTMLElement>("[data-manage]").forEach((b) => b.addEventListener("click", showHospitalEditor));
+    root.querySelectorAll<HTMLElement>("[data-more]").forEach((b) => b.addEventListener("click", showDoctors));
+    void loadClinicSummaries().then((ratings) => { if (!alive) return; clinicRating = ratings.get(clinic!.id) ?? { average: 0, count: 0 }; const rating = root.querySelector<HTMLElement>(".hsp-rating"); if (rating) rating.innerHTML = `<strong>${clinicRating.count ? clinicRating.average.toFixed(1) : "New"}</strong><span>${clinicRating.count ? `${clinicRating.count} patient ${clinicRating.count === 1 ? "review" : "reviews"}` : "No patient ratings yet"}</span>`; }).catch(() => undefined);
+  };
+
+  // ---------- The hospital's own editable admin panel ----------
+
+  const showHospitalEditor = (): void => {
     const setup = !clinic;
     const c: HospitalForm = clinic ?? {
       name: defaults.name, kind: "Hospital", area: "", address: "", phone: defaults.phone, hours: [], about: "",
       services: [], treatments: [], advancements: [], limitations: [], photo: "",
     };
-    heading(setup ? "Set up your hospital" : "Hospital page", setup ? "Fill in your details first. Then you can add your doctors." : "What patients see on your hospital's page.");
+    heading(setup ? "Set up your hospital" : "Hospital admin panel", setup ? "Fill in your details first. Then you can add your doctors." : "Manage the public hospital profile and its details.");
     showNav(setup ? "none" : "hospital");
     let blob: Blob | null = null;
     let preview = c.photo;
@@ -498,7 +562,7 @@ export const initHospital = (): (() => void) => {
         fresh();
         await load();
         notice = setup ? "Your hospital page is saved. Now add your doctors." : "Saved. Patients see the new details now.";
-        if (alive) (setup ? showDoctors : showHospital)();
+        if (alive) (setup ? showDoctors : showHospitalPreview)();
       } catch (err) {
         say(err instanceof UploadNetworkError ? "The picture could not be uploaded. Check your connection and try again." : err instanceof ApplyError || err instanceof Error ? err.message : "Something went wrong. Please try again.");
         button.disabled = false;
@@ -510,7 +574,7 @@ export const initHospital = (): (() => void) => {
   };
 
   void load()
-    .then(() => (alive ? (clinic ? showDoctors() : showHospital()) : undefined))
+    .then(() => (alive ? (clinic ? (location.hash.split("/")[2]?.split("?")[0] === "admin" ? showHospitalEditor() : showHospitalPreview()) : showHospitalEditor()) : undefined))
     .catch((e) => {
       if (alive) root.innerHTML = `<p class="dr-empty">${esc(e instanceof ApplyError ? e.message : "Your panel could not be loaded. Please try again.")}</p>`;
     });
