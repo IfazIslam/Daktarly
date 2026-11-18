@@ -798,7 +798,7 @@ export const initStaff = (): (() => void) => {
   const go = ({ profile, username }: { profile: Saved | null; username: string }): void => {
     if (!alive) return;
     if (!profile) return showProfile(null, username); // first time: the steps
-    void syncTreated().catch(() => undefined); // keeps "Patients treated" on the public page correct
+    void syncTreated().catch((e) => console.warn("Could not update the treated count:", e)); // keeps "Patients treated" on the public page correct
     if (view === "admin") showProfile(profile, username);
     else if (view === "dashboard") showDashboard(profile);
     else if (view === "queue") showQueue(profile);

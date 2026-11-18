@@ -8,6 +8,8 @@ import { getSession, isStaff } from "../auth";
 import { slotLabels } from "../doctorsData";
 import type { Doctor } from "../doctorsData";
 import { currentSection } from "../router";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../firebase";
 
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -55,7 +57,7 @@ const page = (d: Doctor): string => {
     <div><dt>Rating</dt><dd id="dd-rating">${d.rating > 0 ? d.rating.toFixed(1) : "New"}</dd><dd class="dd-sub" id="dd-rating-sub">${d.rating > 0 ? "Sample rating" : "No reviews yet"}</dd></div>
     <div><dt>Consultation fee</dt><dd>৳${d.fee.toLocaleString("en")}</dd>${d.feeFollowUp ? `<dd class="dd-sub">Follow-up within ${d.followUpDays ?? 15} days: ৳${d.feeFollowUp.toLocaleString("en")}</dd>` : ""}</div>
     <div><dt>Experience</dt><dd>${d.experience}</dd><dd class="dd-sub">${d.experience === 1 ? "year" : "years"}</dd></div>
-    <div><dt>Patients treated</dt><dd>${(d.treated ?? 0).toLocaleString("en")}</dd><dd class="dd-sub">${d.treated ? "seen through Daktarly" : "none yet"}</dd></div>
+    <div><dt>Patients treated</dt><dd id="dd-treated">${(d.treated ?? 0).toLocaleString("en")}</dd><dd class="dd-sub" id="dd-treated-sub">${d.treated ? "seen through Daktarly" : "none yet"}</dd></div>
   </dl>
 
   <div class="pf-grid">
@@ -130,6 +132,18 @@ export const initDoctorDetail = (): (() => void) => {
 
     const bookingBox = root.querySelector<HTMLElement>("#bk-root");
     if (bookingBox) initBooking(bookingBox, { doctors: [doctor], doctorId: doctor.id, source: catalog.source });
+
+    // The saved copy of the doctor list can be a few minutes old, so the treated count is always read fresh.
+    if (db) {
+      void getDoc(doc(db, "doctors", doctor.id))
+        .then((snap) => {
+          const n = Number(snap.data()?.treated ?? 0);
+          if (!root.isConnected || !Number.isFinite(n)) return;
+          root.querySelector("#dd-treated")!.textContent = n.toLocaleString("en");
+          root.querySelector("#dd-treated-sub")!.textContent = n ? "seen through Daktarly" : "none yet";
+        })
+        .catch((e) => console.warn("Could not read the treated count:", e));
+    }
 
     // Once patient reviews exist, the rating shown is their average instead of the sample number.
     initReviews(root.querySelector<HTMLElement>("#rv-root")!, {
