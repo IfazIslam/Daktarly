@@ -1,7 +1,7 @@
 import { doc, getDoc } from "firebase/firestore";
 import { displayName, getSession, isStaff } from "../auth";
 import { db } from "../firebase";
-import { ApplyError, fetchCurrentPatient, saveDoctorProfile, setVisit } from "../applications";
+import { ApplyError, fetchCurrentPatient, saveDoctorProfile, setVisit, syncTreated } from "../applications";
 import type { CurrentPatient, DoctorProfileForm, QueueRow, Visit } from "../applications";
 import { formatDuration } from "../booking";
 import { elapsedSince, serverNow } from "../clock";
@@ -798,6 +798,7 @@ export const initStaff = (): (() => void) => {
   const go = ({ profile, username }: { profile: Saved | null; username: string }): void => {
     if (!alive) return;
     if (!profile) return showProfile(null, username); // first time: the steps
+    void syncTreated().catch(() => undefined); // keeps "Patients treated" on the public page correct
     if (view === "admin") showProfile(profile, username);
     else if (view === "dashboard") showDashboard(profile);
     else if (view === "queue") showQueue(profile);

@@ -12,6 +12,14 @@ export default route(async (body, _ip, req) => {
   const doctorId = typeof staff.doctorId === "string" ? staff.doctorId : "";
   if (!doctorId) return { ok: true, rows: [] };
 
+  // { sync: true } recounts the finished visits and saves the total on the doctor's public page, so visits
+  // from before the counter existed are included. It runs once whenever a doctor opens the panel.
+  if (body.sync === true) {
+    const finished = await db().collection("appointments").where("doctorId", "==", doctorId).where("visit", "==", "done").get();
+    await db().collection("doctors").doc(doctorId).set({ treated: finished.size }, { merge: true });
+    return { ok: true, rows: [] };
+  }
+
   let query = db().collection("appointments").where("doctorId", "==", doctorId);
   if (body.all !== true) {
     const date = typeof body.date === "string" ? body.date : "";

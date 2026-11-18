@@ -138,6 +138,9 @@ export interface QueueRow {
 export const fetchRows = async (date: string | null): Promise<QueueRow[]> =>
   (await post<{ ok: true; rows: QueueRow[] }>("/api/staff/patients", date ? { date } : { all: true }, true)).rows;
 
+// Recounts the doctor's finished visits for the public "Patients treated" number.
+export const syncTreated = (): Promise<unknown> => post("/api/staff/patients", { sync: true }, true);
+
 // Check in, check out, did not come, reject. The server only accepts it for the patient first in line.
 export const setVisit = (id: string, visit: Visit): Promise<{ ok: true; patientType: string; feeCharged: number }> =>
   post("/api/staff/visit", { id, visit }, true);
