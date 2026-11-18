@@ -5803,3 +5803,16 @@ body.is-focus .back-pill { display: inline-flex; }
 .al-pic img, .al-pic svg { width: 100%; height: 100%; object-fit: cover; }
 .al-text { flex: 1; min-width: 0; }
 .al-actions { flex: none; display: flex; gap: 0.25rem; }
+
+
+/* ===== Reviews: breathing room between the avatar and the edge of each review card ===== */
+.rv-item {
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.15rem 1.3rem;
+}
+.rv-list { gap: 1rem; }
+.rv-scroll { padding: 0.25rem 0.5rem 0.25rem 0.15rem; }
+@media (max-width: 640px) {
+  .rv-item { gap: 0.8rem; padding: 1rem 1rem; }
+}
