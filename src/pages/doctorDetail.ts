@@ -55,6 +55,7 @@ const page = (d: Doctor): string => {
     <div><dt>Rating</dt><dd id="dd-rating">${d.rating > 0 ? d.rating.toFixed(1) : "New"}</dd><dd class="dd-sub" id="dd-rating-sub">${d.rating > 0 ? "Sample rating" : "No reviews yet"}</dd></div>
     <div><dt>Consultation fee</dt><dd>৳${d.fee.toLocaleString("en")}</dd>${d.feeFollowUp ? `<dd class="dd-sub">Follow-up within ${d.followUpDays ?? 15} days: ৳${d.feeFollowUp.toLocaleString("en")}</dd>` : ""}</div>
     <div><dt>Experience</dt><dd>${d.experience}</dd><dd class="dd-sub">${d.experience === 1 ? "year" : "years"}</dd></div>
+    <div><dt>Patients treated</dt><dd>${(d.treated ?? 0).toLocaleString("en")}</dd><dd class="dd-sub">${d.treated ? "seen through Daktarly" : "none yet"}</dd></div>
   </dl>
 
   <div class="pf-grid">

@@ -5749,3 +5749,34 @@ body.is-focus .back-pill { display: inline-flex; }
 @media (prefers-reduced-motion: reduce) {
   .rv-form textarea, .field input, .field select, .field textarea, .cl-search input, .filters input { transition: none !important; }
 }
+
+
+/* ===== Reviews: own scrolling section with a themed scrollbar and gliding items ===== */
+.rv-scroll {
+  --fade: 1.5rem;
+  position: relative;
+  max-height: 30rem;
+  margin-top: 1rem;
+  padding-right: 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.3s ease;
+}
+.rv-scroll.is-scrolling { scrollbar-color: var(--accent) transparent; }
+.rv-scroll::-webkit-scrollbar { width: 6px; }
+.rv-scroll::-webkit-scrollbar-track { background: transparent; }
+.rv-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; transition: background 0.3s ease; }
+.rv-scroll.is-scrolling::-webkit-scrollbar-thumb { background: var(--accent); }
+.rv-scroll.has-top { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade)); mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade)); }
+.rv-scroll.has-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent 100%); }
+.rv-scroll.has-top.has-bottom { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%); }
+.rv-scroll .rv-list { margin: 0; }
+.rv-scroll .rv-item { opacity: 0; transform: translateY(14px); transition: opacity 0.5s cubic-bezier(0.22, 0.72, 0.22, 1), transform 0.5s cubic-bezier(0.22, 0.72, 0.22, 1); }
+.rv-scroll .rv-item.is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rv-scroll { scroll-behavior: auto; }
+  .rv-scroll .rv-item { opacity: 1; transform: none; transition: none; }
+}

@@ -1,7 +1,7 @@
 import { getSession } from "../auth";
 import { myAppointments } from "../booking";
 import type { Appointment } from "../booking";
-import { deleteReview, eligibleVisit, loadReviews, MAX_COMMENT, postReview, reviewId, summarise } from "../reviews";
+import { deleteReview, eligibleVisit, loadReviews, MAX_COMMENT, pinMine, postReview, reviewId, summarise } from "../reviews";
 import type { Review, Summary, Target } from "../reviews";
 import { esc } from "./doctorCard";
 
@@ -36,6 +36,36 @@ const reviewItem = (r: Review, mine: boolean): string => `
   </div>
 </article>`;
 
+// Custom scrolling list: themed scrollbar that shows while scrolling, soft fades at the edges that appear
+// only when there is more to scroll, and reviews that glide in as they come into view.
+const initScroll = (box: HTMLElement | null): void => {
+  if (!box) return;
+  let timer = 0;
+  const edges = (): void => {
+    box.classList.toggle("has-top", box.scrollTop > 4);
+    box.classList.toggle("has-bottom", box.scrollTop + box.clientHeight < box.scrollHeight - 4);
+  };
+  box.addEventListener(
+    "scroll",
+    () => {
+      box.classList.add("is-scrolling");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => box.classList.remove("is-scrolling"), 900);
+      edges();
+    },
+    { passive: true },
+  );
+  const items = box.querySelectorAll<HTMLElement>(".rv-item");
+  if ("IntersectionObserver" in window) {
+    const seen = new IntersectionObserver(
+      (entries) => entries.forEach((en) => en.isIntersecting && (en.target.classList.add("is-in"), seen.unobserve(en.target))),
+      { root: box, threshold: 0.15 },
+    );
+    items.forEach((i) => seen.observe(i));
+  } else items.forEach((i) => i.classList.add("is-in"));
+  edges();
+};
+
 export const initReviews = (root: HTMLElement, o: Options): void => {
   const body = root.querySelector<HTMLElement>("#rv-body")!;
   const noun = o.type === "doctor" ? "doctor" : "hospital";
@@ -43,12 +73,12 @@ export const initReviews = (root: HTMLElement, o: Options): void => {
   const composer = (reviews: Review[], appointments: Appointment[]): string => {
     const session = getSession();
     if (!session) {
-      return `<p class="rv-note">Only patients who have visited can write a review. <a class="text-link" href="#/login">Log in</a> to see if you can review this ${noun}.</p>`;
+      return `<p class="rv-note">Only patients who have been checked in by this ${noun} can write a review. <a class="text-link" href="#/login">Log in</a> to see if you can review this ${noun}.</p>`;
     }
     const visit = eligibleVisit(o.type, o.id, appointments, reviews);
     if (!visit) {
       const reviewed = reviews.some((r) => appointments.some((a) => r.id === reviewId(a.id, o.type)));
-      return `<p class="rv-note">${reviewed ? "Thank you for your review." : `You can write a review after a visit to this ${noun}.`}</p>`;
+      return `<p class="rv-note">${reviewed ? "Thank you for your review." : `You can write a review once you have been checked in at this ${noun}. Until then you can read what other patients say.`}</p>`;
     }
     return `
 <form class="rv-form" id="rv-form" data-visit="${esc(visit.id)}">
@@ -72,7 +102,8 @@ export const initReviews = (root: HTMLElement, o: Options): void => {
           : `<span>No reviews yet</span>`
       }</p>
       ${composer(reviews, appointments)}
-      <div class="rv-list">${reviews.map((r) => reviewItem(r, r.authorId === uid)).join("")}</div>`;
+      <div class="rv-scroll"><div class="rv-list">${pinMine(reviews, uid).map((r) => reviewItem(r, r.authorId === uid)).join("")}</div></div>`;
+    initScroll(body.querySelector<HTMLElement>(".rv-scroll"));
     o.onSummary?.(s);
   };
 

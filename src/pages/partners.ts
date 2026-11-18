@@ -40,8 +40,8 @@ const docRow = (kind: string, d: DocSlot): string => `
   </div>
   <div class="doc-file">
     <span class="doc-name">No file chosen</span>
-    <button class="link-btn" type="button" data-pick>Upload</button>
-    <button class="link-btn" type="button" data-clear hidden>Remove</button>
+    <button class="nav-pill" type="button" data-pick>Upload</button>
+    <button class="nav-pill" type="button" data-clear hidden>Remove</button>
   </div>
   <input type="file" accept="${ACCEPT}" ${d.multiple ? "multiple" : ""} hidden />
 </li>`;

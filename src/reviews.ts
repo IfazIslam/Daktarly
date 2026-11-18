@@ -50,6 +50,9 @@ export const loadReviews = async (type: Target, id: string): Promise<Review[]> =
   if (!db) return [];
   const snap = await getDocs(query(collection(db, "reviews"), where("targetType", "==", type), where("targetId", "==", id)));
   return snap.docs.map((x) => toReview(x.id, x.data())).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+// The signed-in patient's own reviews first, everyone else's after them, newest first.
+export const pinMine = (reviews: Review[], uid: string | undefined): Review[] =>
+  uid ? [...reviews.filter((r) => r.authorId === uid), ...reviews.filter((r) => r.authorId !== uid)] : reviews;
 };
 
 // Average rating of every hospital that has reviews, for the hospital list.
@@ -68,15 +71,15 @@ export const loadClinicSummaries = async (): Promise<Map<string, Summary>> => {
 
 export const reviewId = (appointmentId: string, type: Target): string => `${appointmentId}_${type}`;
 
-// The patient's past, uncancelled appointment that lets them review this doctor or hospital (and that they
-// have not reviewed yet), or null.
-export const eligibleVisit = (type: Target, targetId: string, appointments: Appointment[], existing: Review[], now = new Date()): Appointment | null => {
+// The patient's uncancelled appointment at which they were checked in by this doctor (or a doctor of this
+// hospital), and that they have not reviewed yet, or null. No check-in, no review.
+export const eligibleVisit = (type: Target, targetId: string, appointments: Appointment[], existing: Review[], _now = new Date()): Appointment | null => {
   const mine = new Set(existing.filter((r) => r.authorId === auth?.currentUser?.uid).map((r) => r.id));
   return (
     appointments.find(
       (a) =>
         a.status !== "cancelled" &&
-        a.startsAt.getTime() < now.getTime() &&
+        (a.visit === "checked-in" || a.visit === "done") &&
         (type === "doctor" ? a.doctorId === targetId : a.clinicId === targetId) &&
         !mine.has(reviewId(a.id, type)),
     ) ?? null

@@ -557,7 +557,7 @@ export const initStaff = (): (() => void) => {
         `<div class="stf-photo">
            <div class="avatar avatar--lg" id="stf-avatar"></div>
            <div class="stf-photo-actions">
-             <button class="link-btn" type="button" id="stf-pick">Choose a photo</button>
+             <button class="nav-pill" type="button" id="stf-pick">Choose a photo</button>
              <label class="check"><input type="checkbox" id="stf-nophoto" /><span>I would rather not add a photo</span></label>
            </div>
            <input id="stf-file" type="file" accept="image/*" hidden />

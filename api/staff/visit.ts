@@ -58,6 +58,8 @@ export default route(async (body, _ip, req) => {
       const gap = daysBetween(r.date, row.date);
       return r.patientId === row.patientId && gap >= 0 && gap <= windowDays;
     });
+    // Keep the public "patients treated" number on the doctor's page in step with the finished visits.
+    await store.collection("doctors").doc(doctorId).set({ treated: earlier.size }, { merge: true });
     patientType = seenRecently ? "follow-up" : "new";
     feeCharged = seenRecently && followUpFee > 0 ? followUpFee : standard;
     Object.assign(update, { checkedInAt: now, checkedOutAt: FieldValue.delete(), durationSec: FieldValue.delete(), patientType, feeCharged });
@@ -68,6 +70,10 @@ export default route(async (body, _ip, req) => {
     Object.assign(update, { checkedInAt: FieldValue.delete(), checkedOutAt: FieldValue.delete(), durationSec: FieldValue.delete(), patientType: FieldValue.delete(), feeCharged: FieldValue.delete() });
   }
   await ref.update(update);
+  if (to === "done") {
+    const finished = await store.collection("appointments").where("doctorId", "==", doctorId).where("visit", "==", "done").get();
+    await store.collection("doctors").doc(doctorId).set({ treated: finished.size }, { merge: true });
+  }
 
   // Email the patient who is now next in line, so they know it is their turn.
   // This happens when the patient ahead leaves the queue (done, no-show or rejected), not at check-in.

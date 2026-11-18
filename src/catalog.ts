@@ -45,6 +45,7 @@ const toDoctor = (id: string, d: Record<string, unknown>): Doctor => ({
   treats: strings(d.treats),
   keywords: strings(d.keywords),
   photo: str(d.photo) || undefined,
+  treated: num(d.treated),
 });
 
 const toClinic = (id: string, d: Record<string, unknown>): Clinic => ({

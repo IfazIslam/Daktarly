@@ -175,7 +175,7 @@ service cloud.firestore {
     }
 
     // ---------- Reviews ----------
-    // Anyone can read reviews. Only a patient with a past appointment at that doctor or hospital can
+    // Anyone can read reviews. Only a patient who was checked in at that doctor or hospital can
     // write one (one per appointment), and only their own review can be edited or deleted.
 
     function validReviewText(d) {
@@ -195,7 +195,7 @@ service cloud.firestore {
         && d.createdAt == request.time
         && a.patientId == request.auth.uid
         && a.status in ['booked', 'completed']
-        && a.startsAt < request.time
+        && a.visit in ['checked-in', 'in-session', 'done']
         && ((d.targetType == 'doctor' && a.doctorId == d.targetId)
           || (d.targetType == 'clinic' && a.clinicId == d.targetId));
     }

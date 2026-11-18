@@ -25,6 +25,7 @@ export interface Doctor {
   treats: string[]; // what the doctor treats
   keywords: string[];
   photo?: string;
+  treated?: number; // patients the doctor has seen (checked out), kept up to date by the check-out step
 }
 
 const sortNatural = (list: string[]): string[] =>
