@@ -50,10 +50,11 @@ export const loadReviews = async (type: Target, id: string): Promise<Review[]> =
   if (!db) return [];
   const snap = await getDocs(query(collection(db, "reviews"), where("targetType", "==", type), where("targetId", "==", id)));
   return snap.docs.map((x) => toReview(x.id, x.data())).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+};
+
 // The signed-in patient's own reviews first, everyone else's after them, newest first.
 export const pinMine = (reviews: Review[], uid: string | undefined): Review[] =>
   uid ? [...reviews.filter((r) => r.authorId === uid), ...reviews.filter((r) => r.authorId !== uid)] : reviews;
-};
 
 // Average rating of every hospital that has reviews, for the hospital list.
 export const loadClinicSummaries = async (): Promise<Map<string, Summary>> => {
