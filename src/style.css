@@ -5640,3 +5640,112 @@ body.is-focus .back-link { display: inline-flex; }
   .filters input { transition: none !important; }
   .field:focus-within { animation: none !important; }
 }
+
+
+/* ===== Navigation-style pills: Back, Change photo, Remove (identical to the main menu links) ===== */
+.nav-pill {
+  --nav-x: 50%;
+  --nav-y: 50%;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.65rem;
+  padding: 0.65rem 1rem;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent !important;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.35s ease;
+}
+.nav-pill::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(63, 90, 75, 0.095);
+  clip-path: circle(0 at var(--nav-x) var(--nav-y));
+  transition: clip-path 0.42s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.nav-pill:hover::before,
+.nav-pill:focus-visible::before { clip-path: circle(150% at var(--nav-x) var(--nav-y)); }
+.nav-pill:hover,
+.nav-pill:focus-visible { color: var(--accent); outline: 0; }
+.nav-pill .back-icon { display: inline-flex; align-items: center; }
+.nav-pill[hidden] { display: none; }
+.back-pill { display: none; justify-self: start; }
+body.is-focus .back-pill { display: inline-flex; }
+.profile-photo-actions { gap: 0.25rem; margin-left: -0.5rem; }
+@media (prefers-reduced-motion: reduce) { .nav-pill, .nav-pill::before { transition: none; } }
+
+/* ===== Seamless fills: once a hover fill completes, the button itself takes the fill colour,
+   so no hairline can show between the fill and the outline ===== */
+.btn--solid:hover, .btn--solid:focus-visible { background-color: var(--forest); }
+.site-header .btn--solid:hover, .site-header .btn--solid:focus-visible { background-color: #5d6c5a; }
+.btn--ghost:hover, .btn--ghost:focus-visible { background-color: var(--olive-btn); }
+.btn--light:hover, .btn--light:focus-visible { background-color: #f8f6f0; }
+.btn:hover, .btn:focus-visible {
+  transition: color 0.4s ease-in-out, border-color 0.4s ease-in-out, background-color 0s linear 0.4s;
+}
+.opt:not(.is-off):hover input:not(:checked) + span { background-color: var(--sand); transition: color 0.4s ease-in-out, border-color 0.4s ease-in-out, background-color 0s linear 0.4s; }
+.qa-item:hover, .qa-item:focus-visible {
+  background-color: var(--sand);
+  transition: border-color .35s ease, box-shadow .35s ease, transform .35s ease, background-color 0s linear .45s;
+}
+
+/* ===== Text boxes: no pointer glow. Only the outline stroke animates, from the pointer's entry point
+   both ways around the box until the two ends meet ===== */
+@property --sr {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.rv-form textarea,
+.field input:not([type="checkbox"]):not([type="radio"]),
+.field select,
+.field textarea,
+.cl-search input,
+.filters input:not([type="checkbox"]):not([type="radio"]) {
+  --sr: 0px;
+  --fx: 50%;
+  --fy: 50%;
+  border: 1.5px solid transparent !important;
+  box-shadow: none !important;
+  background:
+    var(--field-icon, none) no-repeat right 0.9rem center / 16px 16px padding-box,
+    linear-gradient(#fff, #fff) padding-box,
+    radial-gradient(circle at var(--fx) var(--fy), var(--accent) calc(var(--sr) - 1px), rgba(63, 90, 75, 0.2) var(--sr)) border-box !important;
+  transition: --sr 0.75s cubic-bezier(0.22, 0.72, 0.22, 1) !important;
+}
+.rv-form textarea:hover,
+.rv-form textarea:focus,
+.field input:not([type="checkbox"]):not([type="radio"]):not(:disabled):hover,
+.field input:not([type="checkbox"]):not([type="radio"]):focus,
+.field select:hover,
+.field select:focus,
+.field textarea:hover,
+.field textarea:focus,
+.cl-search input:hover,
+.cl-search input:focus,
+.filters input:not([type="checkbox"]):not([type="radio"]):hover,
+.filters input:not([type="checkbox"]):not([type="radio"]):focus {
+  --sr: var(--sr-max, 1400px);
+}
+.field select { padding-right: 2.5rem; --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%233b3d42' stroke-width='1.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+.combo--select input { --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%233b3d42' stroke-width='1.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+.datepick input { --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233b3d42' stroke-width='1.5'%3E%3Crect x='3.5' y='5' width='17' height='15.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E"); }
+.field:focus-within { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rv-form textarea, .field input, .field select, .field textarea, .cl-search input, .filters input { transition: none !important; }
+}

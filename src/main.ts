@@ -252,18 +252,8 @@ initMega();
 document.addEventListener("pointermove", (event) => {
   const target = event.target as Element | null;
   const chip = target?.closest<HTMLElement>(".chips .chip");
-  const navLink = target?.closest<HTMLElement>(".site-header .nav-link");
-  const field = target?.closest<HTMLElement>(".field input, .field select, .field textarea, .rv-form textarea, .cl-search input, .filters input, .back-link");
+  const navLink = target?.closest<HTMLElement>(".site-header .nav-link, .nav-pill");
   const pointerTarget = chip ?? navLink;
-  if (field) {
-    const rect = field.getBoundingClientRect();
-    field.style.setProperty("--field-x", `${event.clientX - rect.left}px`);
-    field.style.setProperty("--field-y", `${event.clientY - rect.top}px`);
-    if (field.classList.contains("back-link")) {
-      field.style.setProperty("--back-x", `${event.clientX - rect.left}px`);
-      field.style.setProperty("--back-y", `${event.clientY - rect.top}px`);
-    }
-  }
   if (!pointerTarget) return;
   const rect = pointerTarget.getBoundingClientRect();
   const x = `${event.clientX - rect.left}px`;
@@ -276,6 +266,23 @@ document.addEventListener("pointermove", (event) => {
     navLink.style.setProperty("--nav-x", x);
     navLink.style.setProperty("--nav-y", y);
   }
+});
+
+// Text boxes: the outline stroke draws itself from the exact point the pointer enters,
+// runs both ways around the box and meets at the far side.
+const STROKE_BOXES = ".field input, .field select, .field textarea, .rv-form textarea, .cl-search input, .filters input";
+document.addEventListener("pointerover", (event) => {
+  const box = (event.target as Element | null)?.closest<HTMLElement>(STROKE_BOXES);
+  if (!box) return;
+  const from = event.relatedTarget as Node | null;
+  if (from && box.contains(from)) return;
+  const rect = box.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  const far = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y));
+  box.style.setProperty("--fx", `${x}px`);
+  box.style.setProperty("--fy", `${y}px`);
+  box.style.setProperty("--sr-max", `${Math.ceil(far) + 4}px`);
 });
 initButtonPointer();
 initAccountMenu();
