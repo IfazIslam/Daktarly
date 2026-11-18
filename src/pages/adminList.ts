@@ -1,4 +1,4 @@
-import { ApplyError, adminList, adminRemove, isSuperAdmin } from "../applications";
+import { ApplyError, adminList, adminRemove } from "../applications";
 import type { AdminClinic, AdminDoctor } from "../applications";
 import { getSession } from "../auth";
 
@@ -47,7 +47,6 @@ export const initAdminList = (): (() => void) => {
 
   const load = async (): Promise<void> => {
     if (!getSession()) return note("Please log in as a Daktarly administrator.");
-    if (!(await isSuperAdmin())) return note("This page is only for Daktarly administrators.");
     try {
       const r = await adminList();
       if (!alive) return;

@@ -184,7 +184,16 @@ export const isSuperAdmin = (): Promise<boolean> => {
   if (!uid) return Promise.resolve(false);
   const known = adminCheck;
   if (known && known.uid === uid) return known.answer;
-  const answer = post("/api/applications/get", { action: "whoami" }, true).then(() => true, () => false);
+  const answer = post("/api/applications/get", { action: "whoami" }, true).then(
+    () => true,
+    () => {
+      // A "no" (or a network hiccup) is remembered only briefly, so the entry can still appear a moment later.
+      window.setTimeout(() => {
+        if (adminCheck?.answer === answer) adminCheck = null;
+      }, 15000);
+      return false;
+    },
+  );
   adminCheck = { uid, answer };
   return answer;
 };

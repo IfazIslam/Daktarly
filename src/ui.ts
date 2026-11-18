@@ -19,6 +19,9 @@ export const initButtonPointer = (): void => {
 // My Account: opens on hover or click, closes on a second click, an outside click or Escape.
 export const initAccountMenu = (): void => {
   const account = document.querySelector<HTMLElement>(".account")!;
+  const openMenu = (): void => void addAdminLink(account.querySelector<HTMLElement>(".account-menu")!);
+  account.addEventListener("mouseenter", openMenu);
+  account.addEventListener("focusin", openMenu);
   const btn = account.querySelector<HTMLButtonElement>(".account-btn")!;
 
   const visible = (): boolean =>
@@ -74,6 +77,23 @@ export const initScrollbar = (): void => {
   );
 };
 
+// The Daktarly administrator's extra menu entry. The server confirms who is the administrator; everyone else
+// never gets the entry. Called whenever the menu is built and again when it is opened, so a slow or early check
+// cannot leave it missing.
+export const addAdminLink = async (menu: HTMLElement): Promise<void> => {
+  const session = getSession();
+  if (!session || isStaff(session) || menu.querySelector("[data-admin-link]")) return;
+  if (!(await isSuperAdmin())) return;
+  if (getSession()?.uid !== session.uid || menu.querySelector("[data-admin-link]")) return;
+  const li = document.createElement("li");
+  li.dataset.adminLink = "1";
+  const a = document.createElement("a");
+  a.href = "#/admin";
+  a.textContent = "List of doctors";
+  li.append(a);
+  menu.insertBefore(li, menu.lastElementChild);
+};
+
 // Shows the account menu for the current state: Sign up / Log in, or the signed-in name and Log out.
 export const syncAccountMenu = (): void => {
   const label = document.querySelector<HTMLElement>(".account-btn span");
@@ -110,19 +130,7 @@ export const syncAccountMenu = (): void => {
       menu.append(li);
     }
 
-    // Only the Daktarly administrator gets this entry (the server confirms it).
-    if (!isStaff(session)) {
-      void isSuperAdmin().then((yes) => {
-        if (!yes || getSession()?.uid !== session.uid || menu.querySelector("[data-admin-link]")) return;
-        const li = document.createElement("li");
-        li.dataset.adminLink = "1";
-        const a = document.createElement("a");
-        a.href = "#/admin";
-        a.textContent = "List of doctors";
-        li.append(a);
-        menu.insertBefore(li, menu.lastElementChild);
-      });
-    }
+    if (!isStaff(session)) void addAdminLink(menu);
 
     const item = document.createElement("li");
     const btn = document.createElement("button");
