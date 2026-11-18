@@ -4,6 +4,7 @@ import type { Appointment } from "../booking";
 import { deleteReview, eligibleVisit, loadReviews, MAX_COMMENT, pinMine, postReview, reviewId, summarise } from "../reviews";
 import type { Review, Summary, Target } from "../reviews";
 import { esc } from "./doctorCard";
+import { refreshCatalog } from "../catalog";
 
 export const stars = (n: number): string => {
   const filled = Math.round(n);
@@ -137,6 +138,7 @@ export const initReviews = (root: HTMLElement, o: Options): void => {
     button.disabled = true;
     try {
       await postReview(o.type, o.id, appointment, rating, comment);
+      refreshCatalog(); // so the doctor cards show the new rating
       await load();
     } catch (err) {
       console.error(err);
@@ -150,6 +152,7 @@ export const initReviews = (root: HTMLElement, o: Options): void => {
     if (!del) return;
     del.setAttribute("disabled", "");
     await deleteReview(del.dataset.del!).catch((err) => console.error(err));
+    refreshCatalog();
     await load();
   });
 

@@ -270,6 +270,18 @@ document.addEventListener("pointermove", (event) => {
   }
 });
 
+// Doctor and hospital cards: a click anywhere on the card opens its page, except on links and buttons
+// (those keep doing their own job, for example "Book now" or the hospital link on a doctor card).
+document.addEventListener("click", (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const target = e.target as Element | null;
+  if (!target || target.closest("a, button, input, select, textarea, label")) return;
+  const card = target.closest<HTMLElement>(".dr-card, .cl-card");
+  const href = card?.querySelector<HTMLAnchorElement>("h3 a")?.getAttribute("href");
+  if (!card || !href || window.getSelection()?.toString()) return;
+  window.location.hash = href.replace(/^#/, "");
+});
+
 // Text boxes: the outline stroke draws itself from the exact point the pointer enters,
 // runs both ways around the box and meets at the far side.
 const STROKE_BOXES = ".field input, .field select, .field textarea, .rv-form textarea, .cl-search input, .filters input";

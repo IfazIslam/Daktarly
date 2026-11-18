@@ -5837,3 +5837,7 @@ body.is-focus .back-pill { display: inline-flex; }
 .cx-doc em { font-size: 0.8rem; font-style: normal; font-weight: 600; color: var(--accent); }
 .cx-del { margin-left: auto; flex: none; font-size: 0.82rem; font-weight: 500; }
 .cx-del[hidden] { display: none; }
+
+
+/* ===== Doctor and hospital cards open their page when clicked anywhere ===== */
+.dr-card, .cl-card { cursor: pointer; }

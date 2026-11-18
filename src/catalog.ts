@@ -1,4 +1,4 @@
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "./firebase";
 import { doctors as sampleDoctors } from "./doctorsData";
 import type { Doctor, Slot } from "./doctorsData";
@@ -67,14 +67,43 @@ const toClinic = (id: string, d: Record<string, unknown>): Clinic => ({
 let cached: Promise<Catalog> | null = null;
 let cachedAt = 0;
 
+// The rating and review count on a doctor's card come from the patients' reviews, so they are always the real
+// average of what patients wrote. A doctor with no reviews keeps the number stored on the doctor.
+const withReviewRatings = async (doctors: Doctor[]): Promise<void> => {
+  if (!db) return;
+  try {
+    const snap = await getDocs(query(collection(db, "reviews"), where("targetType", "==", "doctor")));
+    const totals = new Map<string, { sum: number; count: number }>();
+    for (const x of snap.docs) {
+      const r = x.data();
+      if (typeof r.targetId !== "string" || typeof r.rating !== "number") continue;
+      const t = totals.get(r.targetId) ?? { sum: 0, count: 0 };
+      t.sum += r.rating;
+      t.count += 1;
+      totals.set(r.targetId, t);
+    }
+    for (const doctor of doctors) {
+      const t = totals.get(doctor.id);
+      if (t?.count) {
+        doctor.rating = t.sum / t.count;
+        doctor.reviews = t.count;
+      }
+    }
+  } catch (e) {
+    console.warn("Could not read the doctors' review ratings:", e);
+  }
+};
+
 const fetchCatalog = async (): Promise<Catalog> => {
   if (!db) return { doctors: sampleDoctors, clinics: sampleClinics, source: "sample" };
   try {
     const [d, c] = await Promise.all([getDocs(collection(db, "doctors")), getDocs(collection(db, "clinics"))]);
     // Whatever is in the database is what the site shows, even if it is empty: real doctors only, never made-up ones.
     // (The samples are only for when the database cannot be reached at all.)
+    const doctors = d.docs.map((x) => toDoctor(x.id, x.data()));
+    await withReviewRatings(doctors);
     return {
-      doctors: d.docs.map((x) => toDoctor(x.id, x.data())),
+      doctors,
       clinics: c.docs.map((x) => toClinic(x.id, x.data())),
       source: "database",
     };
@@ -141,3 +170,13 @@ export const loadCatalog = (): Promise<Catalog> => {
 
 export const doctorsAt = (catalog: Catalog, clinicId: string): Doctor[] =>
   catalog.doctors.filter((d) => d.clinicId === clinicId).sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
+
+// Forgets the kept copy, so the next page shows fresh data (used after a review is posted or deleted).
+export const refreshCatalog = (): void => {
+  cached = null;
+  try {
+    localStorage.removeItem(SAVED_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+};
