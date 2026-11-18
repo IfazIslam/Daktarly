@@ -5904,3 +5904,40 @@ body.is-focus .back-pill { display: inline-flex; }
 .doc-hero:has(.stf-nav),
 .doc-hero:has(.hsp-nav) { overflow: visible; }
 .stf-nav, .hsp-nav { overflow: visible; }
+
+/* Persistent selected state: keep the same soft circular fill after the pointer leaves. */
+.site-header .nav-link.is-active::before {
+  clip-path: circle(150% at 50% 50%);
+  background: rgba(63, 90, 75, 0.12);
+}
+.hsp-nav .nav-pill.is-here::before {
+  clip-path: circle(150% at 50% 50%);
+  opacity: 1;
+  background: rgba(63, 90, 75, 0.12);
+}
+.hsp-nav .nav-pill.is-here {
+  color: var(--accent);
+  border-color: transparent;
+}
+
+/* The doctor-search sheet unfolds smoothly from the top instead of popping in. */
+.hsp-search-overlay { animation: hsp-search-backdrop-in 360ms ease both; }
+.hsp-search-dialog {
+  transform-origin: top center;
+  animation: hsp-search-teardrop-in 520ms cubic-bezier(.16, 1, .3, 1) both;
+  will-change: transform, opacity, border-radius;
+}
+@keyframes hsp-search-backdrop-in {
+  from { opacity: 0; backdrop-filter: blur(0); }
+  to { opacity: 1; backdrop-filter: blur(5px); }
+}
+@keyframes hsp-search-teardrop-in {
+  0% { opacity: 0; transform: translateY(-34px) scale(.92, .78); border-radius: 55% 55% 1.2rem 1.2rem / 18% 18% 1.2rem 1.2rem; }
+  62% { opacity: 1; transform: translateY(3px) scale(1.015, 1.035); border-radius: 1.2rem; }
+  100% { opacity: 1; transform: translateY(0) scale(1, 1); border-radius: 1.2rem; }
+}
+.hsp-profile-photo { border-radius: 1.1rem; }
+.hsp-profile-photo img, .hsp-profile-photo .avatar { border-radius: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .hsp-search-overlay, .hsp-search-dialog { animation: none !important; }
+}

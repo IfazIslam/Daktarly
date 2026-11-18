@@ -18,6 +18,10 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 const SLOT_KEYS = ["morning", "afternoon", "evening"];
 const CATALOG_KEY = "daktarly.catalog.v1";
 
+// Preserve hospital search while opening a doctor profile and returning with Back.
+let restoreFindSearch = false;
+let restoredFindQuery = "";
+
 export const renderHospital = (_name: string): string => `
 <div class="wrap">
   <header class="doc-hero">
@@ -232,12 +236,19 @@ export const initHospital = (): (() => void) => {
         window.clearTimeout(debounce);
         debounce = window.setTimeout(() => void searchLive(), 220);
       });
-      results.addEventListener("click", (event) => { if ((event.target as HTMLElement).closest('a[href^="#/doctor/"]')) close(); });
+      results.addEventListener("click", (event) => { if ((event.target as HTMLElement).closest('a[href^="#/doctor/"]')) { restoredFindQuery = input.value; restoreFindSearch = true; close(); } });
       overlay.querySelector(".hsp-search-close")!.addEventListener("click", close);
       overlay.addEventListener("click", (event) => { if (event.target === overlay) close(); });
       input.focus();
     };
     root.querySelector<HTMLButtonElement>("#hsp-open-search")!.addEventListener("click", openSearch);
+    if (restoreFindSearch) {
+      const query = restoredFindQuery;
+      restoreFindSearch = false;
+      openSearch();
+      input.value = query;
+      if (query.trim()) void searchLive();
+    }
 
     out.addEventListener("click", async (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-invite]");

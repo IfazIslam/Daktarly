@@ -10,6 +10,7 @@ import type { Doctor } from "../doctorsData";
 import { currentSection } from "../router";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { hospitalInvite, ApplyError } from "../applications";
 
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -47,7 +48,7 @@ const page = (d: Doctor): string => {
       <h1>${esc(d.name)}</h1>
       <p class="lead">${esc(d.specialty)} · ${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)}</p>
       <div class="svc-actions">
-        ${preview ? `<p class="doc-note">This is how patients see your page. Booking is hidden while you preview.</p>` : `<button class="btn btn--solid btn--plain" type="button" id="dd-book"><span class="btn-inner"><span class="btn-text">Book appointment</span></span></button>`}
+        ${getSession()?.role === "hospital_admin" ? `<button class="btn btn--solid btn--plain" type="button" id="dd-invite"><span class="btn-inner"><span class="btn-text">Invite to our hospital</span></span></button><p class="auth-msg" id="dd-invite-msg" role="status"></p>` : preview ? `<p class="doc-note">This is how patients see your page. Booking is hidden while you preview.</p>` : `<button class="btn btn--solid btn--plain" type="button" id="dd-book"><span class="btn-inner"><span class="btn-text">Book appointment</span></span></button>`}
       </div>
     </div>
     <div class="dd-photo">${d.photo ? photoImg(d.photo, { w: 416, h: 416, eager: true }) : avatar}</div>
@@ -125,6 +126,22 @@ export const initDoctorDetail = (): (() => void) => {
     }
     document.title = `${doctor.name} · Daktarly`;
     root.innerHTML = page(doctor);
+
+    const inviteButton = root.querySelector<HTMLButtonElement>("#dd-invite");
+    inviteButton?.addEventListener("click", async () => {
+      if (!window.confirm(`Invite ${doctor.name} to join your hospital? They will receive an email and must approve before being listed.`)) return;
+      inviteButton.disabled = true;
+      const message = root.querySelector<HTMLElement>("#dd-invite-msg");
+      if (message) message.textContent = "Sending invitation…";
+      try {
+        await hospitalInvite(doctor.id);
+        if (message) message.textContent = `Invitation sent to ${doctor.name}.`;
+        inviteButton.textContent = "Invitation sent";
+      } catch (error) {
+        if (message) message.textContent = error instanceof ApplyError ? error.message : "The invitation could not be sent. Please try again.";
+        inviteButton.disabled = false;
+      }
+    });
 
     root.querySelector("#dd-book")?.addEventListener("click", () => {
       root.querySelector("#bk-root")?.scrollIntoView({ behavior: "smooth", block: "start" });
