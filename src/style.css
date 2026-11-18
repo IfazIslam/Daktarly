@@ -5847,3 +5847,8 @@ body.is-focus .back-pill { display: inline-flex; }
 .adm-empty { display: grid; justify-items: start; gap: 1.25rem; padding: 2rem 2.25rem; }
 .adm-empty p { margin: 0; }
 @media (max-width: 600px) { .adm-empty { padding: 1.5rem 1.25rem; } }
+
+/* Review page: the outer box is only a layout wrapper. The cards inside (details, documents) are the only boxes.
+   The short messages (log in, loading) get their own card, so they never touch an edge. */
+#review-box { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0 0 4rem; }
+#review-box > .adm-empty { background: #fff; border: 1px solid rgba(43, 58, 52, 0.08); border-radius: var(--r-lg); box-shadow: 0 1px 0 rgba(43, 58, 52, 0.03); }
