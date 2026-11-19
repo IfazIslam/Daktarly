@@ -151,9 +151,19 @@ export const initReviews = (root: HTMLElement, o: Options): void => {
     const del = (e.target as Element).closest<HTMLElement>("[data-del]");
     if (!del) return;
     del.setAttribute("disabled", "");
-    await deleteReview(del.dataset.del!).catch((err) => console.error(err));
-    refreshCatalog();
-    await load();
+    try {
+      await deleteReview(del.dataset.del!);
+      refreshCatalog();
+      await load();
+    } catch (err) {
+      console.error("Could not delete review:", err);
+      del.removeAttribute("disabled");
+      const message = document.createElement("p");
+      message.className = "rv-note";
+      message.setAttribute("role", "alert");
+      message.textContent = "Your review could not be deleted. Please check your connection and try again. If this continues, the review permissions may need to be published in Firebase.";
+      del.insertAdjacentElement("afterend", message);
+    }
   });
 
   void load();

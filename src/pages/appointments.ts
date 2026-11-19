@@ -56,7 +56,7 @@ export const initAppointments = (): (() => void) => {
       if (!body.isConnected) return;
       const now = new Date();
       const upcoming = all.filter((a) => isUpcoming(a, now));
-      const past = all.filter((a) => a.status === "booked" && !isUpcoming(a, now)).reverse();
+      const past = all.filter((a) => ["booked", "completed"].includes(a.status) && !isUpcoming(a, now)).reverse();
       const cancelled = all.filter((a) => a.status === "cancelled").reverse();
       body.innerHTML =
         section("Upcoming", upcoming, "upcoming", `No upcoming appointments. <a class="text-link" href="#/doctors/find">Find a doctor</a> to book one.`) +

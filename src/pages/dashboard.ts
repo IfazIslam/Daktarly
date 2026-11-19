@@ -27,7 +27,7 @@ const paint = (all: Appointment[]): string => {
   const now = new Date();
   const upcoming = all.filter((a) => isUpcoming(a, now));
   // A past, uncancelled appointment counts as a visit.
-  const visits = all.filter((a) => a.status === "booked" && !["no-show", "rejected"].includes(a.visit) && !isUpcoming(a, now)).reverse(); // newest first
+  const visits = all.filter((a) => ["booked", "completed"].includes(a.status) && !["no-show", "rejected"].includes(a.visit) && !isUpcoming(a, now)).reverse(); // newest first
 
   const doctorIds = [...new Set(visits.map((v) => v.doctorId))];
   const doctors = doctorIds.map((id) => {
