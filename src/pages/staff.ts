@@ -1,7 +1,7 @@
 import { doc, getDoc } from "firebase/firestore";
 import { displayName, getSession, isStaff } from "../auth";
 import { db } from "../firebase";
-import { ApplyError, doctorInviteDecide, doctorInvites, doctorLeave, doctorReports, fetchCurrentPatient, saveDoctorProfile, setVisit, syncTreated } from "../applications";
+import { ApplyError, doctorInviteDecide, doctorInvites, doctorLeave, fetchCurrentPatient, saveDoctorProfile, setVisit, syncTreated } from "../applications";
 import type { CurrentPatient, DoctorProfileForm, QueueRow, Visit } from "../applications";
 import { formatDuration } from "../booking";
 import { elapsedSince, serverNow } from "../clock";
@@ -196,7 +196,6 @@ export const initStaff = (): (() => void) => {
   const view = ["queue", "patient", "admin", "dashboard"].includes(part) ? part : "home";
   let alive = true;
   const stops: (() => void)[] = []; // live listeners and timers, stopped when the page is left
-  let reportActive = false;
   let stopReportPanel: (() => void) | null = null;
 
   const heading = (t: string, l: string): void => {
@@ -211,17 +210,11 @@ export const initStaff = (): (() => void) => {
       ["queue", "Queue", "#/staff/queue"],
       ["patient", "Patient view", "#/staff/patient"],
     ]
-      .map(([v, label, href]) => `<span class="stf-nav-item"><a class="chip${view === v ? " is-here" : ""}${reportActive ? " stf-reported" : ""}" href="${href}">${label}</a>${reportActive ? `<a class="stf-report-shortcut" href="#/staff/admin" aria-label="Open your report notices" title="Open your admin panel">!</a>` : ""}</span>`)
+      .map(([v, label, href]) => `<a class="chip${view === v ? " is-here" : ""}" href="${href}">${label}</a>`)
       .join("");
   };
-  void doctorReports().then((got) => {
-    if (!alive) return;
-    reportActive = got.reports.some((r) => r.at > Date.now() - 86_400_000);
-    showNav();
-  }).catch(() => undefined);
 
-  // Report notices are shown only inside the doctor's Admin panel. The navigation gets a discreet red marker.
-  const stopAlert = (): void => undefined;
+  // Reports never alter the doctor's working navigation. The profile indicator is managed in the account menu.
 
   // A warning or ban from Daktarly: the panel is replaced by a notice until the date passes. The server refuses the
   // doctor's other requests during that time too (see requireDoctor in api/_lib/admin.ts).
@@ -702,10 +695,7 @@ export const initStaff = (): (() => void) => {
 
     const reportPanel = root.querySelector<HTMLElement>("#stf-report-panel");
     if (stopReportPanel) stopReportPanel();
-    stopReportPanel = reportPanel ? initDoctorReports(reportPanel, (active) => {
-      reportActive = active;
-      showNav();
-    }) : null;
+    stopReportPanel = reportPanel ? initDoctorReports(reportPanel) : null;
     const form = root.querySelector<HTMLFormElement>("#stf-form")!;
     const msg = root.querySelector<HTMLElement>("#stf-msg")!;
     const next = root.querySelector<HTMLButtonElement>("#stf-next")!;
@@ -920,7 +910,6 @@ export const initStaff = (): (() => void) => {
   return () => {
     alive = false;
     stops.forEach((stop) => stop());
-    stopAlert();
     if (stopReportPanel) stopReportPanel();
   };
 };

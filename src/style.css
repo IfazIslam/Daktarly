@@ -6158,10 +6158,12 @@ body.is-focus .back-pill { display: inline-flex; }
 .search-rating { display: inline-block; margin-left: .35rem; color: #a87520; font-size: .85em; white-space: nowrap; }
 .search-enter-hint { margin: .65rem 0 0; color: rgba(33,42,38,.62); font-size: .82rem; }
 
-/* Discreet report marker beside doctor navigation labels. */
-.stf-nav .chip.stf-reported { color: var(--alert); border-color: var(--alert-line); }
-.stf-report-shortcut { display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; margin-left: .45rem; border-radius: 50%; background: var(--alert); color: #fff !important; font-size: .72rem; font-weight: 800; line-height: 1; text-decoration: none; vertical-align: .08em; }
-.stf-report-shortcut:hover, .stf-report-shortcut:focus-visible { outline: 2px solid var(--alert); outline-offset: 2px; }
-
 .stf-nav-item { display: inline-flex; align-items: center; gap: .25rem; }
 .al-list { max-height: 32rem; overflow-y: auto; overscroll-behavior: contain; }
+
+
+/* Active doctor reports are indicated only on the account/profile control, never on Home, Queue or Patient view. */
+.site-header .account .account-btn.has-doctor-reports,
+.site-header .account:hover:not(.is-closed) .account-btn.has-doctor-reports,
+.site-header .account.is-open .account-btn.has-doctor-reports { color: var(--alert) !important; }
+.site-header .account-btn.has-doctor-reports svg { color: var(--alert); }

@@ -1,8 +1,8 @@
-Daktarly Version 1.0.0
+Daktarly Version 1.0.1
 
 Changes in this build:
-- Moved doctor report notices into the doctor Admin panel.
-- Added a discreet red report marker beside Home, Queue and Patient view when a report is active.
-- Kept patient identity and written notes hidden from doctors.
-- Doctor-facing report notices expire 24 hours after submission.
-- Limited the initial doctor and hospital lists to 10 entries; search filters the full list.
+- Removed all report markers and red styling from Home, Queue and Patient view.
+- Active reports are indicated only by the doctor's account/profile icon and name turning red.
+- Kept the dedicated Reports section inside the doctor's Admin panel.
+- Preserved anonymous report details and the 24-hour expiry.
+- Preserved the Super Admin doctor/hospital list behavior from Version 1.0.0.

@@ -1,5 +1,5 @@
 import { displayName, getSession, isStaff, logout } from "./auth";
-import { isSuperAdmin } from "./applications";
+import { doctorReports, isSuperAdmin } from "./applications";
 
 // Button hover: the fill starts from where the pointer enters and retracts toward where it leaves.
 export const initButtonPointer = (): void => {
@@ -100,6 +100,20 @@ export const syncAccountMenu = (): void => {
   const menu = document.querySelector<HTMLElement>(".account-menu");
   if (!label || !menu) return;
   const session = getSession();
+  const accountButton = document.querySelector<HTMLButtonElement>(".account-btn");
+  accountButton?.classList.remove("has-doctor-reports");
+  accountButton?.setAttribute("aria-label", "Profile");
+  if (session?.role === "doctor_admin" && accountButton) {
+    const reportUid = session.uid;
+    void doctorReports().then((result) => {
+      if (getSession()?.uid !== reportUid) return;
+      const active = result.reports.some((report) => report.at > Date.now() - 86_400_000);
+      accountButton.classList.toggle("has-doctor-reports", active);
+      accountButton.setAttribute("aria-label", active ? "Profile: you have an active report. Open your Admin panel for details." : "Profile");
+    }).catch(() => undefined);
+  } else {
+    accountButton?.removeAttribute("aria-label");
+  }
   // Signed-in patients get the app menu (Hospitals, Appointments) instead of the introduction pages.
   document.body.classList.toggle("is-app", Boolean(session));
   document.body.classList.toggle("is-staff", isStaff(session));
@@ -147,6 +161,13 @@ export const syncAccountMenu = (): void => {
 };
 
 // Scrollbar of a scrollable element is only visible while it scrolls.
+// Refresh the doctor's profile indicator when they return to the app, so a newly submitted report is reflected
+// without adding anything to the Home, Queue or Patient view navigation.
+window.addEventListener("focus", syncAccountMenu);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncAccountMenu();
+});
+
 export const hideScrollbarWhenIdle = (el: HTMLElement): void => {
   let timer = 0;
   el.addEventListener(
