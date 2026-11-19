@@ -121,24 +121,23 @@ const reportRow = (r: AdminReports["reports"][number]): string => {
   const expiryText = expiry.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return `
 <li class="rpa-report-item">
-  <div class="rpa-report-summary">
+  <button class="rpa-head" type="button" data-report-toggle="${esc(r.id)}" aria-expanded="false" aria-controls="rpa-detail-${esc(r.id)}">
     <span class="rpa-report-symbol" aria-hidden="true">!</span>
-    <div class="rpa-report-copy">
+    <span class="rpa-report-copy">
       <strong>${esc(r.reasons.join(" · "))}</strong>
       <span>Received ${esc(receivedText)}</span>
+    </span>
+    <svg class="rpa-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
+  <div class="rpa-report-detail" id="rpa-detail-${esc(r.id)}" aria-hidden="true">
+    <div class="rpa-detail-inner">
+      <dl>
+        <div><dt>Report received</dt><dd>${esc(receivedText)}</dd></div>
+        <div><dt>Reported topics</dt><dd>${esc(r.reasons.join(" · "))}</dd></div>
+        <div><dt>Patient's note</dt><dd>${r.note ? `“${esc(r.note)}”` : "No additional note was provided."}</dd></div>
+        <div><dt>Doctor notification duration</dt><dd>24 hours, until ${esc(expiryText)}</dd></div>
+      </dl>
     </div>
-    <button class="rpa-eye" type="button" aria-label="Read report" aria-expanded="false" data-report-toggle="${esc(r.id)}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-    </button>
-  </div>
-  <button class="rpa-read" type="button" data-report-toggle="${esc(r.id)}" aria-expanded="false">Read the report <span aria-hidden="true">⌄</span></button>
-  <div class="rpa-report-detail" id="rpa-detail-${esc(r.id)}" hidden>
-    <dl>
-      <div><dt>Report received</dt><dd>${esc(receivedText)}</dd></div>
-      <div><dt>Reported topics</dt><dd>${esc(r.reasons.join(" · "))}</dd></div>
-      <div><dt>Patient's note</dt><dd>${r.note ? `“${esc(r.note)}”` : "No additional note was provided."}</dd></div>
-      <div><dt>Doctor notification duration</dt><dd>24 hours, until ${esc(expiryText)}</dd></div>
-    </dl>
   </div>
 </li>`;
 };
@@ -176,16 +175,13 @@ const initReportAdmin = async (box: HTMLElement, doctor: { id: string; name: str
     const target = e.target as Element;
     const toggle = target.closest<HTMLButtonElement>("[data-report-toggle]");
     if (toggle) {
-      const id = toggle.dataset.reportToggle!;
-      const detail = out.querySelector<HTMLElement>(`#rpa-detail-${id}`);
-      if (detail) {
-        const opening = detail.hidden;
-        detail.hidden = !opening;
-        out.querySelectorAll<HTMLButtonElement>(`[data-report-toggle="${id}"]`).forEach((b) => {
-          b.setAttribute("aria-expanded", String(opening));
-          const label = b.querySelector("span");
-          if (label && b.classList.contains("rpa-read")) label.textContent = opening ? "Close report" : "Read the report";
-        });
+      const item = toggle.closest<HTMLElement>(".rpa-report-item");
+      const detail = item?.querySelector<HTMLElement>(".rpa-report-detail");
+      if (item && detail) {
+        const opening = !item.classList.contains("is-open");
+        item.classList.toggle("is-open", opening);
+        toggle.setAttribute("aria-expanded", String(opening));
+        detail.setAttribute("aria-hidden", String(!opening));
       }
       return;
     }

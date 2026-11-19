@@ -6172,27 +6172,18 @@ body.is-focus .back-pill { display: inline-flex; }
 /* Super Admin doctor-preview report cards: compact animated summary with expandable report details. */
 .rpa-report-list { display:grid; gap:.85rem; margin:1.1rem 0 1.4rem; padding:0; list-style:none; }
 .rpa-report-item { overflow:hidden; border:1px solid var(--rose-stroke); border-radius:1.1rem; background:rgba(255,255,255,.58); }
-.rpa-report-summary { display:flex; align-items:center; gap:.85rem; padding:.9rem 1rem .55rem; }
 .rpa-report-symbol { display:grid; place-items:center; width:2.45rem; height:2.45rem; flex:none; border-radius:50%; background:var(--alert-soft); color:var(--alert); font-size:1.2rem; font-weight:800; animation:rpa-report-pulse 2.2s ease-in-out infinite; }
 .rpa-report-copy { display:grid; gap:.2rem; flex:1; min-width:0; }
 .rpa-report-copy strong { overflow-wrap:anywhere; }
 .rpa-report-copy span { color:rgba(33,42,38,.66); font-size:.82rem; }
-.rpa-eye { display:grid; place-items:center; width:2.65rem; height:2.65rem; flex:none; border:1px solid var(--rose-stroke); border-radius:50%; background:transparent; color:var(--accent); cursor:pointer; transition:background .2s ease, transform .2s ease; }
-.rpa-eye:hover { background:var(--alert-soft); transform:scale(1.06); }
-.rpa-eye svg { width:1.25rem; height:1.25rem; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.rpa-read { display:flex; justify-content:space-between; align-items:center; width:100%; padding:.6rem 1rem .85rem 4.3rem; border:0; background:transparent; color:var(--accent); font:inherit; font-size:.88rem; font-weight:700; text-align:left; cursor:pointer; }
-.rpa-read span { transition:transform .2s ease; }
-.rpa-read[aria-expanded="true"] span { transform:rotate(180deg); }
-.rpa-report-detail { margin:0 1rem 1rem; padding:1rem; border-radius:.8rem; background:rgba(63,90,75,.055); animation:rpa-detail-in .24s ease both; }
-.rpa-report-detail[hidden] { display:none; }
 .rpa-report-detail dl { display:grid; gap:.8rem; margin:0; }
 .rpa-report-detail dl > div { display:grid; grid-template-columns:minmax(9rem,.7fr) 1.3fr; gap:.8rem; }
 .rpa-report-detail dt { color:rgba(33,42,38,.62); font-size:.82rem; }
 .rpa-report-detail dd { margin:0; overflow-wrap:anywhere; font-size:.9rem; }
 @keyframes rpa-report-pulse { 0%,100% { box-shadow:0 0 0 0 rgba(180,45,55,0); } 50% { box-shadow:0 0 0 6px rgba(180,45,55,.09); } }
 @keyframes rpa-detail-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:none; } }
-@media (prefers-reduced-motion:reduce) { .rpa-report-symbol,.rpa-report-detail { animation:none; } .rpa-eye,.rpa-read span { transition:none; } }
-@media (max-width:560px) { .rpa-report-detail dl > div { grid-template-columns:1fr; gap:.2rem; } .rpa-read { padding-left:1rem; } }
+@media (prefers-reduced-motion:reduce) { .rpa-report-symbol { animation:none; } .rpa-eye,.rpa-read span { transition:none; } }
+@media (max-width:560px) { .rpa-report-detail dl > div { grid-template-columns:1fr; gap:.2rem; } }
 
 
 /* ===== Doctor's Admin panel: reports banner and the pop-up window that lists them ===== */
@@ -6239,3 +6230,16 @@ body.is-focus .back-pill { display: inline-flex; }
 @keyframes rpd-pop { from { opacity:0; transform:translateY(14px) scale(.96); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce) { .rpb-ring, .rpb-bell, .rpb-clapper, .rpd-overlay, .rpd-dialog { animation:none !important; } .rpb-ring { display:none; } }
 @media (max-width:560px) { .rpb { border-radius:1.3rem; padding:1rem; } .rpb-read { width:100%; } .rpd-time { margin-left:0; width:100%; text-align:left; } }
+
+
+/* Super Admin report cards: tap the row to expand; the chevron points down when closed and up when open. */
+.rpa-head { display:flex; align-items:center; gap:.85rem; width:100%; padding:.9rem 1rem; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; transition:background .2s ease; }
+.rpa-head:hover { background:rgba(63,90,75,.05); }
+.rpa-head:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.rpa-chevron { flex:none; width:1.5rem; height:1.5rem; fill:none; stroke:var(--accent); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .3s var(--ease); }
+.rpa-report-item.is-open .rpa-chevron { transform:rotate(180deg); }
+.rpa-report-detail { display:grid; grid-template-rows:0fr; visibility:hidden; transition:grid-template-rows .3s var(--ease), visibility 0s linear .3s; }
+.rpa-report-item.is-open .rpa-report-detail { grid-template-rows:1fr; visibility:visible; transition:grid-template-rows .3s var(--ease), visibility 0s; }
+.rpa-detail-inner { overflow:hidden; min-height:0; }
+.rpa-detail-inner dl { margin:0 1rem 1rem; padding:1rem; border-radius:.8rem; background:rgba(63,90,75,.055); }
+@media (prefers-reduced-motion:reduce) { .rpa-chevron, .rpa-report-detail { transition:none; } }
