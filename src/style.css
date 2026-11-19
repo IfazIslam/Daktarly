@@ -873,6 +873,24 @@ button:focus-visible {
   color: var(--accent);
 }
 
+.result-thumb {
+  flex: 0 0 3.5rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border-radius: 0.55rem;
+  background: var(--surface, #f1f3f1);
+  display: grid;
+  place-items: center;
+}
+.result-thumb img, .result-thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.result { justify-content: flex-start; }
+.result-tag { margin-left: auto; flex: 0 0 auto; }
 .result-main {
   display: flex;
   flex-direction: column;
@@ -6085,17 +6103,27 @@ body.is-focus .back-pill { display: inline-flex; }
  .dash-modal-visit__top { align-items:flex-start; flex-direction:column; gap:.3rem; }
 }
 
-/* Quick-action colour wash is deliberately slow and never animates a masked edge. */
+/* Patient-home quick actions: wait two seconds before warming to cream,
+   then fade out immediately (without a delay) when the pointer leaves. */
+.qa-item {
+  background-color: transparent !important;
+  transition: border-color .35s ease, box-shadow .35s ease, transform .35s ease;
+}
 .qa-item::before {
   inset: 0;
   background: var(--sand);
   opacity: 0;
   -webkit-mask-image: none;
   mask-image: none;
-  transition: opacity 5s ease;
+  transition: opacity 5s ease 0s;
 }
 .qa-item:hover::before,
-.qa-item:focus-visible::before { opacity: 1; }
-.qa-item { transition: border-color 5s ease, box-shadow .35s ease, transform .35s ease; }
+.qa-item:focus-visible::before {
+  opacity: 1;
+  transition-delay: 2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa-item::before { transition-duration: .01ms; transition-delay: 0s; }
+}
 .search-rating { display: inline-block; margin-left: .35rem; color: #a87520; font-size: .85em; white-space: nowrap; }
 .search-enter-hint { margin: .65rem 0 0; color: rgba(33,42,38,.62); font-size: .82rem; }

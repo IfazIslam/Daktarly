@@ -1,9 +1,11 @@
 import { icons } from "../icons";
-import { search as searchServices } from "../data";
 import { loadCatalog } from "../catalog";
 import { esc } from "./doctorCard";
 import type { Doctor } from "../doctorsData";
 import type { Clinic } from "../clinicsData";
+import { avatar } from "./doctorCard";
+import { clinicPhoto } from "./clinicCard";
+import { photoImg } from "../cloudinary";
 
 export const renderSearch = (): string => `
 <div class="search-layer" id="search-layer" inert>
@@ -45,23 +47,45 @@ const doctorMatches = (doctors: Doctor[], query: string): Doctor[] => {
     .slice(0, 5).map((x) => x.doctor);
 };
 
-const clinicMatches = (clinics: Clinic[], query: string): Clinic[] => {
-  const tokens = query.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1);
-  if (!tokens.length) return [];
-  return clinics.map((clinic) => {
-    const haystack = `${clinic.name} ${clinic.kind} ${clinic.area} ${clinic.address} ${clinic.services.join(" ")} ${clinic.treatments.join(" ")}`.toLowerCase();
-    const words = haystack.split(/[^a-z0-9]+/).filter(Boolean);
-    let score = 0;
-    for (const token of tokens) {
-      if (words.some((word) => word === token)) score += 5;
-      else if (words.some((word) => word.startsWith(token))) score += 3;
-      else if (haystack.includes(token)) score += 1;
-    }
-    return { clinic, score, matched: tokens.filter((token) => words.some((word) => word.includes(token))).length };
-  }).filter((x) => x.score > 0 && x.matched > 0)
-    .sort((a, b) => b.matched - a.matched || b.score - a.score)
-    .slice(0, 5).map((x) => x.clinic);
+const tokensOf = (value: string): string[] =>
+  value.toLowerCase().match(/[a-z0-9]+/g)?.filter((token) => token.length > 1) ?? [];
+
+const matchScore = (query: string, haystack: string): number => {
+  const tokens = tokensOf(query);
+  const words = tokensOf(haystack);
+  if (!tokens.length) return 0;
+  let score = 0;
+  for (const token of tokens) {
+    const match = words.find((word) => word === token)
+      ?? words.find((word) => word.startsWith(token) || token.startsWith(word))
+      ?? words.find((word) => word.includes(token) || token.includes(word));
+    if (!match) return 0;
+    score += match === token ? 5 : 2;
+  }
+  return score;
 };
+
+const clinicMatches = (clinics: Clinic[], query: string): Clinic[] =>
+  clinics.map((clinic) => ({
+    clinic,
+    score: matchScore(query, `${clinic.name} ${clinic.kind} ${clinic.area} ${clinic.address} ${clinic.services.join(" ")} ${clinic.treatments.join(" ")}`),
+  })).filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5).map((x) => x.clinic);
+
+const serviceDoctorMatches = (doctors: Doctor[], query: string): Array<{ doctor: Doctor; service: string }> =>
+  doctors.flatMap((doctor) => doctor.treats.map((service) => ({
+    doctor, service, score: matchScore(query, `${service} ${doctor.specialty} ${doctor.keywords.join(" ")}`),
+  }))).filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.doctor.rating - a.doctor.rating)
+    .slice(0, 5);
+
+const serviceClinicMatches = (clinics: Clinic[], query: string): Array<{ clinic: Clinic; service: string }> =>
+  clinics.flatMap((clinic) => [...clinic.services, ...clinic.treatments].map((service) => ({
+    clinic, service, score: matchScore(query, service),
+  }))).filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
 
 export const initSearch = (): void => {
   const layer = document.querySelector<HTMLElement>("#search-layer")!;
@@ -76,9 +100,9 @@ export const initSearch = (): void => {
   let searchVersion = 0;
 
   void loadCatalog().then((catalog) => {
-    databaseAvailable = catalog.source === "database";
-    doctors = databaseAvailable ? catalog.doctors : [];
-    clinics = databaseAvailable ? catalog.clinics : [];
+    databaseAvailable = true;
+    doctors = catalog.doctors;
+    clinics = catalog.clinics;
     catalogReady = true;
     if (input.value.trim()) run();
   });
@@ -108,28 +132,33 @@ export const initSearch = (): void => {
     const query = String(data.get("q") ?? "").trim();
     if (!scope.doctors && !scope.hospitals && !scope.services) return message("Choose doctors, hospitals or services to search.");
     if (!query) { results.innerHTML = ""; return; }
-    if (scope.doctors && !catalogReady) { message("Searching doctors in the database…"); return; }
-    if (scope.doctors && catalogReady && !databaseAvailable && !scope.services) {
-      message("The doctor database is unavailable right now. Please try again shortly.");
-      return;
-    }
-
-    const foundDoctors = scope.doctors && databaseAvailable ? doctorMatches(doctors.map((doctor) => ({ ...doctor, hospital: doctor.hospital || clinics.find((clinic) => clinic.id === doctor.clinicId)?.name || "" })), query) : [];
-    const foundClinics = scope.hospitals && databaseAvailable ? clinicMatches(clinics, query) : [];
-    const foundServices = scope.services ? searchServices(query, { doctors: false, services: true }) : [];
-    if (!foundDoctors.length && !foundClinics.length && !foundServices.length) return message("No matching doctor, hospital or service found. Try another spelling or keyword.");
-    const doctorRows = foundDoctors.map((doctor) => `
+    if ((scope.doctors || scope.hospitals || scope.services) && !catalogReady) { message("Searching doctors in the database…"); return; }
+    const linkedDoctors = doctors.map((doctor) => ({
+      ...doctor,
+      hospital: doctor.hospital || clinics.find((clinic) => clinic.id === doctor.clinicId)?.name || "",
+    }));
+    const foundDoctors = scope.doctors ? doctorMatches(linkedDoctors, query) : [];
+    const foundClinics = scope.hospitals ? clinicMatches(clinics, query) : [];
+    const serviceDoctors = scope.services ? serviceDoctorMatches(linkedDoctors, query) : [];
+    const serviceClinics = scope.services ? serviceClinicMatches(clinics, query) : [];
+    if (!foundDoctors.length && !foundClinics.length && !serviceDoctors.length && !serviceClinics.length)
+      return message("No matching doctor, hospital or service found. Try another spelling or keyword.");
+    const doctorRow = (doctor: Doctor, tag = "Doctor", detail = "") => `
       <li><a class="result" href="#/doctor/${encodeURIComponent(doctor.id)}" data-close>
-        <span class="result-main"><span class="result-name">${esc(doctor.name)} <span class="search-rating">★ ${doctor.rating.toFixed(1)}</span></span><span class="result-detail">${esc(doctor.specialty)} · ${esc(doctor.hospital)}</span></span><span class="result-tag">Doctor</span>
-      </a></li>`);
-    const clinicRows = foundClinics.map((clinic) => `
+        <span class="result-thumb">${doctor.photo ? photoImg(doctor.photo, { w: 112, h: 112 }) : avatar}</span>
+        <span class="result-main"><span class="result-name">${esc(doctor.name)} <span class="search-rating">★ ${doctor.rating.toFixed(1)}</span></span><span class="result-detail">${esc([doctor.specialty, doctor.hospital, detail].filter(Boolean).join(" · "))}</span></span><span class="result-tag">${tag}</span>
+      </a></li>`;
+    const clinicRow = (clinic: Clinic, tag = "Hospital", detail = "") => `
       <li><a class="result" href="#/clinic/${encodeURIComponent(clinic.id)}" data-close>
-        <span class="result-main"><span class="result-name">${esc(clinic.name)}</span><span class="result-detail">${esc([clinic.kind, clinic.area, clinic.address].filter(Boolean).join(" · "))}</span></span><span class="result-tag">Hospital</span>
-      </a></li>`);
-    const serviceRows = foundServices.map((item) => `
-      <li><a class="result" href="${item.href}" data-close><span class="result-main"><span class="result-name">${esc(item.name)}</span><span class="result-detail">${esc(item.detail)}</span></span><span class="result-tag">Service</span></a></li>`);
+        <span class="result-thumb">${clinicPhoto(clinic)}</span>
+        <span class="result-main"><span class="result-name">${esc(clinic.name)}</span><span class="result-detail">${esc([clinic.kind, clinic.area, clinic.address, detail].filter(Boolean).join(" · "))}</span></span><span class="result-tag">${tag}</span>
+      </a></li>`;
+    const doctorRows = foundDoctors.map((doctor) => doctorRow(doctor));
+    const clinicRows = foundClinics.map((clinic) => clinicRow(clinic));
+    const serviceDoctorRows = serviceDoctors.map(({ doctor, service }) => doctorRow(doctor, "Service", service));
+    const serviceClinicRows = serviceClinics.map(({ clinic, service }) => clinicRow(clinic, "Service", service));
     if (version !== searchVersion) return;
-    results.innerHTML = [...doctorRows, ...clinicRows, ...serviceRows].join("");
+    results.innerHTML = [...doctorRows, ...clinicRows, ...serviceDoctorRows, ...serviceClinicRows].join("");
   };
 
   openBtn.addEventListener("click", open);
