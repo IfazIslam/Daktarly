@@ -12,6 +12,7 @@ import { places, slotLabels } from "../doctorsData";
 import { questions } from "../health";
 import type { Health } from "../health";
 import { initHospital, renderHospital } from "./hospitalAdmin";
+import { initDoctorReports } from "../components/doctorReports";
 import { dropHub, inOrder, isActive, keepLive, newHub } from "../staffLive";
 
 // The home of an approved doctor or hospital admin.
@@ -67,6 +68,9 @@ export const renderStaff = (): string => {
     <p class="lead" id="stf-lead">Welcome, ${esc(displayName(s))}.</p>
     <nav class="chips stf-nav" id="stf-nav" aria-label="Doctor panel" hidden></nav>
   </header>
+</div>
+<div id="stf-alert"></div>
+<div class="wrap">
   <div id="stf-root"><p class="dr-empty">Loading your panel…</p></div>
 </div>`;
 };
@@ -209,6 +213,34 @@ export const initStaff = (): (() => void) => {
       .map(([v, label, href]) => `<a class="chip${view === v ? " is-here" : ""}" href="${href}">${label}</a>`)
       .join("");
   };
+
+  // Patients' reports: a red alert under the header (see components/doctorReports.ts). It stays visible while suspended.
+  const alertBox = document.querySelector<HTMLElement>("#stf-alert");
+  const stopAlert = alertBox ? initDoctorReports(alertBox) : () => undefined;
+
+  // A warning or ban from Daktarly: the panel is replaced by a notice until the date passes. The server refuses the
+  // doctor's other requests during that time too (see requireDoctor in api/_lib/admin.ts).
+  void getDoc(doc(store, "staff", session.uid))
+    .then((snap) => {
+      const data = snap.data() ?? {};
+      const until = (data.bannedUntil as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
+      if (!alive || until <= Date.now()) return;
+      stops.forEach((stop) => stop());
+      stops.length = 0;
+      alive = false;
+      nav.hidden = true;
+      const date = new Date(until).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+      heading(str(data.banKind) === "warning" ? "Warning from Daktarly" : "Account suspended", `Your account is suspended until ${date}.`);
+      root.innerHTML = bar(
+        "Why this happened",
+        "",
+        `<p>${esc(str(data.banReason) || "Daktarly suspended your account after patients reported your conduct.")}</p>
+         <p>You can use Daktarly again on <strong>${esc(date)}</strong>. Until then patients cannot see or book your page. Please read the reports in the red alert above and correct yourself.</p>`,
+        "",
+        true,
+      );
+    })
+    .catch(() => undefined);
 
   // Timers on the page (time with the doctor) tick every second.
   const ticker = window.setInterval(() => {
@@ -876,5 +908,6 @@ export const initStaff = (): (() => void) => {
   return () => {
     alive = false;
     stops.forEach((stop) => stop());
+    stopAlert();
   };
 };

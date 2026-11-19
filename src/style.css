@@ -5946,3 +5946,40 @@ body.is-focus .back-pill { display: inline-flex; }
 .dash-list button[data-accept] .btn-text {
   color: #fff;
 }
+
+/* ===== Reporting a doctor: the patient's form, the doctor's red alert and window, the administrator's list ===== */
+:root { --alert: #a6403a; --alert-soft: rgba(166, 64, 58, 0.08); --alert-line: rgba(166, 64, 58, 0.4); }
+
+.rp { margin-top: 2.5rem; }
+.rp .rv-note { max-width: 46rem; line-height: 1.65; margin: 0 0 1.25rem; }
+.rp .rp-state { color: var(--ink); }
+.rp-form { margin-top: 0; }
+.rp-reasons { margin: 0 0 1.25rem; flex-direction: column; gap: 0.75rem; }
+.rp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 1.25rem; }
+.rp-actions .btn { border-radius: 999px; }
+.al-actions { display: flex; flex: none; align-items: center; gap: 0.5rem; }
+.al-row .al-actions .nav-pill { flex: none; }
+
+.rp-admin { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--rose-stroke); }
+.rp-list { max-height: 22rem; margin: 0 0 1rem; padding-left: 0; list-style: none; }
+.rp-list .rp-note { margin-top: 0.35rem; font-style: italic; }
+.rp-flag { margin: 0 0 1rem; padding: 0.7rem 1rem; border: 1px solid var(--alert-line); border-radius: var(--r-sm); background: var(--alert-soft); color: var(--alert); }
+.dash-list .rp-new { display: inline-block; margin-top: 0.35rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--alert); color: #fff; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; }
+.rp-advice { margin: 0 0 0.5rem; line-height: 1.65; color: rgba(33, 42, 38, 0.8); }
+
+/* The doctor's alert: under the header, red while there is something new to read. */
+.stf-alert { display: flex; align-items: center; gap: 1rem 1.25rem; flex-wrap: wrap; margin: 0 0 1.5rem; padding: 1rem 1.25rem; border: 1px solid var(--alert-line); border-radius: var(--r-md); background: var(--alert-soft); color: var(--ink); }
+.stf-alert p { flex: 1 1 16rem; margin: 0; line-height: 1.5; }
+.stf-alert strong { color: var(--alert); font-weight: 600; }
+.stf-alert-mark { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1.5px solid var(--alert); color: var(--alert); font-weight: 700; }
+.stf-alert.is-new { border-color: var(--alert); box-shadow: 0 6px 22px rgba(166, 64, 58, 0.14); }
+.stf-alert.is-new .stf-alert-mark { background: var(--alert); color: #fff; animation: stf-alert-pulse 2.2s ease-in-out infinite; }
+.stf-alert .btn { border-radius: 999px; }
+.stf-alert .btn--solid::before { background: var(--alert); }
+.stf-alert .btn--solid:hover, .stf-alert .btn--solid:focus-visible { border-color: var(--alert); color: #fff; }
+.stf-alert .btn--solid .btn-text { color: #fff; }
+@keyframes stf-alert-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(166, 64, 58, 0.4); } 50% { box-shadow: 0 0 0 0.55rem rgba(166, 64, 58, 0); } }
+@media (prefers-reduced-motion: reduce) { .stf-alert.is-new .stf-alert-mark { animation: none; } }
+.rp-modal .hsp-search-dialog { width: min(100%, 40rem); }
+.rp-modal .rp-list { max-height: 40vh; }
+.rp-modal .rp-actions .btn--solid .btn-text { color: #fff; }

@@ -107,6 +107,7 @@ service cloud.firestore {
         && d.sessionId == d.doctorId + '_' + d.date + '_' + d.session
         && d.fee == doc.fee
         && d.clinicId == doc.clinicId
+        && doc.get('suspendedUntil', request.time) <= request.time // no new bookings while Daktarly has suspended the doctor
         && d.doctorName == doc.name
         && d.startsAt is timestamp && d.startsAt > request.time
         && d.createdAt == request.time
@@ -219,6 +220,9 @@ service cloud.firestore {
         && validReviewText(request.resource.data);
       allow delete: if signedIn() && resource.data.authorId == request.auth.uid;
     }
+
+    // Reports about doctors (reports, reportStats, moderationLog) are written and read only by the server (Admin SDK),
+    // so the rule below keeps them closed to the website.
 
     // Everything else is closed until we add rules for it (appointments, doctors, clinics, ...).
     match /{document=**} {

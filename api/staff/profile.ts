@@ -4,6 +4,7 @@ import { requireDoctor } from "../_lib/admin.js";
 import { HttpError, route } from "../_lib/http.js";
 import { hospitalAction } from "../_lib/hospital.js";
 import { doctorLinkAction } from "../_lib/doctorLink.js";
+import { reportAction } from "../_lib/reports.js";
 import { siteUrl } from "../_lib/applications.js";
 
 // POST /api/staff/profile   { name, specialty, degrees, experience, about, bio, treats, hospital, area, fee,
@@ -45,6 +46,8 @@ export default route(
   async (body, _ip, req) => {
     // Hospital and clinic admins use this same route for their own page and the doctors they add.
     if (typeof body.scope === "string" && body.scope.startsWith("hospital-")) return hospitalAction(body, req.headers.authorization, siteUrl(req));
+    // Patients reporting doctors, the doctor reading their reports, the administrator acting on them (see reports.ts).
+    if (typeof body.scope === "string" && body.scope.startsWith("report-")) return reportAction(body, req.headers.authorization, siteUrl(req));
     // A doctor answering a hospital's invitation, or leaving a hospital (see doctorLink.ts).
     if (typeof body.scope === "string" && body.scope.startsWith("doctor-")) return doctorLinkAction(body, req.headers.authorization);
     const { uid, staff } = await requireDoctor(req.headers.authorization);

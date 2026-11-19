@@ -31,7 +31,7 @@ export const initAdminList = (): (() => void) => {
   const row = (kind: "doctor" | "clinic", id: string, title: string, sub: string): string => `
 <li class="al-row">
   <div><strong>${esc(title)}</strong><span>${esc(sub) || "&nbsp;"}</span></div>
-  <button class="nav-pill" type="button" data-remove="${kind}:${esc(id)}">Remove</button>
+  <div class="al-actions">${kind === "doctor" ? `<a class="nav-pill" href="#/doctor/${esc(id)}">Profile</a>` : ""}<button class="nav-pill" type="button" data-remove="${kind}:${esc(id)}">Remove</button></div>
 </li>`;
 
   const paintLists = (): void => {
@@ -40,7 +40,7 @@ export const initAdminList = (): (() => void) => {
     const c = clinics.filter((x) => hit(x.name, x.kind, x.area));
     root.querySelector("#al-lists")!.innerHTML = `
       <h2 class="al-title">Doctors <span>${d.length}</span></h2>
-      ${d.length ? `<ul class="al-list">${d.map((x) => row("doctor", x.id, x.name, [x.specialty, x.hospital, x.area].filter(Boolean).join(" · "))).join("")}</ul>` : `<p class="dr-empty">${q ? "No doctor matches your search." : "There are no doctors yet."}</p>`}
+      ${d.length ? `<ul class="al-list">${d.map((x) => row("doctor", x.id, x.name, [x.specialty, x.hospital, x.area, x.reports ? `${x.reports} ${x.reports === 1 ? "report" : "reports"}` : ""].filter(Boolean).join(" · "))).join("")}</ul>` : `<p class="dr-empty">${q ? "No doctor matches your search." : "There are no doctors yet."}</p>`}
       <h2 class="al-title">Hospitals and clinics <span>${c.length}</span></h2>
       ${c.length ? `<ul class="al-list">${c.map((x) => row("clinic", x.id, x.name, [x.kind, x.area].filter(Boolean).join(" · "))).join("")}</ul>` : `<p class="dr-empty">${q ? "No hospital matches your search." : "There are no hospitals yet."}</p>`}`;
   };

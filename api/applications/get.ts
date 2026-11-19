@@ -22,10 +22,11 @@ export default route(async (body, _ip, req) => {
   if (body.action === "whoami") return { ok: true, admin: true };
 
   if (body.action === "list") {
-    const [d, c] = await Promise.all([db().collection("doctors").get(), db().collection("clinics").get()]);
+    const [d, c, r] = await Promise.all([db().collection("doctors").get(), db().collection("clinics").get(), db().collection("reportStats").get()]);
+    const reported = new Map(r.docs.map((x) => [x.id, Number(x.data().count) || 0]));
     return {
       ok: true,
-      doctors: d.docs.map((x) => ({ id: x.id, name: str(x.data().name), specialty: str(x.data().specialty), hospital: str(x.data().hospital), area: str(x.data().area) })),
+      doctors: d.docs.map((x) => ({ id: x.id, name: str(x.data().name), specialty: str(x.data().specialty), hospital: str(x.data().hospital), area: str(x.data().area), reports: reported.get(x.id) ?? 0 })),
       clinics: c.docs.map((x) => ({ id: x.id, name: str(x.data().name), kind: str(x.data().kind), area: str(x.data().area) })),
     };
   }
@@ -67,6 +68,12 @@ export default route(async (body, _ip, req) => {
       }
     }
     await ref.delete();
+    if (kind === "doctor") {
+      // A removed doctor's reports go with them (they are private notes about that doctor).
+      const gone = await store.collection("reports").where("doctorId", "==", target).get();
+      for (const g of gone.docs) await g.ref.delete();
+      await store.collection("reportStats").doc(target).delete();
+    }
     return { ok: true };
   }
 

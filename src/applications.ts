@@ -174,7 +174,7 @@ export const fetchCurrentPatient = async (): Promise<CurrentPatient | null> =>
 
 // ---------- Daktarly administrator: List of doctors ----------
 
-export interface AdminDoctor { id: string; name: string; specialty: string; hospital: string; area: string }
+export interface AdminDoctor { id: string; name: string; specialty: string; hospital: string; area: string; reports?: number }
 export interface AdminClinic { id: string; name: string; kind: string; area: string }
 
 // Asks the server (never decided in the browser) whether this login is a Daktarly administrator.
@@ -251,3 +251,37 @@ export const doctorInvites = (): Promise<{ ok: true; invites: ReceivedInvite[]; 
 export const doctorInviteDecide = (id: string, decision: "accept" | "decline"): Promise<unknown> =>
   post("/api/staff/profile", { scope: "doctor-invite-decide", id, decision }, true);
 export const doctorLeave = (): Promise<unknown> => post("/api/staff/profile", { scope: "doctor-leave" }, true);
+
+
+// ---------- Reporting a doctor ----------
+
+// Can the signed-in patient report this doctor now? Only a patient this doctor checked in, and once every 3 days.
+export interface ReportStatus {
+  eligible: boolean;
+  reason: "" | "not-checked-in" | "cooldown";
+  nextAt: number; // milliseconds: when the patient may report this doctor again
+}
+export const reportStatus = async (doctorId: string): Promise<ReportStatus> => {
+  const r = await post<{ ok: true } & ReportStatus>("/api/staff/profile", { scope: "report-status", doctorId }, true);
+  return { eligible: r.eligible, reason: r.reason, nextAt: r.nextAt };
+};
+export const reportSubmit = (doctorId: string, reasons: string[], note: string): Promise<unknown> =>
+  post("/api/staff/profile", { scope: "report-submit", doctorId, reasons, note }, true);
+
+// Doctor side: the topics only. The patient's name and written note never reach the doctor.
+export interface DoctorReport { id: string; at: number; seen: boolean; reasons: string[] }
+export const doctorReports = async (): Promise<{ reports: DoctorReport[]; unseen: number }> => {
+  const r = await post<{ ok: true; reports: DoctorReport[]; unseen: number }>("/api/staff/profile", { scope: "report-doctor-list" }, true);
+  return { reports: r.reports, unseen: r.unseen };
+};
+export const doctorReportsSeen = (): Promise<unknown> => post("/api/staff/profile", { scope: "report-doctor-seen" }, true);
+
+// Administrator side: the full reports (with the patient's note) and the choices.
+export interface AdminReport { id: string; at: number; patientName: string; note: string; reasons: string[] }
+export interface AdminReports { count: number; reports: AdminReport[]; suspendedUntil: number; suspension: string }
+export const adminReports = async (doctorId: string): Promise<AdminReports> => {
+  const r = await post<{ ok: true } & AdminReports>("/api/staff/profile", { scope: "report-admin-list", doctorId }, true);
+  return { count: r.count, reports: r.reports, suspendedUntil: r.suspendedUntil, suspension: r.suspension };
+};
+export const adminReportAct = (doctorId: string, action: "warn" | "ban30"): Promise<unknown> =>
+  post("/api/staff/profile", { scope: "report-admin-act", doctorId, action }, true);

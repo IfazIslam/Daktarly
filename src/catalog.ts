@@ -100,7 +100,9 @@ const fetchCatalog = async (): Promise<Catalog> => {
     const [d, c] = await Promise.all([getDocs(collection(db, "doctors")), getDocs(collection(db, "clinics"))]);
     // Whatever is in the database is what the site shows, even if it is empty: real doctors only, never made-up ones.
     // (The samples are only for when the database cannot be reached at all.)
-    const doctors = d.docs.map((x) => toDoctor(x.id, x.data()));
+    // A doctor warned or banned by Daktarly is hidden until the suspension ends (suspendedUntil is set by the server).
+    const suspended = (data: Record<string, unknown>): boolean => ((data.suspendedUntil as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0) > Date.now();
+    const doctors = d.docs.filter((x) => !suspended(x.data())).map((x) => toDoctor(x.id, x.data()));
     await withReviewRatings(doctors);
     return {
       doctors,

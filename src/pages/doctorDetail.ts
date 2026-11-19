@@ -11,6 +11,7 @@ import { currentSection } from "../router";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { hospitalInvite, ApplyError } from "../applications";
+import { initReport, initReportAdminOnly, renderReport } from "../components/report";
 
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -107,6 +108,8 @@ const page = (d: Doctor): string => {
       ${renderReviews(`What patients say`)}
     </aside>
   </div>
+
+  ${isStaff(getSession()) ? "" : renderReport()}
 </div>`;
 };
 
@@ -116,10 +119,21 @@ export const initDoctorDetail = (): (() => void) => {
   const root = document.querySelector<HTMLElement>("#dd-root")!;
   const id = currentSection();
 
-  void loadCatalog().then((catalog) => {
+  void loadCatalog().then(async (catalog) => {
     if (!root.isConnected) return; // the person already left this page
     const doctor = catalog.doctors.find((d) => d.id === id);
     if (!doctor) {
+      // A doctor suspended by Daktarly is hidden from the lists. Only the administrator can still open the page.
+      const hidden = db && id ? await getDoc(doc(db, "doctors", id)).catch(() => null) : null;
+      const until = (hidden?.data()?.suspendedUntil as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
+      if (!root.isConnected) return;
+      if (hidden?.exists() && until > Date.now()) {
+        const name = String(hidden.data()?.name ?? "This doctor");
+        document.title = `${name} · Daktarly`;
+        root.innerHTML = `<div class="wrap"><header class="doc-hero"><h1>${esc(name)}</h1><p class="lead">This doctor is temporarily unavailable.</p><div class="svc-actions"><a class="ulink" href="#/doctors/find"><span>Find a doctor</span>${icons.arrowRight}</a></div></header><div id="rp-admin"></div></div>`;
+        initReportAdminOnly(root.querySelector<HTMLElement>("#rp-admin")!, { id, name });
+        return;
+      }
       document.title = "Doctor not found · Daktarly";
       root.innerHTML = `<div class="wrap"><header class="doc-hero"><h1>Doctor not found</h1><p class="lead">We could not find this doctor. They may have been removed.</p><div class="svc-actions"><a class="ulink" href="#/doctors/find"><span>Find a doctor</span>${icons.arrowRight}</a></div></header></div>`;
       return;
@@ -161,6 +175,9 @@ export const initDoctorDetail = (): (() => void) => {
         })
         .catch((e) => console.warn("Could not read the treated count:", e));
     }
+
+    const reportBox = root.querySelector<HTMLElement>("#rp-root");
+    if (reportBox) initReport(reportBox, { id: doctor.id, name: doctor.name });
 
     // Once patient reviews exist, the rating shown is their average instead of the sample number.
     initReviews(root.querySelector<HTMLElement>("#rv-root")!, {

@@ -193,3 +193,38 @@ export const applicationRejectedEmail = (name: string, reason: string, applyUrl:
      ${button("Apply again", applyUrl)}`,
   ),
 });
+
+// ---------- Doctor conduct reports ----------
+
+export interface ReportedDoctorDetails {
+  doctorName: string;
+  count: number;
+  threshold: number;
+  profileUrl: string;
+  reports: { date: string; reasons: string[]; note: string }[]; // newest first
+}
+
+// To the Daktarly administrator when a doctor reaches the report limit: who, how many, what for, and a button to the
+// doctor's page (where the reports, the reviews and the warn, ban and remove choices are).
+export const doctorReportedEmail = (d: ReportedDoctorDetails): Omit<Message, "to"> => {
+  const lines = d.reports.slice(0, 25);
+  const reportText = lines.map((r, i) => `${i + 1}. ${r.date}: ${r.reasons.join("; ")}${r.note ? `\n   Patient's note: ${r.note}` : ""}`).join("\n");
+  const reportHtml = lines
+    .map(
+      (r, i) =>
+        `<p style="margin:0 0 12px;font-size:14px;line-height:1.5;"><b>${i + 1}. ${esc(r.date)}</b><br>${r.reasons.map((x) => esc(x)).join("<br>")}${r.note ? `<br><span style="color:#8a8c91;">Patient's note: ${esc(r.note)}</span>` : ""}</p>`,
+    )
+    .join("");
+  return {
+    subject: `${d.doctorName} has been reported ${d.count} times`,
+    text: `${d.doctorName} has now been reported by ${d.count} patients (alert every ${d.threshold} reports).\n\nReports, newest first:\n${reportText}\n\nOpen the doctor's page to see the reports, the reviews and how this doctor treats patients, then choose a warning (1 day), a 30 day ban or removal (log in as an administrator first):\n${d.profileUrl}\n`,
+    html: layout(
+      "A doctor has been reported",
+      `<p style="margin:0 0 16px;line-height:1.6;"><b>${esc(d.doctorName)}</b> has now been reported by <b>${d.count}</b> patients.</p>
+       <h2 style="margin:20px 0 10px;font-size:16px;font-weight:700;">Reports, newest first</h2>
+       ${reportHtml}
+       ${button("Open the doctor's page", d.profileUrl)}
+       <p style="margin:0;font-size:13px;line-height:1.6;color:#8a8c91;">Log in with your administrator account. At the bottom of the page you can read the reports and the reviews, then give a warning (1 day), ban for 30 days, or remove the doctor.</p>`,
+    ),
+  };
+};
