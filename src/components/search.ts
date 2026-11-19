@@ -96,11 +96,9 @@ export const initSearch = (): void => {
   let doctors: Doctor[] = [];
   let clinics: Clinic[] = [];
   let catalogReady = false;
-  let databaseAvailable = false;
   let searchVersion = 0;
 
   void loadCatalog().then((catalog) => {
-    databaseAvailable = true;
     doctors = catalog.doctors;
     clinics = catalog.clinics;
     catalogReady = true;
