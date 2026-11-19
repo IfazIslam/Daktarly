@@ -174,7 +174,7 @@ export const fetchCurrentPatient = async (): Promise<CurrentPatient | null> =>
 
 // ---------- Daktarly administrator: List of doctors ----------
 
-export interface AdminDoctor { id: string; name: string; specialty: string; hospital: string; area: string; reports?: number }
+export interface AdminDoctor { id: string; name: string; specialty: string; hospital: string; area: string; photo?: string; reports?: number }
 export interface AdminClinic { id: string; name: string; kind: string; area: string }
 
 // Asks the server (never decided in the browser) whether this login is a Daktarly administrator.

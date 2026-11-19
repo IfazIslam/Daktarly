@@ -1,6 +1,8 @@
 import { ApplyError, adminList, adminRemove } from "../applications";
 import type { AdminClinic, AdminDoctor } from "../applications";
 import { getSession } from "../auth";
+import { avatar } from "../components/doctorCard";
+import { photoImg } from "../cloudinary";
 
 // #/admin: the Daktarly administrator's List of doctors. The server decides who may open it and who may remove
 // anything; this page only shows what the server sends. Plain text and lines, no boxes.
@@ -28,20 +30,23 @@ export const initAdminList = (): (() => void) => {
     root.innerHTML = `<p class="adm-note">${esc(t)}</p>`;
   };
 
-  const row = (kind: "doctor" | "clinic", id: string, title: string, sub: string): string => `
+  const row = (kind: "doctor" | "clinic", id: string, title: string, sub: string, photo = ""): string => `
 <li class="al-row">
-  <div><strong>${esc(title)}</strong><span>${esc(sub) || "&nbsp;"}</span></div>
+  ${kind === "doctor" ? `<div class="al-pic">${photo ? photoImg(photo, { w: 96, h: 96, alt: `${esc(title)} profile photo` }) : avatar}</div>` : ""}
+  <div class="al-text"><strong>${esc(title)}</strong><span>${esc(sub) || "&nbsp;"}</span></div>
   <div class="al-actions">${kind === "doctor" ? `<a class="nav-pill" href="#/doctor/${esc(id)}">Profile</a>` : ""}<button class="nav-pill" type="button" data-remove="${kind}:${esc(id)}">Remove</button></div>
 </li>`;
 
   const paintLists = (): void => {
     const hit = (...parts: string[]): boolean => !q || parts.join(" ").toLowerCase().includes(q);
-    const d = doctors.filter((x) => hit(x.name, x.specialty, x.hospital, x.area)).slice(0, 10);
-    const c = clinics.filter((x) => hit(x.name, x.kind, x.area)).slice(0, 10);
+    const matchedDoctors = doctors.filter((x) => hit(x.name, x.specialty, x.hospital, x.area));
+    const matchedClinics = clinics.filter((x) => hit(x.name, x.kind, x.area));
+    const d = q ? matchedDoctors : matchedDoctors.slice(0, 10);
+    const c = q ? matchedClinics : matchedClinics.slice(0, 10);
     root.querySelector("#al-lists")!.innerHTML = `
-      <h2 class="al-title">Doctors <span>${d.length}${q ? " matching" : " shown"}</span></h2>
-      ${d.length ? `<ul class="al-list">${d.map((x) => row("doctor", x.id, x.name, [x.specialty, x.hospital, x.area, x.reports ? `${x.reports} ${x.reports === 1 ? "report" : "reports"}` : ""].filter(Boolean).join(" · "))).join("")}</ul>` : `<p class="dr-empty">${q ? "No doctor matches your search." : "There are no doctors yet."}</p>`}
-      <h2 class="al-title">Hospitals and clinics <span>${c.length}${q ? " matching" : " shown"}</span></h2>
+      <h2 class="al-title">Doctors <span>${q ? `${d.length} matching` : `${d.length} of ${doctors.length} shown`}</span></h2>
+      ${d.length ? `<ul class="al-list">${d.map((x) => row("doctor", x.id, x.name, [x.specialty, x.hospital, x.area, x.reports ? `${x.reports} ${x.reports === 1 ? "report" : "reports"}` : ""].filter(Boolean).join(" · "), x.photo)).join("")}</ul>` : `<p class="dr-empty">${q ? "No doctor matches your search." : "There are no doctors yet."}</p>`}
+      <h2 class="al-title">Hospitals and clinics <span>${q ? `${c.length} matching` : `${c.length} of ${clinics.length} shown`}</span></h2>
       ${c.length ? `<ul class="al-list">${c.map((x) => row("clinic", x.id, x.name, [x.kind, x.area].filter(Boolean).join(" · "))).join("")}</ul>` : `<p class="dr-empty">${q ? "No hospital matches your search." : "There are no hospitals yet."}</p>`}`;
   };
 

@@ -26,7 +26,7 @@ export default route(async (body, _ip, req) => {
     const reported = new Map(r.docs.map((x) => [x.id, Number(x.data().count) || 0]));
     return {
       ok: true,
-      doctors: d.docs.map((x) => ({ id: x.id, name: str(x.data().name), specialty: str(x.data().specialty), hospital: str(x.data().hospital), area: str(x.data().area), reports: reported.get(x.id) ?? 0 })),
+      doctors: d.docs.map((x) => ({ id: x.id, name: str(x.data().name), specialty: str(x.data().specialty), hospital: str(x.data().hospital), area: str(x.data().area), photo: str(x.data().photo), reports: reported.get(x.id) ?? 0 })),
       clinics: c.docs.map((x) => ({ id: x.id, name: str(x.data().name), kind: str(x.data().kind), area: str(x.data().area) })),
     };
   }

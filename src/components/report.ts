@@ -114,14 +114,34 @@ export const initReport = (root: HTMLElement, doctor: { id: string; name: string
 const suspensionText = (r: AdminReports): string =>
   r.suspendedUntil ? `<p class="rp-flag">${r.suspension === "ban30" ? "Banned" : "Warned and suspended"} until <strong>${esc(day(r.suspendedUntil))}</strong>.</p>` : "";
 
-const reportRow = (r: AdminReports["reports"][number]): string => `
-<li>
-  <div>
-    <strong>${esc(r.reasons.join(" · "))}</strong>
-    <span>${esc(day(r.at))} · from ${esc(r.patientName || "a patient")}</span>
-    ${r.note ? `<span class="rp-note">“${esc(r.note)}”</span>` : ""}
+const reportRow = (r: AdminReports["reports"][number]): string => {
+  const received = new Date(r.at);
+  const expiry = new Date(r.at + 86_400_000);
+  const receivedText = received.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const expiryText = expiry.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return `
+<li class="rpa-report-item">
+  <div class="rpa-report-summary">
+    <span class="rpa-report-symbol" aria-hidden="true">!</span>
+    <div class="rpa-report-copy">
+      <strong>${esc(r.reasons.join(" · "))}</strong>
+      <span>Received ${esc(receivedText)}</span>
+    </div>
+    <button class="rpa-eye" type="button" aria-label="Read report" aria-expanded="false" data-report-toggle="${esc(r.id)}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+  </div>
+  <button class="rpa-read" type="button" data-report-toggle="${esc(r.id)}" aria-expanded="false">Read the report <span aria-hidden="true">⌄</span></button>
+  <div class="rpa-report-detail" id="rpa-detail-${esc(r.id)}" hidden>
+    <dl>
+      <div><dt>Report received</dt><dd>${esc(receivedText)}</dd></div>
+      <div><dt>Reported topics</dt><dd>${esc(r.reasons.join(" · "))}</dd></div>
+      <div><dt>Patient's note</dt><dd>${r.note ? `“${esc(r.note)}”` : "No additional note was provided."}</dd></div>
+      <div><dt>Doctor notification duration</dt><dd>24 hours, until ${esc(expiryText)}</dd></div>
+    </dl>
   </div>
 </li>`;
+};
 
 const initReportAdmin = async (box: HTMLElement, doctor: { id: string; name: string }): Promise<void> => {
   if (box.querySelector("#rpa-root")) return;
@@ -141,9 +161,9 @@ const initReportAdmin = async (box: HTMLElement, doctor: { id: string; name: str
       return;
     }
     out.innerHTML = `
-      <p class="rv-note"><strong>${r.count}</strong> ${r.count === 1 ? "report" : "reports"} about ${esc(doctor.name)}. Read them with the reviews above, then decide. The patient's note is only shown here.</p>
+      <p class="rv-note"><strong>${r.count}</strong> ${r.count === 1 ? "report" : "reports"} about ${esc(doctor.name)}. Select “Read the report” to expand its details.</p>
       ${suspensionText(r)}
-      ${r.reports.length ? `<ul class="dash-list rp-list">${r.reports.map(reportRow).join("")}</ul>` : `<p class="rv-empty">No reports yet.</p>`}
+      ${r.reports.length ? `<ul class="rpa-report-list">${r.reports.map(reportRow).join("")}</ul>` : `<p class="rv-empty">No reports yet.</p>`}
       <div class="rp-actions">
         <button class="btn btn--ghost btn--plain" type="button" data-act="warn"><span class="btn-inner"><span class="btn-text">Give a warning (1 day)</span></span></button>
         <button class="btn btn--ghost btn--plain" type="button" data-act="ban30"><span class="btn-inner"><span class="btn-text">Ban for 30 days</span></span></button>
@@ -153,7 +173,23 @@ const initReportAdmin = async (box: HTMLElement, doctor: { id: string; name: str
   };
 
   out.addEventListener("click", async (e) => {
-    const btn = (e.target as Element).closest<HTMLButtonElement>("[data-act]");
+    const target = e.target as Element;
+    const toggle = target.closest<HTMLButtonElement>("[data-report-toggle]");
+    if (toggle) {
+      const id = toggle.dataset.reportToggle!;
+      const detail = out.querySelector<HTMLElement>(`#rpa-detail-${id}`);
+      if (detail) {
+        const opening = detail.hidden;
+        detail.hidden = !opening;
+        out.querySelectorAll<HTMLButtonElement>(`[data-report-toggle="${id}"]`).forEach((b) => {
+          b.setAttribute("aria-expanded", String(opening));
+          const label = b.querySelector("span");
+          if (label && b.classList.contains("rpa-read")) label.textContent = opening ? "Close report" : "Read the report";
+        });
+      }
+      return;
+    }
+    const btn = target.closest<HTMLButtonElement>("[data-act]");
     if (!btn) return;
     const act = btn.dataset.act as "warn" | "ban30" | "remove";
     const ask: Record<string, string> = {

@@ -1,8 +1,10 @@
-Daktarly Version 1.0.1
+Daktarly Version 1.0.2
 
 Changes in this build:
-- Removed all report markers and red styling from Home, Queue and Patient view.
-- Active reports are indicated only by the doctor's account/profile icon and name turning red.
-- Kept the dedicated Reports section inside the doctor's Admin panel.
-- Preserved anonymous report details and the 24-hour expiry.
-- Preserved the Super Admin doctor/hospital list behavior from Version 1.0.0.
+- Restored the Super Admin doctor-preview report experience as an animated rounded report card.
+- Added an eye control and a Read the report action that expands the full report details.
+- Report details show the received date/time and the 24-hour doctor-notification expiry time.
+- Added doctor profile photos beside names in the Super Admin doctor list, with the existing avatar fallback.
+- The doctor list and hospital list show 10 entries by default; searching displays all matching results in the scrollable list.
+- Kept Home, Queue and Patient View free of report indicators; the active report indicator remains on the doctor's profile/account control only.
+- Kept the dedicated Reports area inside the doctor's Admin panel.
