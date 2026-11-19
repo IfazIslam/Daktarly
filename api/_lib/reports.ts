@@ -157,6 +157,7 @@ export const reportAction = async (body: Record<string, unknown>, authorization:
       return { ok: true };
     }
     const reports = found.docs
+      .filter((d) => millis(d.data().createdAt) > Date.now() - DAY)
       .map((d) => ({
         id: d.id,
         at: millis(d.data().createdAt),

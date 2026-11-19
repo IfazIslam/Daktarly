@@ -36,12 +36,12 @@ export const initAdminList = (): (() => void) => {
 
   const paintLists = (): void => {
     const hit = (...parts: string[]): boolean => !q || parts.join(" ").toLowerCase().includes(q);
-    const d = doctors.filter((x) => hit(x.name, x.specialty, x.hospital, x.area));
-    const c = clinics.filter((x) => hit(x.name, x.kind, x.area));
+    const d = doctors.filter((x) => hit(x.name, x.specialty, x.hospital, x.area)).slice(0, 10);
+    const c = clinics.filter((x) => hit(x.name, x.kind, x.area)).slice(0, 10);
     root.querySelector("#al-lists")!.innerHTML = `
-      <h2 class="al-title">Doctors <span>${d.length}</span></h2>
+      <h2 class="al-title">Doctors <span>${d.length}${q ? " matching" : " shown"}</span></h2>
       ${d.length ? `<ul class="al-list">${d.map((x) => row("doctor", x.id, x.name, [x.specialty, x.hospital, x.area, x.reports ? `${x.reports} ${x.reports === 1 ? "report" : "reports"}` : ""].filter(Boolean).join(" · "))).join("")}</ul>` : `<p class="dr-empty">${q ? "No doctor matches your search." : "There are no doctors yet."}</p>`}
-      <h2 class="al-title">Hospitals and clinics <span>${c.length}</span></h2>
+      <h2 class="al-title">Hospitals and clinics <span>${c.length}${q ? " matching" : " shown"}</span></h2>
       ${c.length ? `<ul class="al-list">${c.map((x) => row("clinic", x.id, x.name, [x.kind, x.area].filter(Boolean).join(" · "))).join("")}</ul>` : `<p class="dr-empty">${q ? "No hospital matches your search." : "There are no hospitals yet."}</p>`}`;
   };
 

@@ -1,7 +1,7 @@
 import { doc, getDoc } from "firebase/firestore";
 import { displayName, getSession, isStaff } from "../auth";
 import { db } from "../firebase";
-import { ApplyError, doctorInviteDecide, doctorInvites, doctorLeave, fetchCurrentPatient, saveDoctorProfile, setVisit, syncTreated } from "../applications";
+import { ApplyError, doctorInviteDecide, doctorInvites, doctorLeave, doctorReports, fetchCurrentPatient, saveDoctorProfile, setVisit, syncTreated } from "../applications";
 import type { CurrentPatient, DoctorProfileForm, QueueRow, Visit } from "../applications";
 import { formatDuration } from "../booking";
 import { elapsedSince, serverNow } from "../clock";
@@ -69,7 +69,6 @@ export const renderStaff = (): string => {
     <nav class="chips stf-nav" id="stf-nav" aria-label="Doctor panel" hidden></nav>
   </header>
 </div>
-<div id="stf-alert"></div>
 <div class="wrap">
   <div id="stf-root"><p class="dr-empty">Loading your panel…</p></div>
 </div>`;
@@ -197,6 +196,8 @@ export const initStaff = (): (() => void) => {
   const view = ["queue", "patient", "admin", "dashboard"].includes(part) ? part : "home";
   let alive = true;
   const stops: (() => void)[] = []; // live listeners and timers, stopped when the page is left
+  let reportActive = false;
+  let stopReportPanel: (() => void) | null = null;
 
   const heading = (t: string, l: string): void => {
     title.textContent = t;
@@ -210,13 +211,17 @@ export const initStaff = (): (() => void) => {
       ["queue", "Queue", "#/staff/queue"],
       ["patient", "Patient view", "#/staff/patient"],
     ]
-      .map(([v, label, href]) => `<a class="chip${view === v ? " is-here" : ""}" href="${href}">${label}</a>`)
+      .map(([v, label, href]) => `<span class="stf-nav-item"><a class="chip${view === v ? " is-here" : ""}${reportActive ? " stf-reported" : ""}" href="${href}">${label}</a>${reportActive ? `<a class="stf-report-shortcut" href="#/staff/admin" aria-label="Open your report notices" title="Open your admin panel">!</a>` : ""}</span>`)
       .join("");
   };
+  void doctorReports().then((got) => {
+    if (!alive) return;
+    reportActive = got.reports.some((r) => r.at > Date.now() - 86_400_000);
+    showNav();
+  }).catch(() => undefined);
 
-  // Patients' reports: a red alert under the header (see components/doctorReports.ts). It stays visible while suspended.
-  const alertBox = document.querySelector<HTMLElement>("#stf-alert");
-  const stopAlert = alertBox ? initDoctorReports(alertBox) : () => undefined;
+  // Report notices are shown only inside the doctor's Admin panel. The navigation gets a discreet red marker.
+  const stopAlert = (): void => undefined;
 
   // A warning or ban from Daktarly: the panel is replaced by a notice until the date passes. The server refuses the
   // doctor's other requests during that time too (see requireDoctor in api/_lib/admin.ts).
@@ -621,6 +626,7 @@ export const initStaff = (): (() => void) => {
     root.innerHTML = `
     ${saved ? `<p class="auth-msg is-ok" role="status">${esc(saved)}</p>` : ""}
     ${stepsBar}
+    ${setup ? "" : `<div id="stf-report-panel"></div>`}
     <form class="stf-form" id="stf-form" novalidate>
       ${bar(
         "Your photo",
@@ -694,6 +700,12 @@ export const initStaff = (): (() => void) => {
           )
     }`;
 
+    const reportPanel = root.querySelector<HTMLElement>("#stf-report-panel");
+    if (stopReportPanel) stopReportPanel();
+    stopReportPanel = reportPanel ? initDoctorReports(reportPanel, (active) => {
+      reportActive = active;
+      showNav();
+    }) : null;
     const form = root.querySelector<HTMLFormElement>("#stf-form")!;
     const msg = root.querySelector<HTMLElement>("#stf-msg")!;
     const next = root.querySelector<HTMLButtonElement>("#stf-next")!;
@@ -909,5 +921,6 @@ export const initStaff = (): (() => void) => {
     alive = false;
     stops.forEach((stop) => stop());
     stopAlert();
+    if (stopReportPanel) stopReportPanel();
   };
 };

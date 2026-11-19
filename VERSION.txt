@@ -1,0 +1,8 @@
+Daktarly Version 1.0.0
+
+Changes in this build:
+- Moved doctor report notices into the doctor Admin panel.
+- Added a discreet red report marker beside Home, Queue and Patient view when a report is active.
+- Kept patient identity and written notes hidden from doctors.
+- Doctor-facing report notices expire 24 hours after submission.
+- Limited the initial doctor and hospital lists to 10 entries; search filters the full list.
