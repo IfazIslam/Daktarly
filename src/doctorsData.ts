@@ -188,7 +188,7 @@ export const filterDoctors = (list: Doctor[], f: Filters): Doctor[] => {
       if (hospital && !(hospitalExact ? norm(d.hospital) === hospital : norm(d.hospital).includes(hospital)))
         return false;
       if (tokens.length) {
-        const hay = norm(`${d.name} ${d.specialty} ${d.hospital} ${d.keywords.join(" ")}`);
+        const hay = norm(`${d.name} ${d.specialty} ${d.hospital} ${d.degrees} ${d.treats.join(" ")} ${d.keywords.join(" ")}`);
         if (!tokens.every((t) => hay.includes(t))) return false;
       }
       if (day !== null && !d.days.includes(day)) return false;

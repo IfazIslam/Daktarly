@@ -120,6 +120,10 @@ export const initDoctors = (): (() => void) => {
   const grid = document.querySelector<HTMLElement>("#results")!;
   const title = document.querySelector<HTMLElement>("#results-title")!;
   const note = document.querySelector<HTMLElement>("#results-note")!;
+  const searchParams = new URLSearchParams(location.hash.split("?")[1] ?? "");
+  const initialQuery = searchParams.get("q") ?? "";
+  const queryInput = form.querySelector<HTMLInputElement>('input[name="q"]');
+  if (queryInput && initialQuery) queryInput.value = initialQuery;
 
   // Place and hospital accept typing; "Any time" is a fixed list, so it is read-only like the other dropdowns.
   form.querySelectorAll<HTMLElement>("[data-combo]").forEach((el) => {

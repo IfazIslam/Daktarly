@@ -6084,3 +6084,18 @@ body.is-focus .back-pill { display: inline-flex; }
  .dash-modal-visit__grid { grid-template-columns:1fr; gap:.65rem; }
  .dash-modal-visit__top { align-items:flex-start; flex-direction:column; gap:.3rem; }
 }
+
+/* Quick-action colour wash is deliberately slow and never animates a masked edge. */
+.qa-item::before {
+  inset: 0;
+  background: var(--sand);
+  opacity: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transition: opacity 5s ease;
+}
+.qa-item:hover::before,
+.qa-item:focus-visible::before { opacity: 1; }
+.qa-item { transition: border-color 5s ease, box-shadow .35s ease, transform .35s ease; }
+.search-rating { display: inline-block; margin-left: .35rem; color: #a87520; font-size: .85em; white-space: nowrap; }
+.search-enter-hint { margin: .65rem 0 0; color: rgba(33,42,38,.62); font-size: .82rem; }

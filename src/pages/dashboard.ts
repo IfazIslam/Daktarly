@@ -45,7 +45,7 @@ const paint = (all: Appointment[], catalog: Awaited<ReturnType<typeof loadCatalo
   });
   const hospitals = [...new Set(visits.map((v) => v.clinicId || v.hospital))].map((id) => {
     const mine = visits.filter((v) => (v.clinicId || v.hospital) === id);
-    const clinic = catalog.clinics.find((c) => c.id === id);
+    const clinic = catalog.clinics.find((c) => c.id === id || c.name.trim().toLowerCase() === mine[0].hospital.trim().toLowerCase());
     const doctorIds = [...new Set(mine.map((v) => v.doctorId))];
     return {
       id, a: mine[0], visits: mine, clinic,
@@ -77,14 +77,14 @@ const paint = (all: Appointment[], catalog: Awaited<ReturnType<typeof loadCatalo
   const hospitalRows = hospitals.map((r) => `
     <li class="dash-history-item">
       <div class="dash-stack-card dash-stack-card--hospital">
-        <a class="dash-history__photo dash-history__photo--hospital" href="${r.a.clinicId ? `#/clinic/${esc(r.a.clinicId)}` : "#/clinics"}" aria-label="Open hospital profile">
+        <a class="dash-history__photo dash-history__photo--hospital" href="${r.clinic ? `#/clinic/${esc(r.clinic.id)}` : "#/clinics"}" aria-label="Open hospital profile">
           ${r.clinic ? clinicPhoto(r.clinic) : `<span class="dash-hospital-placeholder">＋</span>`}
         </a>
         <span class="dash-history__main">
-          <strong><a href="${r.a.clinicId ? `#/clinic/${esc(r.a.clinicId)}` : "#/clinics"}">${esc(r.a.hospital)}</a></strong>
+          <strong><a href="${r.clinic ? `#/clinic/${esc(r.clinic.id)}` : "#/clinics"}">${esc(r.a.hospital)}</a></strong>
           <span>${esc(r.a.area)}</span>
           <small>${plural(r.visits.length, "visit")} · ${plural(r.doctors.length, "doctor")} · Last visited ${when(r.a.date)}</small>
-          <a class="dash-hospital-profile-link" href="${r.a.clinicId ? `#/clinic/${esc(r.a.clinicId)}` : "#/clinics"}">View hospital profile →</a>
+          <a class="dash-hospital-profile-link" href="${r.clinic ? `#/clinic/${esc(r.clinic.id)}` : "#/clinics"}">View hospital profile →</a>
         </span>
         <button class="dash-stack-open" type="button" data-history-hospital="${esc(r.id)}" aria-label="View visits at ${esc(r.a.hospital)}">
           <span class="dash-stack-count">${r.visits.length}</span><span>View visit history</span><span aria-hidden="true">↗</span>
@@ -168,14 +168,14 @@ export const initDashboard = (): (() => void) => {
           const id = button.dataset.historyHospital!;
           const item = all.filter((a) => (a.clinicId || a.hospital) === id && ["booked", "completed"].includes(a.status) && !["no-show", "rejected"].includes(a.visit) && !isUpcoming(a, nowForHistory)).sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
           const first = item[0];
-          const clinic = catalog.clinics.find((c) => c.id === id);
           if (!first) return;
+          const clinic = catalog.clinics.find((c) => c.id === id || c.name.trim().toLowerCase() === first.hospital.trim().toLowerCase());
           const doctorGroups = [...new Set(item.map((a) => a.doctorId))].map((doctorId) => {
             const docVisits = item.filter((a) => a.doctorId === doctorId);
             const doctor = catalog.doctors.find((d) => d.id === doctorId);
             return `<section class="dash-modal-doctor"><div class="dash-modal-doctor__head">${doctor?.photo ? photoImg(doctor.photo, { w: 96, h: 96, alt: "" }) : avatar}<div><strong>${esc(docVisits[0].doctorName)}</strong><span>${esc(docVisits[0].specialty)} · ${plural(docVisits.length, "visit")}</span><a href="#/doctor/${esc(doctorId)}">Doctor profile →</a></div></div>${visitRows(docVisits)}</section>`;
           }).join("");
-          openModal(first.hospital, `${first.area} · ${plural(item.length, "visit")}`, clinic ? clinicPhoto(clinic, true) : "", doctorGroups, first.clinicId ? `#/clinic/${esc(first.clinicId)}` : "#/clinics");
+          openModal(first.hospital, `${first.area} · ${plural(item.length, "visit")}`, clinic ? clinicPhoto(clinic, true) : "", doctorGroups, clinic ? `#/clinic/${esc(clinic.id)}` : "#/clinics");
         });
       });
       const nowForHistory = new Date();
