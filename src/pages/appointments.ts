@@ -1,17 +1,24 @@
 import { friendlyError } from "../auth";
 import { BookingError, CANCEL_HOURS, canChange, cancelAppointment, isUpcoming, myAppointments, whenText } from "../booking";
 import type { Appointment } from "../booking";
-import { esc } from "../components/doctorCard";
+import { avatar, esc } from "../components/doctorCard";
+import { photoImg } from "../cloudinary";
+import { loadCatalog } from "../catalog";
 
 type Kind = "upcoming" | "past" | "cancelled";
 
-const row = (a: Appointment, kind: Kind): string => `
+const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
 <li class="ap" data-id="${esc(a.id)}">
   <div class="ap-token"><span>Token</span><strong>${a.token}</strong></div>
   <div class="ap-main">
-    <strong><a href="#/appointment/${esc(a.id)}">${esc(a.doctorName)}</a></strong>
-    <span>${esc(a.specialty)} · ${a.clinicId ? `<a href="#/clinic/${esc(a.clinicId)}">${esc(a.hospital)}</a>` : esc(a.hospital)}</span>
-    <span>${esc(whenText(a))}</span>
+    <div class="ap-doctor">
+      <div class="ap-doctor-photo">${doctorPhoto ? photoImg(doctorPhoto, { w: 96, h: 96, alt: a.doctorName }) : avatar}</div>
+      <div class="ap-doctor-info">
+        <strong><a href="#/appointment/${esc(a.id)}">${esc(a.doctorName)}</a></strong>
+        <span>${esc(a.specialty)} · ${a.clinicId ? `<a href="#/clinic/${esc(a.clinicId)}">${esc(a.hospital)}</a>` : esc(a.hospital)}</span>
+        <span>${esc(whenText(a))}</span>
+      </div>
+    </div>
   </div>
   <div class="ap-actions">${
     kind === "upcoming"
@@ -30,11 +37,11 @@ const row = (a: Appointment, kind: Kind): string => `
   </div>
 </li>`;
 
-const section = (title: string, items: Appointment[], kind: Kind, empty: string): string => `
+const section = (title: string, items: Appointment[], kind: Kind, empty: string, photos: Map<string, string>): string => `
 <section class="svc">
   <div class="svc-row">
     <div class="svc-head"><h2>${title}</h2></div>
-    ${items.length ? `<ul class="ap-list">${items.map((a) => row(a, kind)).join("")}</ul>` : `<p class="dr-empty">${empty}</p>`}
+    ${items.length ? `<ul class="ap-list">${items.map((a) => row(a, kind, photos.get(a.doctorId))).join("")}</ul>` : `<p class="dr-empty">${empty}</p>`}
   </div>
 </section>`;
 
@@ -52,16 +59,17 @@ export const initAppointments = (): (() => void) => {
 
   const load = async (): Promise<void> => {
     try {
-      const all = await myAppointments();
+      const [all, catalog] = await Promise.all([myAppointments(), loadCatalog()]);
       if (!body.isConnected) return;
+      const doctorPhotos = new Map(catalog.doctors.filter((d) => d.photo).map((d) => [d.id, d.photo!]));
       const now = new Date();
       const upcoming = all.filter((a) => isUpcoming(a, now));
       const past = all.filter((a) => ["booked", "completed"].includes(a.status) && !isUpcoming(a, now)).reverse();
       const cancelled = all.filter((a) => a.status === "cancelled").reverse();
       body.innerHTML =
-        section("Upcoming", upcoming, "upcoming", `No upcoming appointments. <a class="text-link" href="#/doctors/find">Find a doctor</a> to book one.`) +
-        (past.length ? section("Past", past, "past", "") : "") +
-        (cancelled.length ? section("Cancelled", cancelled, "cancelled", "") : "");
+        section("Upcoming", upcoming, "upcoming", `No upcoming appointments. <a class="text-link" href="#/doctors/find">Find a doctor</a> to book one.`, doctorPhotos) +
+        (past.length ? section("Past", past, "past", "", doctorPhotos) : "") +
+        (cancelled.length ? section("Cancelled", cancelled, "cancelled", "", doctorPhotos) : "");
     } catch (e) {
       console.error(e);
       body.innerHTML = `<p class="dr-empty">${esc(friendlyError(e))}</p>`;
