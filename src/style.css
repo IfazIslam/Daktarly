@@ -5983,3 +5983,51 @@ body.is-focus .back-pill { display: inline-flex; }
 .rp-modal .hsp-search-dialog { width: min(100%, 40rem); }
 .rp-modal .rp-list { max-height: 40vh; }
 .rp-modal .rp-actions .btn--solid .btn-text { color: #fff; }
+
+
+/* Patient dashboard: expandable visit histories */
+.dash-history-item { padding: 0 !important; display: block !important; }
+.dash-history { width: 100%; }
+.dash-history > summary,
+.dash-hospital-doctor > summary {
+  display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem;
+  cursor: pointer; list-style: none; min-width: 0;
+}
+.dash-history > summary::-webkit-details-marker,
+.dash-hospital-doctor > summary::-webkit-details-marker { display: none; }
+.dash-history > summary:hover,
+.dash-hospital-doctor > summary:hover { background: rgba(63,90,75,.045); }
+.dash-history__photo {
+  width: 3.5rem; height: 3.5rem; flex: 0 0 3.5rem; overflow: hidden;
+  display: grid; place-items: center; border-radius: 50%; background: var(--sand);
+}
+.dash-history__photo img, .dash-history__photo .avatar { width: 100%; height: 100%; object-fit: cover; }
+.dash-history__photo--hospital { border-radius: 13px; }
+.dash-hospital-placeholder { color: var(--accent); font-size: 1.4rem; }
+.dash-history__main { display: grid; gap: .2rem; min-width: 0; flex: 1; }
+.dash-history__main strong { font-weight: 700; }
+.dash-history__main > span { color: var(--ink); opacity: .72; font-size: .9rem; }
+.dash-history__main small { color: var(--ink); opacity: .58; font-size: .78rem; }
+.dash-history__toggle { color: var(--accent); font-size: 1.35rem; padding: .2rem .5rem; }
+.dash-history[open] > summary .dash-history__toggle { transform: rotate(45deg); }
+.dash-visit-list { display: grid; gap: .65rem; padding: 0 1rem 1rem 5.6rem; counter-reset: none; }
+.dash-visit { border: 1px solid var(--rule); border-radius: 12px; padding: .85rem 1rem; background: rgba(255,255,255,.38); }
+.dash-visit__heading { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .55rem; }
+.dash-visit__heading span { color: var(--ink); opacity: .6; font-size: .82rem; }
+.dash-visit__facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .55rem 1rem; }
+.dash-visit__facts > span { display: grid; gap: .12rem; font-size: .83rem; overflow-wrap: anywhere; }
+.dash-visit__facts b { color: var(--ink); opacity: .58; font-size: .72rem; font-weight: 600; }
+.dash-hospital-doctors { padding: 0 0 .8rem 1.1rem; border-top: 1px solid var(--rule); }
+.dash-hospital-doctor { border-bottom: 1px solid var(--rule); }
+.dash-hospital-doctor:last-child { border-bottom: 0; }
+.dash-hospital-doctor > summary { padding: .8rem 1rem; }
+.dash-hospital-doctor .dash-history__photo { width: 2.75rem; height: 2.75rem; flex-basis: 2.75rem; }
+.dash-hospital-doctor .dash-visit-list { padding-left: 4.1rem; }
+@media (max-width: 560px) {
+  .dash-history > summary { gap: .7rem; padding: .85rem .65rem; }
+  .dash-history__photo { width: 2.8rem; height: 2.8rem; flex-basis: 2.8rem; }
+  .dash-visit-list { padding: 0 .65rem .8rem; }
+  .dash-visit__facts { grid-template-columns: 1fr; }
+  .dash-hospital-doctors { padding-left: .25rem; }
+  .dash-hospital-doctor .dash-visit-list { padding-left: 3.3rem; }
+}
