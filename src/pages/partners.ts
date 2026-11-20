@@ -2,6 +2,8 @@ import { initCombo } from "../components/combo";
 import { places } from "../doctorsData";
 import { uploadDocument } from "../cloudinary";
 import { ApplyError, submitApplication } from "../applications";
+import { icons } from "../icons";
+import { showTopToast } from "../components/toast";
 
 const typeOptions = ["Hospital or clinic", "Doctor"];
 
@@ -18,51 +20,43 @@ const ACCEPT = ".pdf,.jpg,.jpeg,.png";
 
 const docSlots: Record<"doctor" | "hospital", DocSlot[]> = {
   doctor: [
-    { id: "bmdc", label: "BMDC registration certificate", hint: "Shows your BMDC number clearly", required: true },
-    { id: "degrees", label: "Degree certificates", hint: "MBBS and any postgraduate degrees", required: true, multiple: true },
-    { id: "nid", label: "National ID or passport", hint: "Front and back, or the photo page", required: true, multiple: true },
+    { id: "bmdc", label: "BMDC registration certificate", hint: "Clear copy showing your BMDC number", required: true },
+    { id: "degrees", label: "Degree certificates", hint: "MBBS and any postgraduate degrees (FCPS, MD, MS)", required: true, multiple: true },
+    { id: "nid", label: "National ID or passport", hint: "Front and back, or photo page", required: true, multiple: true },
     { id: "chamber", label: "Chamber or appointment letter", hint: "For each hospital or chamber you list", required: true, multiple: true },
-    { id: "photo", label: "Professional photo", hint: "Clear, recent, face visible", required: true },
+    { id: "photo", label: "Professional photo", hint: "Clear, recent portrait with face visible", required: true },
   ],
   hospital: [
-    { id: "licence", label: "Operating licence", hint: "Issued by the Directorate General of Health Services (DGHS)", required: true },
-    { id: "trade", label: "Trade licence", hint: "Current and not expired", required: true },
-    { id: "contactid", label: "Contact person’s national ID", hint: "Front and back", required: true, multiple: true },
-    { id: "doctorlist", label: "List of doctors to add", hint: "Names and BMDC numbers, as a PDF", required: true },
+    { id: "licence", label: "Operating licence", hint: "Issued by Directorate General of Health Services (DGHS)", required: true },
+    { id: "trade", label: "Trade licence", hint: "Current and unexpired business trade licence", required: true },
+    { id: "contactid", label: "Contact person's national ID", hint: "Front and back of authorised contact person", required: true, multiple: true },
+    { id: "doctorlist", label: "List of doctors to add", hint: "Names and BMDC numbers as a PDF or spreadsheet", required: true },
   ],
 };
 
 const docRow = (kind: string, d: DocSlot): string => `
-<li class="doc" data-doc="${kind}-${d.id}" data-required="${d.required}">
+<li class="doc partner-doc-row" data-doc="${kind}-${d.id}" data-required="${d.required}">
   <div class="doc-info">
-    <strong>${d.label}<em>${d.required ? "Required" : "Optional"}</em></strong>
-    <span>${d.hint}</span>
+    <div class="doc-label-row">
+      <strong>${d.label}</strong>
+      <span class="doc-badge ${d.required ? "doc-badge--req" : "doc-badge--opt"}">${d.required ? "Required" : "Optional"}</span>
+    </div>
+    <span class="doc-hint">${d.hint}</span>
   </div>
   <div class="doc-file">
     <span class="doc-name">No file chosen</span>
-    <button class="nav-pill" type="button" data-pick>Upload</button>
-    <button class="nav-pill" type="button" data-clear hidden>Remove</button>
+    <div class="doc-btns">
+      <button class="nav-pill doc-btn-pick" type="button" data-pick>${icons.copy}<span>Upload</span></button>
+      <button class="nav-pill doc-btn-clear" type="button" data-clear hidden>${icons.close}<span>Remove</span></button>
+    </div>
   </div>
   <input type="file" accept="${ACCEPT}" ${d.multiple ? "multiple" : ""} hidden />
 </li>`;
 
 const docGroup = (kind: "doctor" | "hospital"): string => `
-<ul class="doc-list" data-group="${kind}" hidden>
+<ul class="doc-list partner-doc-list" data-group="${kind}" hidden>
   ${docSlots[kind].map((d) => docRow(kind, d)).join("")}
 </ul>`;
-
-const row = (id: string, title: string, body: string, stack = false): string => `
-<section class="svc" data-section="${id}">
-  <div class="wrap">
-    <div class="svc-row${stack ? " svc-row--stack" : ""}">
-      <div class="svc-head"><h2>${title}</h2></div>
-      <div class="svc-body">${body}</div>
-    </div>
-  </div>
-</section>`;
-
-const step = (n: string, title: string, text: string): string =>
-  `<div class="step"><span class="step-num">${n}</span><h3>${title}</h3><p>${text}</p></div>`;
 
 const field = (label: string, name: string, type = "text", extra = ""): string => `
 <div class="field">
@@ -78,150 +72,230 @@ const combo = (id: string, label: string, name: string, placeholder: string, rea
 </div>`;
 
 export const renderPartners = (): string => `
-<div class="wrap">
-  <header class="doc-hero">
-    <h1>For Hospitals &amp; Doctors</h1>
-    <p class="lead">Join Daktarly and let patients across Dhaka book you online, see a live wait time and leave honest reviews after their visit.</p>
+<div class="wrap partners-page-wrap">
+  <!-- Partner Hero Header -->
+  <header class="partners-hero">
+    <div class="partners-hero-content">
+      <span class="section-tag">Professional Network</span>
+      <h1>For Hospitals &amp; Medical Specialists</h1>
+      <p class="partners-hero-lead">Join Dhaka's premier healthcare platform. Enable patients to book confirmed consultation slots, monitor real-time queue tokens, and build verified credibility.</p>
+      <div class="partners-hero-actions">
+        <a class="btn btn--solid btn--plain" href="#apply-anchor">
+          <span class="btn-inner">
+            <span class="btn-text">Apply for Registration</span>
+            <span class="btn-arrow">${icons.arrowRight}</span>
+          </span>
+        </a>
+        <a class="btn btn--ghost btn--plain" href="#requirements">
+          <span class="btn-inner">
+            <span class="btn-text">View Requirements</span>
+          </span>
+        </a>
+      </div>
+    </div>
   </header>
 
-  <div class="about-grid">
-    <article class="article">
-      <h2 data-section="why">Why join Daktarly</h2>
-      <p>Patients today call, queue and guess. Daktarly gives them a clear way to find you, book a slot and plan their day around a live countdown to their turn. That means a calmer waiting room for you and fewer people arriving hours too early.</p>
-      <p>Your profile also gathers reviews from patients who completed a booked visit, so your reputation is built on real appointments. And because Daktarly lists many hospitals together, a doctor who works at several places needs only one profile.</p>
+  <!-- Key Benefits Grid -->
+  <section class="partners-perks-section">
+    <div class="section-head text-center">
+      <span class="section-tag">Practice Advantages</span>
+      <h2 class="section-title">Built for Clinical Excellence &amp; Patient Trust</h2>
+      <p class="section-subtitle">Streamline patient intake, reduce waiting area crowding, and modernize appointment management.</p>
+    </div>
 
-      <h2>What you get</h2>
-      <ul class="points">
-        <li>A profile with your specialty, hospitals, chamber hours and fees</li>
-        <li>Online booking with slots that you control</li>
-        <li>A live queue that keeps patients informed as the day moves</li>
-        <li>Verified reviews, and the right to reply to them</li>
-      </ul>
-    </article>
+    <div class="partner-perks-grid">
+      <div class="partner-perk-card">
+        <h3>Autonomous Scheduling</h3>
+        <p>Full control over your consultation slots, fees, chamber locations, and daily patient intake quotas.</p>
+      </div>
 
-    <aside class="aside-open" aria-label="Who can join">
-      <h2>Who can join</h2>
-      <dl>
-        <dt>Hospitals and clinics</dt>
-        <dd>Add departments, doctors, services and schedules in one place.</dd>
-        <dt>Doctors</dt>
-        <dd>One profile that lists every hospital where you practise.</dd>
-        <dt>Everyone</dt>
-        <dd>Each application is checked by our team before anything goes live.</dd>
-      </dl>
-    </aside>
-  </div>
-</div>
+      <div class="partner-perk-card">
+        <h3>Live Queue Token Countdown</h3>
+        <p>Patients track their token live from home or work, arriving right on time without crowded waiting rooms.</p>
+      </div>
 
-${row(
-  "how",
-  "How registration works",
-  `<p>Four steps from your first look to your first booking.</p>
-   <div class="steps">
-     ${step("01", "Read and prepare", "Read this page and gather the documents listed below.")}
-     ${step("02", "Apply", "Fill in the short application form on this page.")}
-     ${step("03", "Verification", "Our team checks your registration or licence and contacts you if anything is missing.")}
-     ${step("04", "Set up and go live", "Once approved, add your doctors, services, fees and schedules, then open for bookings.")}
-   </div>`,
-  true,
-)}
+      <div class="partner-perk-card">
+        <h3>Verified Patient Feedback</h3>
+        <p>Only patients with confirmed and completed appointments can leave reviews, with doctor response rights.</p>
+      </div>
 
-${row(
-  "needs",
-  "What you will need",
-  `<p>Every document below is required: an application without all of them cannot be submitted. Files can be a PDF, JPG or PNG, up to ${MAX_MB} MB each.</p>
-   <h3 class="sub">Doctors</h3>
-   <ul class="points">
-     <li><strong>BMDC registration:</strong> your certificate, showing your registration number</li>
-     <li><strong>Degrees:</strong> MBBS and any postgraduate certificates, such as FCPS, MD or MS</li>
-     <li><strong>Identity:</strong> your national ID or passport</li>
-     <li><strong>Practice details:</strong> an appointment or chamber letter for every hospital you list, and a clear professional photo</li>
-   </ul>
-   <h3 class="sub">Hospitals and clinics</h3>
-   <ul class="points">
-     <li><strong>Operating licence:</strong> issued by the Directorate General of Health Services (DGHS)</li>
-     <li><strong>Trade licence:</strong> current and not expired</li>
-     <li><strong>Contact person:</strong> their national ID and a phone number we can call</li>
-     <li><strong>Doctors:</strong> a list of the doctors you want to add, with their BMDC numbers</li>
-   </ul>`,
-)}
+      <div class="partner-perk-card">
+        <h3>Unified Multi-Chamber Profile</h3>
+        <p>Doctors practicing across multiple hospitals and diagnostic clinics manage everything under a single profile.</p>
+      </div>
+    </div>
+  </section>
 
-${row(
-  "verification",
-  "How we verify",
-  `<p>Nobody goes live on Daktarly without being checked, because patients trust a name on this site.</p>
-   <ul class="points">
-     <li>We check each registration number against the issuing body’s records</li>
-     <li>We compare the name and photo on your documents with your application</li>
-     <li>We may call the phone number you give or ask for a clearer copy of a document</li>
-     <li>An application cannot be sent until every document is uploaded, and unreadable documents are sent back to be fixed</li>
-   </ul>
-   <p>Checks usually take a few working days. Your documents are used only for verification.</p>`,
-)}
+  <!-- 4-Step Onboarding Process -->
+  <section class="partners-steps-section">
+    <div class="section-head text-center">
+      <span class="section-tag">Onboarding Roadmap</span>
+      <h2 class="section-title">Four Steps to Join the Network</h2>
+      <p class="section-subtitle">A transparent, verified process from initial submission to opening patient bookings.</p>
+    </div>
 
-${row(
-  "apply",
-  "Apply to join",
-  `<form class="apply" id="apply-form" novalidate>
-     <div class="apply-grid">
-       ${combo("ptype", "I am registering as", "type", "Select one", true)}
-       ${field("Name of hospital, clinic or doctor", "name")}
-       ${field("Contact person", "contact")}
-       ${field("Email", "email", "email", 'autocomplete="email"')}
-       ${field("Phone", "phone", "tel", 'autocomplete="tel"')}
-       ${combo("parea", "Area in Dhaka", "area", "Type or choose an area", false)}
-       ${field("Registration or licence number", "regno")}
-     </div>
+    <div class="partner-steps-grid">
+      <div class="partner-step-item">
+        <span class="psi-badge">01</span>
+        <h3>Prepare Documents</h3>
+        <p>Review the required credentials, licenses, and certificates outlined below.</p>
+      </div>
 
-     <div class="apply-extra" data-group="doctor" hidden>
-       <h3 class="sub">Doctor details</h3>
-       <div class="apply-grid">
-         ${field("Specialty", "specialty")}
-         ${field("Degrees", "degrees", "text", 'placeholder="e.g. MBBS, FCPS (Medicine)"')}
-         ${field("Years of experience", "years", "number", 'min="0" max="70"')}
-         ${field("Hospitals or chambers where you practise", "places")}
-       </div>
-     </div>
+      <div class="partner-step-item">
+        <span class="psi-badge">02</span>
+        <h3>Submit Application</h3>
+        <p>Fill out the application form and upload scanned copies of your credentials.</p>
+      </div>
 
-     <div class="apply-extra" data-group="hospital" hidden>
-       <h3 class="sub">Hospital or clinic details</h3>
-       <div class="apply-grid">
-         ${field("Full address", "address")}
-         ${field("Approximate number of doctors", "doctorCount", "number", 'min="1"')}
-         ${field("Website (optional)", "website", "url")}
-       </div>
-     </div>
+      <div class="partner-step-item">
+        <span class="psi-badge">03</span>
+        <h3>Credential Verification</h3>
+        <p>Our clinical compliance team verifies BMDC registration and DGHS licenses.</p>
+      </div>
 
-     <div class="apply-docs" data-docs hidden>
-       <h3 class="sub">Documents</h3>
-       <p class="doc-note">Upload clear, readable copies. PDF, JPG or PNG, up to ${MAX_MB} MB each.</p>
-       ${docGroup("doctor")}
-       ${docGroup("hospital")}
-     </div>
-     <div class="field apply-message">
-       <label class="field-label" for="p-message">Anything you would like us to know</label>
-       <textarea id="p-message" name="message" rows="3"></textarea>
-     </div>
-     <label class="check">
-       <input type="checkbox" name="confirm" />
-       <span>I confirm that the details and documents I have given are true and belong to me or my organisation.</span>
-     </label>
-     <p class="auth-msg" id="apply-msg" role="alert"></p>
-     <div class="auth-actions-main">
-       <button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner"><span class="btn-text">Submit application</span></span></button>
-     </div>
-   </form>`,
-  true,
-)}`;
+      <div class="partner-step-item">
+        <span class="psi-badge">04</span>
+        <h3>Live Activation</h3>
+        <p>Configure chamber slots, appointment fees, and open your profile for bookings.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Requirements Comparison Section -->
+  <section class="partners-req-section" id="requirements">
+    <div class="section-head text-center">
+      <span class="section-tag">Compliance Standards</span>
+      <h2 class="section-title">Documentation Requirements</h2>
+      <p class="section-subtitle">Every application is authenticated by our compliance desk. Files can be PDF, JPG, or PNG (up to ${MAX_MB} MB each).</p>
+    </div>
+
+    <div class="partner-req-grid">
+      <div class="partner-req-card">
+        <div class="prc-header">
+          <div>
+            <h3>For Medical Specialists</h3>
+            <span class="prc-sub">BMDC Registered Physicians</span>
+          </div>
+        </div>
+        <ul class="prc-checklist">
+          <li><strong>BMDC Registration Certificate</strong> — Shows active registration number and category clearly.</li>
+          <li><strong>Degree Certificates</strong> — MBBS and all postgraduate qualifications (FCPS, MD, MS, MRCP, FRCS).</li>
+          <li><strong>National Identity Card / Passport</strong> — Legible front and back copies for identity authentication.</li>
+          <li><strong>Chamber Appointment Letters</strong> — Proof of affiliation for each listed hospital or chamber.</li>
+          <li><strong>Professional Portrait Photo</strong> — High-resolution headshot for your doctor profile page.</li>
+        </ul>
+      </div>
+
+      <div class="partner-req-card">
+        <div class="prc-header">
+          <div>
+            <h3>For Hospitals &amp; Clinics</h3>
+            <span class="prc-sub">DGHS Approved Facilities</span>
+          </div>
+        </div>
+        <ul class="prc-checklist">
+          <li><strong>Operating License</strong> — Issued by Directorate General of Health Services (DGHS).</li>
+          <li><strong>Trade License</strong> — Valid and up-to-date municipal commercial trade license.</li>
+          <li><strong>Authorized Signatory National ID</strong> — Front and back of administrator or medical director.</li>
+          <li><strong>Registered Doctor Roster</strong> — List of departments and BMDC numbers of doctors to list.</li>
+          <li><strong>Facility Emergency Contact</strong> — Direct 24/7 hotline and emergency admissions desk number.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Registration Form Card -->
+  <section class="partners-form-section" id="apply-anchor">
+    <div class="partner-form-card">
+      <div class="pfc-head">
+        <span class="section-tag">${icons.calendar} Application Portal</span>
+        <h2>Apply to Join Daktarly</h2>
+        <p class="doc-note">Complete the registration form below. Our verification team will review your credentials and contact you within 2-3 business days.</p>
+      </div>
+
+      <form class="apply partner-form" id="apply-form" novalidate>
+        <div class="apply-grid">
+          ${combo("ptype", "I am registering as", "type", "Select whether Doctor or Hospital", true)}
+          ${field("Name of hospital, clinic or specialist", "name")}
+          ${field("Authorized contact person", "contact")}
+          ${field("Official email address", "email", "email", 'autocomplete="email"')}
+          ${field("Direct phone number", "phone", "tel", 'autocomplete="tel"')}
+          ${combo("parea", "Location / Area in Dhaka", "area", "Type or choose an area (e.g. Dhanmondi)", false)}
+          ${field("Registration or operating licence number", "regno")}
+        </div>
+
+        <!-- Doctor-Specific Fields -->
+        <div class="apply-extra partner-extra-card" data-group="doctor" hidden>
+          <div class="pec-head">
+            <span class="section-tag">Specialist Credentials</span>
+            <h3>Specialist Profile Details</h3>
+          </div>
+          <div class="apply-grid">
+            ${field("Specialty / Department", "specialty", "text", 'placeholder="e.g. Cardiology, Pediatrics, Neurology"')}
+            ${field("Medical Degrees & Qualifications", "degrees", "text", 'placeholder="e.g. MBBS, FCPS (Medicine), MD"')}
+            ${field("Years of Clinical Experience", "years", "number", 'min="0" max="70" placeholder="e.g. 12"')}
+            ${field("Chamber / Hospital Locations", "places", "text", 'placeholder="e.g. Square Hospital, Labaid Specialized"')}
+          </div>
+        </div>
+
+        <!-- Hospital-Specific Fields -->
+        <div class="apply-extra partner-extra-card" data-group="hospital" hidden>
+          <div class="pec-head">
+            <span class="section-tag">Facility Information</span>
+            <h3>Hospital / Clinic Details</h3>
+          </div>
+          <div class="apply-grid">
+            ${field("Full Facility Address", "address", "text", 'placeholder="e.g. House 12, Road 5, Dhanmondi, Dhaka"')}
+            ${field("Approximate Number of Resident Doctors", "doctorCount", "number", 'min="1" placeholder="e.g. 45"')}
+            ${field("Official Website (Optional)", "website", "url", 'placeholder="https://..."')}
+          </div>
+        </div>
+
+        <!-- Document Upload Slots -->
+        <div class="apply-docs partner-docs-card" data-docs hidden>
+          <div class="pdc-head">
+            <span class="section-tag">Verification Documents</span>
+            <h3>Upload Supporting Credentials</h3>
+            <p class="doc-note">Upload legible PDF, JPG, or PNG files. Maximum ${MAX_MB} MB per file.</p>
+          </div>
+          ${docGroup("doctor")}
+          ${docGroup("hospital")}
+        </div>
+
+        <div class="field apply-message">
+          <label class="field-label" for="p-message">Additional Notes or Inquiries (Optional)</label>
+          <textarea id="p-message" name="message" rows="3" placeholder="Tell us any special chamber arrangements, equipment facilities, or schedule requirements…"></textarea>
+        </div>
+
+        <label class="check partner-confirm-check">
+          <input type="checkbox" name="confirm" />
+          <span>I solemnly confirm that all submitted details, licenses, and credentials are authentic and belong to me or my healthcare organization.</span>
+        </label>
+
+        <p class="auth-msg" id="apply-msg" role="alert"></p>
+
+        <div class="partner-form-actions">
+          <button class="btn btn--solid btn--plain partner-submit-btn" type="submit">
+            <span class="btn-inner">
+              <span class="btn-text">Submit Partner Application</span>
+              <span class="btn-arrow">${icons.arrowRight}</span>
+            </span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>`;
 
 const sizeText = (bytes: number): string =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 export const initPartners = (): (() => void) => {
   const form = document.querySelector<HTMLFormElement>("#apply-form")!;
+  if (!form) return () => {};
   const msg = document.querySelector<HTMLElement>("#apply-msg")!;
   const docsBox = form.querySelector<HTMLElement>("[data-docs]")!;
-  const files = new Map<string, File[]>(); // chosen files by slot
+  const files = new Map<string, File[]>();
 
   form.querySelectorAll<HTMLElement>("[data-combo]").forEach((el) => {
     if (el.dataset.combo === "ptype") initCombo(el, typeOptions, { readonly: true });
@@ -238,7 +312,6 @@ export const initPartners = (): (() => void) => {
     return t === "Doctor" ? "doctor" : t ? "hospital" : "";
   };
 
-  // Show the extra fields and the document list that match "I am registering as".
   const showKind = (): void => {
     const kind = kindOf();
     form.querySelectorAll<HTMLElement>("[data-group]").forEach((el) => {
@@ -254,7 +327,8 @@ export const initPartners = (): (() => void) => {
       ? list.map((f) => `${f.name} (${sizeText(f.size)})`).join(", ")
       : "No file chosen";
     slot.classList.toggle("is-done", list.length > 0);
-    slot.querySelector<HTMLElement>("[data-pick]")!.textContent = list.length ? "Replace" : "Upload";
+    const pickBtn = slot.querySelector<HTMLElement>("[data-pick]")!;
+    pickBtn.querySelector("span")!.textContent = list.length ? "Replace" : "Upload";
     slot.querySelector<HTMLElement>("[data-clear]")!.hidden = list.length === 0;
   };
 
@@ -288,7 +362,7 @@ export const initPartners = (): (() => void) => {
 
   const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   const submitLabel = submitBtn.querySelector<HTMLElement>(".btn-text")!;
-  const uploaded = new WeakMap<File, string>(); // links of files already uploaded, so a retry does not upload them again
+  const uploaded = new WeakMap<File, string>();
   let sending = false;
 
   form.addEventListener("submit", async (e) => {
@@ -298,20 +372,20 @@ export const initPartners = (): (() => void) => {
     const get = (k: string): string => String(data.get(k) ?? "").trim();
     const kind = kindOf();
 
-    if (!kind || !get("name")) return say("Please tell us who you are registering and the name.");
-    if (!get("contact")) return say("Please give a contact person.");
+    if (!kind || !get("name")) return say("Please tell us whether you are registering as a Doctor or Hospital, and your name.");
+    if (!get("contact")) return say("Please specify an authorized contact person.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get("email"))) return say("Please enter a valid email address.");
-    if (get("phone").length < 6) return say("Please enter a phone number we can reach you on.");
-    if (!get("area")) return say("Please enter the area in Dhaka.");
+    if (get("phone").length < 6) return say("Please enter a valid phone number.");
+    if (!get("area")) return say("Please enter the location area in Dhaka.");
     if (!get("regno"))
-      return say(kind === "doctor" ? "Please enter your BMDC registration number." : "Please enter your licence number.");
+      return say(kind === "doctor" ? "Please enter your BMDC registration number." : "Please enter your facility operating licence number.");
     if (kind === "doctor") {
       if (!get("specialty") || !get("degrees")) return say("Please enter your specialty and degrees.");
-      if (!/^\d{1,2}$/.test(get("years"))) return say("Please enter your years of experience.");
-      if (!get("places")) return say("Please enter the hospitals or chambers where you practise.");
+      if (!/^\d{1,2}$/.test(get("years"))) return say("Please enter your years of clinical experience.");
+      if (!get("places")) return say("Please enter the hospitals or chambers where you currently practise.");
     }
     if (kind === "hospital") {
-      if (!get("address")) return say("Please enter the full address.");
+      if (!get("address")) return say("Please enter the facility's full address.");
       if (!/^\d{1,5}$/.test(get("doctorCount")) || Number(get("doctorCount")) < 1) return say("Please enter the approximate number of doctors.");
     }
 
@@ -319,30 +393,29 @@ export const initPartners = (): (() => void) => {
     const missing = slots.find((s) => !files.get(s.dataset.doc!)?.length);
     if (missing) {
       missing.scrollIntoView({ behavior: "smooth", block: "center" });
-      return say(`Please upload: ${missing.querySelector("strong")!.firstChild!.textContent}.`);
+      return say(`Please upload: ${missing.querySelector("strong")!.textContent}.`);
     }
     if (!(form.elements.namedItem("confirm") as HTMLInputElement).checked)
-      return say("Please confirm that your details and documents are true.");
+      return say("Please confirm that your submitted details and credentials are true.");
 
     sending = true;
     submitBtn.disabled = true;
     try {
-      // Upload every file first, then send the application with the links.
       const documents: Record<string, string[]> = {};
       const all = slots.flatMap((s) => files.get(s.dataset.doc!)!.map((f) => ({ slot: s.dataset.doc!.slice(kind.length + 1), f })));
       let done = all.filter(({ f }) => uploaded.has(f)).length;
       for (const { slot, f } of all) {
         if (!uploaded.has(f)) {
           submitLabel.textContent = `Uploading ${done + 1} of ${all.length}…`;
-          say(`Uploading “${f.name}”…`);
+          say(`Uploading credential: “${f.name}”…`);
           uploaded.set(f, await uploadDocument(f));
           done += 1;
         }
         (documents[slot] ??= []).push(uploaded.get(f)!);
       }
 
-      submitLabel.textContent = "Sending…";
-      say("Sending your application…");
+      submitLabel.textContent = "Transmitting application…";
+      say("Transmitting your application to compliance desk…");
       await submitApplication({
         kind,
         name: get("name"),
@@ -363,7 +436,8 @@ export const initPartners = (): (() => void) => {
         documents,
       });
 
-      say("Thank you. Your application and documents were sent. We will check them and email you at the address you gave.", true);
+      say("Thank you. Your partner application and verification documents have been received. Our clinical compliance desk will review them and reach out.", true);
+      showTopToast("Application submitted successfully!");
       form.reset();
       files.clear();
       form.querySelectorAll<HTMLElement>(".doc").forEach(paintSlot);
@@ -373,7 +447,7 @@ export const initPartners = (): (() => void) => {
     } finally {
       sending = false;
       submitBtn.disabled = false;
-      submitLabel.textContent = "Submit application";
+      submitLabel.textContent = "Submit Partner Application";
     }
   });
 

@@ -1,86 +1,103 @@
-import { button } from "../components/button";
-
-const topics: [string, string, string][] = [
-  [
-    "topics",
-    "Questions and answers",
-    "Ask about symptoms, tests or how to find the right specialist. Verified doctors answer with a clear badge, so you always know who is replying. Answers are general information, never a diagnosis.",
-  ],
-  [
-    "",
-    "Patient stories",
-    "Share what a visit was really like, from booking to the wait to the care itself, so the next patient knows what to expect.",
-  ],
-  [
-    "",
-    "Health awareness",
-    "Short articles and tips written by doctors on everyday topics, from seasonal fever and dengue prevention to living with diabetes or high blood pressure.",
-  ],
-  [
-    "",
-    "Events and health camps",
-    "Free screening days, health camps and awareness sessions run by partner hospitals, listed together in one place.",
-  ],
-];
-
-const row = (id: string, title: string, body: string): string => `
-<section class="svc"${id ? ` data-section="${id}"` : ""}>
-  <div class="wrap">
-    <div class="svc-row">
-      <div class="svc-head"><h2>${title}</h2></div>
-      <div class="svc-body">${body}</div>
-    </div>
-  </div>
-</section>`;
+import { icons } from "../icons";
 
 export const renderCommunity = (): string => `
-<div class="wrap">
-  <header class="doc-hero">
-    <h1>Community</h1>
-    <p class="lead">A respectful space where patients, doctors and hospitals share what they know. The Daktarly community opens soon.</p>
+<div class="wrap community-page-wrap">
+  <header class="doc-hero community-hero">
+    <div class="community-hero-badge">
+      <span class="chb-icon">${icons.chat}</span>
+      <span>Daktarly Health Community · Early Preview</span>
+    </div>
+    <h1 class="community-hero-title">A Verified Space for Health & Care</h1>
+    <p class="community-hero-lead">
+      Connecting patients, registered doctors, and hospitals across Bangladesh to discuss health awareness, share patient journeys, and announce free screening camps.
+    </p>
+    <div class="community-hero-actions">
+      <a class="btn btn--solid" href="#/chat">Ask AI Assistant Now ${icons.arrowRight}</a>
+      <a class="btn btn--ghost" href="#/doctors">Meet Verified Doctors</a>
+    </div>
   </header>
 
-  <div class="about-grid">
-    <article class="article">
-      <h2 data-section="why">Why a community</h2>
-      <p>When people in Bangladesh have a health question, they often turn to social media groups or a friend of a friend. The answers come fast, but they are not always right, and it is hard to tell who is giving them.</p>
-      <p>Daktarly’s community is meant to fix that. It sits next to the booking platform, so the people answering are verified doctors and the people asking are patients who can go on to book a visit, all in the same place.</p>
+  <!-- Community Pillars Grid -->
+  <section class="community-topics-section" aria-labelledby="comm-topics-title">
+    <div class="section-head text-center">
+      <span class="section-tag">${icons.spark} Discussion Pillars</span>
+      <h2 class="section-title" id="comm-topics-title">What Happens in the Community</h2>
+      <p class="section-subtitle">A respectful, moderated environment built on medical ethics.</p>
+    </div>
 
-      <h2 data-section="rules">Ground rules</h2>
-      <p>A community only works if people feel safe in it. These are the rules we are starting with.</p>
-      <ul class="points">
-        <li>Be respectful. Disagree with ideas, never with people.</li>
-        <li>No diagnosis between members. Doctors give general information, and nobody replaces a consultation.</li>
-        <li>Keep your privacy. Do not post phone numbers, addresses or medical records.</li>
-        <li>No selling and no promotion of medicines, clinics or treatments.</li>
-        <li>In an emergency, go to the nearest hospital or call 999. Do not wait for a reply.</li>
-      </ul>
-    </article>
+    <div class="community-grid">
+      <div class="comm-card">
+        <div class="comm-icon">${icons.stethoscope}</div>
+        <h3>Verified Doctor Q&A</h3>
+        <p>Ask questions about symptoms, common tests, or finding specialists. BMDC-registered doctors reply with a verified badge so you know advice is credible.</p>
+        <span class="comm-status-pill">Opening Soon</span>
+      </div>
 
-    <aside class="aside-open" aria-label="Who the community is for">
-      <h2>Who it is for</h2>
-      <dl>
-        <dt>Patients</dt>
-        <dd>Ask questions, read honest stories and learn before you book.</dd>
-        <dt>Doctors</dt>
-        <dd>Answer questions and share health advice with a verified badge.</dd>
-        <dt>Hospitals</dt>
-        <dd>Announce health camps and screening days to the people nearby.</dd>
-      </dl>
-    </aside>
-  </div>
-</div>
+      <div class="comm-card">
+        <div class="comm-icon">${icons.user}</div>
+        <h3>Real Patient Experiences</h3>
+        <p>Share what a clinic visit was truly like — from booking to live wait accuracy and treatment care — empowering the next patient with honest insight.</p>
+        <span class="comm-status-pill">Opening Soon</span>
+      </div>
 
-${topics.map(([id, title, text]) => row(id, title, `<p>${text}</p>`)).join("")}
+      <div class="comm-card">
+        <div class="comm-icon">${icons.shield}</div>
+        <h3>Preventive Health Guides</h3>
+        <p>Concise physician-authored tips on everyday health topics: dengue prevention, hypertension management, seasonal allergies, and pediatric nutrition.</p>
+        <span class="comm-status-pill">Active Preview</span>
+      </div>
 
-<section class="svc svc--last" data-section="join">
-  <div class="wrap">
-    <div class="svc-row">
-      <div class="svc-head"><h2>Be part of it</h2></div>
-      <div class="svc-body">
-        <p>The community opens once sign up and log in are ready. Create an account when it does and ask your first question.</p>
-        <div class="svc-actions">${button("Sign up", "#/signup", "link")}${button("Read the FAQ", "#/faq", "link-ink")}</div>
+      <div class="comm-card">
+        <div class="comm-icon">${icons.hospital}</div>
+        <h3>Free Camps & Hospital Events</h3>
+        <p>Discover free diagnostic screening days, blood donation drives, and community wellness workshops organized by partner hospitals across Dhaka.</p>
+        <span class="comm-status-pill">Active Directory</span>
       </div>
     </div>
-  </div>
-</section>`;
+  </section>
+
+  <!-- Community Rules & Safety -->
+  <section class="community-rules-section" aria-labelledby="comm-rules-title">
+    <div class="comm-rules-box">
+      <div class="crb-header">
+        <span class="crb-tag">${icons.shield} Safe Community Standards</span>
+        <h2 id="comm-rules-title">Our Community Principles</h2>
+        <p>To protect patient well-being, our community operates under strict guidelines:</p>
+      </div>
+
+      <div class="crb-grid">
+        <div class="crb-item">
+          <span class="crb-check">${icons.check}</span>
+          <div>
+            <strong>General Guidance Only</strong>
+            <span>Responses are informative and educational. They do not replace formal in-person clinical consultations.</span>
+          </div>
+        </div>
+
+        <div class="crb-item">
+          <span class="crb-check">${icons.check}</span>
+          <div>
+            <strong>Strict Patient Privacy</strong>
+            <span>Never post phone numbers, personal home addresses, prescription images, or sensitive medical IDs publicly.</span>
+          </div>
+        </div>
+
+        <div class="crb-item">
+          <span class="crb-check">${icons.check}</span>
+          <div>
+            <strong>Zero Commercial Promotions</strong>
+            <span>No unverified drug promotion, private commercial sales, or spam. Only verified healthcare listings.</span>
+          </div>
+        </div>
+
+        <div class="crb-item">
+          <span class="crb-check">${icons.check}</span>
+          <div>
+            <strong>Emergency Protocol</strong>
+            <span>In severe or sudden emergencies, call 999 or proceed immediately to the nearest hospital emergency department.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>`;

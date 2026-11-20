@@ -1,7 +1,10 @@
 import "@fontsource-variable/manrope";
 import "./style.css";
+import "./theme-redesign.css";
 import { renderHeader, updateActiveNav } from "./components/header";
 import { renderFooter } from "./components/footer";
+import { renderMobileNav, initMobileNav, updateActiveMobileNav } from "./components/mobileNav";
+import { renderInstallModal, initInstallModal } from "./components/installModal";
 import { renderSearch, initSearch } from "./components/search";
 import { initMega } from "./components/mega";
 import { initFaq } from "./components/faq";
@@ -26,6 +29,7 @@ import { renderReschedule, initReschedule } from "./pages/reschedule";
 import { renderDoctorDetail, initDoctorDetail } from "./pages/doctorDetail";
 import { renderClinics, initClinics } from "./pages/clinics";
 import { renderClinicDetail, initClinicDetail } from "./pages/clinicDetail";
+import { renderHotline } from "./pages/hotline";
 import { initAccountMenu, initButtonPointer, initScrollbar, syncAccountMenu } from "./ui";
 import { authAwarePages, currentRoute, currentSection, idPages, isFocusPage, memberPages, patientPages } from "./router";
 import { getPending, getSession, isAuthReady, isStaff, startAuth } from "./auth";
@@ -33,7 +37,7 @@ import { retryPendingPhoto } from "./photos";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 
-app.innerHTML = `${renderHeader()}<main class="page" id="page"></main>${renderFooter()}${renderSearch()}${renderAuth()}`;
+app.innerHTML = `${renderHeader()}<main class="page" id="page"></main>${renderFooter()}${renderMobileNav()}${renderInstallModal()}${renderSearch()}${renderAuth()}`;
 
 const page = document.querySelector<HTMLElement>("#page")!;
 const backLink = document.querySelector<HTMLAnchorElement>("#back-link")!;
@@ -69,6 +73,7 @@ const pages: Record<string, Page> = {
   review: { render: renderReview, init: initReview },
   staff: { render: renderStaff, init: initStaff },
   admin: { render: renderAdminList, init: initAdminList },
+  hotline: { render: renderHotline },
 };
 
 let cleanup: (() => void) | null = null;
@@ -134,6 +139,7 @@ const render = (): void => {
   if (route.path === lastPath && !otherId) {
     scrollToSection(section, true);
     updateActiveNav();
+    updateActiveMobileNav();
     return;
   }
   lastPath = route.path;
@@ -141,6 +147,7 @@ const render = (): void => {
 
   // Focus pages show only a Back button instead of the logo and menu.
   document.body.classList.toggle("is-focus", focus);
+  document.body.classList.toggle("is-chat-page", route.path === "chat");
   const here = location.hash.split("?")[0];
   if (!goingBack && trail[trail.length - 1] !== here) trail.push(here);
   if (trail.length > 30) trail.shift();
@@ -168,6 +175,7 @@ const render = (): void => {
 
   document.title = route.path === "home" ? "Daktarly" : `${route.label} · Daktarly`;
   updateActiveNav();
+  updateActiveMobileNav();
   requestAnimationFrame(() => scrollToSection(section, false));
 };
 
@@ -184,6 +192,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 
 window.addEventListener("daktarly-auth", () => {
   syncAccountMenu();
+  updateActiveMobileNav();
   void retryPendingPhoto();
   const path = currentRoute().path;
   // Logging out on a members-only page goes back to the home page.
@@ -284,7 +293,7 @@ document.addEventListener("click", (e) => {
 
 // Text boxes: the outline stroke draws itself from the exact point the pointer enters,
 // runs both ways around the box and meets at the far side.
-const STROKE_BOXES = ".field input, .field select, .field textarea, .rv-form textarea, .cl-search input, .filters input";
+const STROKE_BOXES = ".field input, .field select, .field textarea, .rv-form textarea, .cl-search input, .filters input, .auth-panel input, .auth-view input";
 document.addEventListener("pointerover", (event) => {
   const box = (event.target as Element | null)?.closest<HTMLElement>(STROKE_BOXES);
   if (!box) return;
@@ -296,9 +305,23 @@ document.addEventListener("pointerover", (event) => {
   const far = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y));
   box.style.setProperty("--fx", `${x}px`);
   box.style.setProperty("--fy", `${y}px`);
-  box.style.setProperty("--sr-max", `${Math.ceil(far) + 4}px`);
+  box.style.setProperty("--sr-max", `${Math.max(1400, Math.ceil(far) + 12)}px`);
+});
+
+document.addEventListener("focusin", (event) => {
+  const box = (event.target as Element | null)?.closest<HTMLElement>(STROKE_BOXES);
+  if (!box) return;
+  const rect = box.getBoundingClientRect();
+  const x = rect.width ? rect.width / 2 : 160;
+  const y = rect.height ? rect.height / 2 : 24;
+  const far = Math.hypot(x, y);
+  box.style.setProperty("--fx", `${x}px`);
+  box.style.setProperty("--fy", `${y}px`);
+  box.style.setProperty("--sr-max", `${Math.max(1400, Math.ceil(far) + 12)}px`);
 });
 initButtonPointer();
 initAccountMenu();
 initScrollbar();
 initSearch();
+initMobileNav();
+initInstallModal();

@@ -1,9 +1,9 @@
 // Placeholder organization details. Replace when real ones exist.
 export const org = {
   name: "Daktarly",
-  phone: "+880 1234 567 890",
-  phoneHref: "+8801234567890",
-  email: "hello@daktarly.example",
+  phone: "01731052442",
+  phoneHref: "+8801731052442",
+  email: "ifaz.software.eng@gmail.com",
   // Copyright starts here; the end year follows the current year automatically.
   foundedYear: 2026,
 };

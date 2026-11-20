@@ -1,10 +1,11 @@
-Daktarly Version 1.0.2
+Daktarly Version 1.0.3
 
 Changes in this build:
-- Restored the Super Admin doctor-preview report experience as an animated rounded report card.
-- Added an eye control and a Read the report action that expands the full report details.
-- Report details show the received date/time and the 24-hour doctor-notification expiry time.
-- Added doctor profile photos beside names in the Super Admin doctor list, with the existing avatar fallback.
-- The doctor list and hospital list show 10 entries by default; searching displays all matching results in the scrollable list.
-- Kept Home, Queue and Patient View free of report indicators; the active report indicator remains on the doctor's profile/account control only.
-- Kept the dedicated Reports area inside the doctor's Admin panel.
+- Doctor and hospital registration approval flow with review decision pages and rejection reason handling.
+- Unified modern theme redesign across patient, doctor, and hospital profiles, dashboards, and review panels.
+- Mobile and desktop search modal optimization with responsive scope containment, trending tags, and symmetrical alignment.
+- Responsive mobile AI chat experience with unauthenticated vertical scrolling and locked full-screen app view for logged-in sessions.
+- Bi-directional smooth accordion collapse transitions for FAQ and questions.
+- Pure white input backgrounds with animated focus glow and elimination of yellow autofill tint across all authentication forms.
+- Optical alignment and centering for visited search query pills and clock icons.
+- Normalized banner clearance gaps below the navigation bar and balanced footer transitions on doctor and clinic profile pages.

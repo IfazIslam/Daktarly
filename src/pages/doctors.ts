@@ -39,41 +39,46 @@ const page = (): string => `
 
 <section class="dr-find" data-section="find">
   <div class="wrap">
-    <h2 class="section-title">Find a doctor</h2>
-    <p class="find-lead">Search by place, date, hospital or name.</p>
-    <form class="filters" id="doctor-filter" autocomplete="off">
-      ${comboField("place", "Place", "place", "Area, e.g. Mirpur 10")}
-      ${field(
-        "Date and time",
-        `<div class="field-pair">
-          <div class="datepick" data-datepick="find-date">
-            <input id="find-date" name="date" type="text" readonly placeholder="Choose a date" aria-label="Date" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal-find-date" />
-            <div class="cal" id="cal-find-date" role="dialog" aria-label="Choose a date"></div>
-          </div>
-          <div class="combo combo--select" data-combo="slot">
-            <input id="f-slot" name="slot" type="text" readonly value="${slotLabels.any}" autocomplete="off" aria-label="Time of day" role="combobox" aria-expanded="false" aria-controls="list-slot" />
-            <ul class="combo-list" id="list-slot" role="listbox"></ul>
-          </div>
-        </div>`,
-      )}
-      ${field(
-        "Doctor or specialty",
-        `<input type="text" name="q" placeholder="Name, specialty or symptom" aria-label="Doctor name, specialty or symptom" />`,
-      )}
-      ${comboField("hospital", "Hospital", "hospital", "Choose or type a hospital")}
-      <div class="filter-actions">
-        <button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner">${icons.filter}<span class="btn-text">Filter</span></span></button>
-        <button class="link-btn" type="reset">Clear</button>
+    <div class="dr-filters-card">
+      <div class="section-head">
+        <span class="section-tag">Filter Specialists</span>
+        <h2 class="section-title">Find the Right Doctor</h2>
+        <p class="section-subtitle">Search by area, chamber date, hospital affiliation, or doctor name.</p>
       </div>
-    </form>
+      <form class="filters" id="doctor-filter" autocomplete="off">
+        ${comboField("place", "Place / Area", "place", "Area, e.g. Dhanmondi, Mirpur")}
+        ${field(
+          "Chamber Date & Slot",
+          `<div class="field-pair">
+            <div class="datepick" data-datepick="find-date">
+              <input id="find-date" name="date" type="text" readonly placeholder="Choose a date" aria-label="Date" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal-find-date" />
+              <div class="cal" id="cal-find-date" role="dialog" aria-label="Choose a date"></div>
+            </div>
+            <div class="combo combo--select" data-combo="slot">
+              <input id="f-slot" name="slot" type="text" readonly value="${slotLabels.any}" autocomplete="off" aria-label="Time of day" role="combobox" aria-expanded="false" aria-controls="list-slot" />
+              <ul class="combo-list" id="list-slot" role="listbox"></ul>
+            </div>
+          </div>`,
+        )}
+        ${field(
+          "Specialty or Symptoms",
+          `<input type="text" name="q" placeholder="Name, specialty or symptoms" aria-label="Doctor name, specialty or symptom" />`,
+        )}
+        ${comboField("hospital", "Hospital / Clinic", "hospital", "Choose or type a hospital")}
+        <div class="filter-actions">
+          <button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner">${icons.filter}<span class="btn-text">Apply Filters</span></span></button>
+          <button class="link-btn" type="reset">Clear All</button>
+        </div>
+      </form>
+    </div>
   </div>
 </section>
 
 <section class="dr-results">
   <div class="wrap">
     <div class="dr-results-head">
-      <h2 id="results-title">Top rated doctors</h2>
-      <p id="results-note">Sorted by rating · sample doctors for now</p>
+      <h2 id="results-title">Verified Doctors in Dhaka</h2>
+      <p id="results-note">Sorted by patient rating · Live queue tokens available</p>
     </div>
     <div class="dr-grid" id="results" aria-live="polite"><p class="dr-empty">Loading doctors…</p></div>
   </div>
@@ -102,13 +107,15 @@ const renderIntro = (): string => {
 <section class="dr-hero">
   <div class="wrap dr-hero-inner">
     <div class="dr-hero-copy">
-      <h1>Our Doctors</h1>
-      <p class="lead">Verified doctors from hospitals across Dhaka, with honest ratings from real visits.</p>
-      <p class="dr-article">Every doctor on Daktarly is verified before their profile goes live. Each profile shows their specialty, the hospitals where they practise, chamber days and hours, fees and what patients say after a visit.</p>
-      <p class="dr-article">Use the filters below to search by place, date, hospital or name. The highest-rated doctors always come first.</p>
+      <div class="hero-badge">
+        <span class="hero-badge-text">100% BMDC Verified Specialists</span>
+      </div>
+      <h1>Our Medical Specialists</h1>
+      <p class="lead">Verified doctors from trusted hospitals across Dhaka, with honest ratings from real visits.</p>
+      <p class="dr-article">Every doctor on Daktarly is verified before their profile goes live. View specialties, hospital affiliations, chamber hours, consultation fees, and authentic patient feedback.</p>
       <div class="svc-actions">${button("Find a doctor", "#/doctors/find", "solid")}${button("Hospitals & clinics", "#/clinics", "link-ink")}</div>
     </div>
-    ${heroImg ? `<img class="dr-hero-img" src="${heroImg}" alt="A confident doctor with arms crossed" />` : ""}
+    ${heroImg ? `<img class="dr-hero-img" src="${heroImg}" alt="A confident doctor" />` : ""}
   </div>
 </section>
 

@@ -1,50 +1,139 @@
 import { aboutFaqs } from "../content";
 import { renderFaqList } from "../components/faq";
-import { button } from "../components/button";
+import { icons } from "../icons";
 
 export const renderAbout = (): string => `
-<div class="wrap">
-  <header class="doc-hero">
-    <h1>About Daktarly</h1>
-    <p class="lead">A universal appointment and doctor-rating platform, built for the way people in Bangladesh actually see a doctor.</p>
+<div class="wrap about-page-wrap">
+  <header class="doc-hero about-hero">
+    <div class="about-hero-badge">
+      <span>Mission &amp; Platform Vision · Dhaka, Bangladesh</span>
+    </div>
+    <h1 class="about-hero-title">Healthcare Designed Around Patient Time</h1>
+    <p class="about-hero-lead">
+      Daktarly connects patients with registered doctors and trusted hospitals, eliminating waiting room uncertainty through real-time queue tracking and verified reviews.
+    </p>
   </header>
 
-  <div class="about-grid">
-    <article class="article">
-      <h2 data-section="why-we-started">Why we started</h2>
-      <p>Booking a doctor in Bangladesh often means a phone call, a serial number and a guess. You may be told to come at a certain time, then wait for hours without knowing how many people are ahead of you. If you book the night before, you cannot see when your turn will really come.</p>
-      <p>Choosing is just as hard. It is difficult to compare doctors or hospitals, and honest feedback from other patients is scattered across social media posts and word of mouth.</p>
+  <!-- Core Pillars Grid -->
+  <section class="about-pillars" aria-label="Core Pillars">
+    <div class="pillars-grid">
+      <div class="pillar-card">
+        <h3>Zero Wait Guesswork</h3>
+        <p>Live countdown tokens allow you to arrive right when the doctor is ready, saving hours of unnecessary clinic waiting.</p>
+      </div>
 
-      <h2 data-section="what-we-build">What we are building</h2>
-      <p>Daktarly is a single platform where hospitals and doctors register, and where patients book, wait and review. A hospital adds its doctors and services. A doctor who works at several hospitals appears once, with every place they practise. Patients can compare them, book a slot and follow a live countdown to their turn.</p>
-      <p>That countdown is the heart of the project. It is based on the confirmed appointments ahead of you and how long the doctor usually takes, and it keeps updating through the day so you can arrive close to your time instead of sitting in a waiting room.</p>
+      <div class="pillar-card">
+        <h3>100% Verified Providers</h3>
+        <p>Every listed doctor is verified with BMDC registration credentials, hospital affiliations, and transparent fees.</p>
+      </div>
 
-      <h2 data-section="trust">How we keep it trustworthy</h2>
-      <p>Every hospital and doctor is verified before they go live. Reviews can only come from patients who completed a booked visit, and the people being reviewed can reply but not delete. Ratings also reflect how accurate the wait estimate was, so respecting patients’ time becomes part of a good reputation.</p>
+      <div class="pillar-card">
+        <h3>Authentic Patient Reviews</h3>
+        <p>Ratings can only be submitted by patients with verified, completed appointments. No fake reviews, ever.</p>
+      </div>
 
-      <h2 data-section="today">Where we are today</h2>
-      <p>Daktarly is a university project, still in development. We are designing the booking flow, the live wait estimate and the registration process for hospitals and doctors. A chat assistant, powered by Google’s Gemini through Google AI Studio, is planned to help people describe how they feel and find the right specialist. It will not diagnose, and it is not for emergencies.</p>
+      <div class="pillar-card">
+        <h3>24/7 AI Health Companion</h3>
+        <p>Intelligent triage powered by Google Gemini to help you describe symptoms and find the right specialist.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Mission & Story -->
+  <div class="about-layout-grid">
+    <article class="about-main-article">
+      <section class="about-story-card" data-section="why-we-started">
+        <div class="asc-tag">The Challenge</div>
+        <h2>Why we started Daktarly</h2>
+        <p>
+          Booking a doctor in Bangladesh has traditionally meant making multiple phone calls, receiving an uncertain serial number, and waiting for hours in crowded clinics without knowing how many patients are ahead.
+        </p>
+        <p>
+          Comparing specialists has been equally challenging, with reliable patient feedback scattered across social media or word of mouth. We founded Daktarly to bring dignity, transparency, and clarity to everyday healthcare visits.
+        </p>
+      </section>
+
+      <section class="about-story-card" data-section="what-we-build">
+        <div class="asc-tag">The Solution</div>
+        <h2>What we are building</h2>
+        <p>
+          Daktarly is a unified platform where hospitals and doctors register, and where patients discover care, reserve verified slots, and track their appointments live on their phones.
+        </p>
+        <p>
+          The live token queue is the heart of Daktarly: calculated from confirmed appointments and the doctor’s real-time consultation pace, it updates continuously so you can leave home at the optimal moment.
+        </p>
+      </section>
+
+      <section class="about-story-card" data-section="trust">
+        <div class="asc-tag">Integrity</div>
+        <h2>How we keep the platform trustworthy</h2>
+        <p>
+          Trust is non-negotiable in healthcare. Every hospital partner and practicing physician undergoes credential verification before going live.
+        </p>
+        <p>
+          Reviews are strictly tied to completed visits. Providers can publicly reply to patient feedback but cannot edit or delete reviews. Our ratings also evaluate queue punctuality, encouraging timely patient care.
+        </p>
+      </section>
+
+      <section class="about-story-card" data-section="today">
+        <div class="asc-tag">Development</div>
+        <h2>Where we stand today</h2>
+        <p>
+          Daktarly is an active development initiative. We are continually refining the live wait estimator, expanding diagnostic partner networks, and enhancing our AI assistant.
+        </p>
+        <p>
+          Our assistant helps patients formulate questions and identify the right specialty. It does not provide medical diagnoses or replace clinical examinations.
+        </p>
+      </section>
     </article>
 
-    <aside class="aside-open" aria-label="At a glance">
-      <h2>At a glance</h2>
-      <dl>
-        <dt>For patients</dt>
-        <dd>Compare, book and see your live wait time.</dd>
-        <dt>For doctors</dt>
-        <dd>One profile across every hospital you work at.</dd>
-        <dt>For hospitals</dt>
-        <dd>Register, add your doctors and services, and gather patient reviews.</dd>
-      </dl>
-      <div class="svc-actions">${button("See our services", "#/services", "link")}</div>
+    <aside class="about-sidebar" aria-label="At a glance summary">
+      <div class="about-glance-card">
+        <span class="agc-tag">Ecosystem</span>
+        <h2>At a glance</h2>
+        <div class="agc-items">
+          <div class="agc-item">
+            <span class="agc-role">For Patients</span>
+            <p>Search doctors, reserve confirmed tokens, track real-time queue status, and store medical records safely.</p>
+          </div>
+          <div class="agc-item">
+            <span class="agc-role">For Doctors</span>
+            <p>One unified profile managing chamber schedules across multiple hospital affiliations with automated queues.</p>
+          </div>
+          <div class="agc-item">
+            <span class="agc-role">For Hospitals</span>
+            <p>Digital department listings, staff management, streamlined patient intake, and verified institutional reviews.</p>
+          </div>
+        </div>
+        <div class="agc-actions">
+          <a class="btn btn--solid agc-btn" href="#/services">Explore All Services ${icons.arrowRight}</a>
+          <a class="btn btn--ghost agc-btn-ghost" href="#/doctors">Browse Doctors</a>
+        </div>
+      </div>
     </aside>
   </div>
 </div>
 
-<section class="faq-section" data-section="questions">
+<!-- Common Questions Section with Generous Padding -->
+<section class="about-faq-section" data-section="questions" aria-labelledby="about-faq-title">
   <div class="wrap">
-    <h2 class="section-title">Common questions</h2>
-    ${renderFaqList(aboutFaqs, "faq")}
-    <div class="svc-actions">${button("See all questions", "#/faq", "link-ink")}</div>
+    <div class="section-head text-center">
+      <span class="section-tag">Knowledge Base</span>
+      <h2 class="section-title" id="about-faq-title">Frequently Asked Questions</h2>
+      <p class="section-subtitle">Common questions about appointments, live tokens, doctors, and hospital partnerships.</p>
+    </div>
+
+    <div class="faq-container">
+      ${renderFaqList(aboutFaqs, "faq")}
+    </div>
+
+    <div class="faq-footer-action">
+      <a class="btn btn--ghost" href="#/faq">
+        <span class="btn-inner">
+          <span class="btn-text">View Complete FAQ Directory</span>
+          <span class="btn-arrow">${icons.arrowRight}</span>
+        </span>
+      </a>
+    </div>
   </div>
 </section>`;

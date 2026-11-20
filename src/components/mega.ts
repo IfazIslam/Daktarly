@@ -1,5 +1,4 @@
 import { aboutFaqs } from "../content";
-import { serviceSections } from "../pages/services";
 
 interface MegaLink {
   label: string;
@@ -15,19 +14,41 @@ interface MegaGroup {
 const data: Record<string, MegaGroup[]> = {
   home: [
     {
+      heading: "Explore Daktarly",
       links: [
-        { label: "Highlights", href: "#/home", blurb: "What Daktarly offers at a glance" },
-        { label: "About Daktarly", href: "#/home/about-daktarly", blurb: "Who we are, in numbers" },
-        { label: "Why Daktarly", href: "#/home/why-daktarly", blurb: "Why people choose us" },
-        { label: "Diagnosis", href: "#/home/diagnosis", blurb: "From consultation to results" },
-        { label: "Tests", href: "#/home/test", blurb: "Test from where you are" },
-        { label: "Healthcare anywhere", href: "#/home/anytime", blurb: "Care at any hour" },
+        { label: "Doctor Appointments", href: "#/doctors", blurb: "500+ BMDC verified specialists across Dhaka" },
+        { label: "Chambers & Hospitals", href: "#/clinics", blurb: "Leading multi-specialty clinics and diagnostic centers" },
+        { label: "Live Queue & Serial", href: "#/home/steps", blurb: "Real-time token queue tracking with zero waiting" },
+        { label: "Emergency Hotline", href: "#/hotline", blurb: "24/7 verified urgent medical assistance" },
+      ],
+    },
+    {
+      heading: "Healthcare Platform",
+      links: [
+        { label: "Core Healthcare Services", href: "#/home/services", blurb: "Instant booking, lab reports and digital records" },
+        { label: "Why Choose Daktarly", href: "#/home/why-daktarly", blurb: "Verified doctors, transparent fees and patient reviews" },
+        { label: "AI Care Companion", href: "#/chat", blurb: "Symptom triage and personalized doctor recommendations" },
+        { label: "Install Mobile App", href: "#/home/app", blurb: "Installable PWA for iOS & Android devices" },
       ],
     },
   ],
   services: [
     {
-      links: serviceSections.map(([id, label]) => ({ label, href: `#/services/${id}` })),
+      heading: "Patient Solutions",
+      links: [
+        { label: "Appointment Booking", href: "#/services/booking", blurb: "Direct chamber scheduling without phone queues" },
+        { label: "Live Queue Tracking", href: "#/services/live-queue", blurb: "Real-time token countdown before arriving" },
+        { label: "Hospitals & Doctors Directory", href: "#/services/doctors", blurb: "Verified specialist chambers and OPD slots" },
+        { label: "Ratings & Patient Reviews", href: "#/services/ratings", blurb: "Authentic feedback from verified visits" },
+      ],
+    },
+    {
+      heading: "Care Infrastructure",
+      links: [
+        { label: "How Daktarly Works", href: "#/services/how-it-works", blurb: "4-step seamless healthcare journey" },
+        { label: "Gemini AI Health Companion", href: "#/services/chat", blurb: "Smart symptom triage and medical referrals" },
+        { label: "Hospital & Clinic Portal", href: "#/services/partners", blurb: "Unified administrative management for doctors" },
+      ],
     },
   ],
   community: [
@@ -77,22 +98,27 @@ const renderGroups = (groups: MegaGroup[]): string =>
     )
     .join("")}</div>`;
 
-// Hovering a page in the navbar drops a preview of that page's sections (cropped in from the top).
+// Hovering a page in the navbar drops a preview of that page's sections (with 1.3s deliberate hover delay).
 export const initMega = (): void => {
   const mega = document.querySelector<HTMLElement>("#mega")!;
+  const backdrop = document.querySelector<HTMLElement>("#mega-backdrop");
   const links = [...document.querySelectorAll<HTMLAnchorElement>(".nav-link")];
   let timer = 0;
+  let openTimer = 0;
   let current = "";
 
   const close = (): void => {
     window.clearTimeout(timer);
+    window.clearTimeout(openTimer);
     mega.classList.remove("is-open");
+    document.body.classList.remove("has-mega-open");
     mega.inert = true;
     current = "";
   };
 
   const open = (route: string): void => {
     window.clearTimeout(timer);
+    window.clearTimeout(openTimer);
     const groups = data[route];
     // Signed-in patients have an app home, not the introduction, so there is nothing to preview.
     if (!groups || (route === "home" && document.body.classList.contains("is-app"))) return close();
@@ -102,25 +128,46 @@ export const initMega = (): void => {
     }
     mega.inert = false;
     mega.classList.add("is-open");
+    document.body.classList.add("has-mega-open");
+  };
+
+  const scheduleOpen = (route: string): void => {
+    window.clearTimeout(timer);
+    window.clearTimeout(openTimer);
+    // Responsive hover delay: deliberate and fast without accidental flickering
+    if (mega.classList.contains("is-open")) {
+      open(route);
+    } else {
+      openTimer = window.setTimeout(() => open(route), 650);
+    }
   };
 
   const scheduleClose = (): void => {
+    window.clearTimeout(openTimer);
     window.clearTimeout(timer);
-    timer = window.setTimeout(close, 220);
+    timer = window.setTimeout(close, 380);
   };
 
   links.forEach((link) => {
     const route = link.dataset.route!;
-    link.addEventListener("mouseenter", () => open(route));
-    link.addEventListener("focus", () => open(route));
-    link.addEventListener("mouseleave", scheduleClose);
+    link.addEventListener("mouseenter", () => scheduleOpen(route));
+    link.addEventListener("focus", () => scheduleOpen(route));
+    link.addEventListener("mouseleave", () => {
+      window.clearTimeout(openTimer);
+      scheduleClose();
+    });
     link.addEventListener("click", close);
   });
-  mega.addEventListener("mouseenter", () => window.clearTimeout(timer));
+
+  mega.addEventListener("mouseenter", () => {
+    window.clearTimeout(timer);
+    window.clearTimeout(openTimer);
+  });
   mega.addEventListener("mouseleave", scheduleClose);
   mega.addEventListener("click", (e) => {
     if ((e.target as Element).closest("a")) close();
   });
+  backdrop?.addEventListener("click", close);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") close();
   });

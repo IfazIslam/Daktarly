@@ -63,17 +63,24 @@ export const initAccountMenu = (): void => {
   });
 };
 
-// Scrollbar is only visible while the page is scrolling.
+// Scrollbar is only visible while the page or any scrollable container is scrolling.
 export const initScrollbar = (): void => {
   let timer = 0;
-  window.addEventListener(
+  document.addEventListener(
     "scroll",
-    () => {
+    (e) => {
       document.documentElement.classList.add("is-scrolling");
+      const target = e.target as HTMLElement | null;
+      if (target && target.classList && target !== (document as unknown)) {
+        target.classList.add("is-scrolling");
+      }
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => document.documentElement.classList.remove("is-scrolling"), 900);
+      timer = window.setTimeout(() => {
+        document.documentElement.classList.remove("is-scrolling");
+        if (target && target.classList) target.classList.remove("is-scrolling");
+      }, 900);
     },
-    { passive: true },
+    { capture: true, passive: true },
   );
 };
 

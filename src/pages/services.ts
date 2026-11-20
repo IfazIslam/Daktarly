@@ -1,151 +1,229 @@
-import { button } from "../components/button";
+import { icons } from "../icons";
 
 export const serviceSections: [string, string][] = [
-  ["how-it-works", "How it works"],
-  ["booking", "Appointment booking"],
-  ["live-queue", "Live wait time"],
-  ["doctors", "Hospitals and doctors"],
-  ["ratings", "Ratings and reviews"],
-  ["chat", "AI chat"],
-  ["partners", "For hospitals"],
+  ["how-it-works", "How It Works"],
+  ["booking", "Appointment Booking"],
+  ["live-queue", "Live Wait Time"],
+  ["doctors", "Hospitals & Doctors"],
+  ["ratings", "Ratings & Reviews"],
+  ["chat", "AI Chatbot"],
+  ["partners", "For Hospitals"],
 ];
 
-const points = (items: string[]): string =>
-  `<ul class="points">${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
-
-const step = (n: string, title: string, text: string): string =>
-  `<div class="step"><span class="step-num">${n}</span><h3>${title}</h3><p>${text}</p></div>`;
-
-const row = (id: string, title: string, body: string, tag = ""): string => `
-<section class="svc" data-section="${id}">
-  <div class="wrap">
-    <div class="svc-row">
-      <div class="svc-head">${tag}<h2>${title}</h2></div>
-      <div class="svc-body">${body}</div>
-    </div>
-  </div>
-</section>`;
-
-const example = `
-  <div class="example" aria-label="Example of the live wait screen">
-    <p class="example-label">Example · Dr. Nusrat Jahan, General Medicine</p>
-    <dl>
-      <div><dt>Until your turn</dt><dd>2h 15m</dd></div>
-      <div><dt>Your serial</dt><dd>No. 8</dd></div>
-      <div><dt>Patients ahead</dt><dd>7</dd></div>
-      <div><dt>Arrive by</dt><dd>6:40 PM</dd></div>
-    </dl>
-  </div>`;
-
 export const renderServices = (): string => `
-<div class="wrap">
-  <header class="doc-hero">
-    <h1>Services</h1>
-    <p class="lead">Daktarly is a universal booking platform for hospitals and doctors in Bangladesh. Book an appointment, see how long you will really wait, and read honest ratings before you choose.</p>
-    <nav class="chips" aria-label="Services sections">
-      ${serviceSections.map(([id, label]) => `<a class="chip" href="#/services/${id}">${label}</a>`).join("")}
+<div class="wrap services-page-wrap">
+  <header class="doc-hero services-hero">
+    <div class="services-hero-badge">
+      <span>Comprehensive Digital Healthcare</span>
+    </div>
+    <h1 class="services-hero-title">Patient-First Healthcare Solutions</h1>
+    <p class="services-hero-lead">
+      From online doctor discovery to real-time token queues and digital report delivery, Daktarly makes every step of your health journey effortless.
+    </p>
+
+    <nav class="services-chips" aria-label="Services Navigation">
+      ${serviceSections.map(([id, label]) => `<a class="services-chip" href="#/services/${id}">${label}</a>`).join("")}
     </nav>
   </header>
-</div>
 
-<section class="svc" data-section="how-it-works">
-  <div class="wrap">
-    <div class="svc-row svc-row--stack">
-      <div class="svc-head"><h2>How Daktarly works</h2></div>
-      <div class="svc-body">
-        <p>Four steps take you from “I need a doctor” to a visit you can plan your day around.</p>
-        <div class="steps">
-          ${step("01", "Find", "Search by doctor, specialty, hospital or symptom, and compare ratings and fees.")}
-          ${step("02", "Book", "Pick an open slot on the doctor’s calendar and confirm. Your serial number arrives at once.")}
-          ${step("03", "Track", "Watch a live countdown to your turn and see when you should leave home.")}
-          ${step("04", "Visit and rate", "See the doctor, then rate the visit so the next patient can choose better.")}
+  <!-- How It Works Section -->
+  <section class="services-block" data-section="how-it-works" aria-labelledby="hiw-title">
+    <div class="section-head text-center">
+      <span class="section-tag">4 Simple Steps</span>
+      <h2 class="section-title" id="hiw-title">How Daktarly Works</h2>
+      <p class="section-subtitle">A seamless journey from initial symptom check to doctor consultation.</p>
+    </div>
+
+    <div class="services-step-grid">
+      <div class="svc-step-card">
+        <span class="svc-step-num">01</span>
+        <h3>Find</h3>
+        <p>Search verified specialists by hospital, department, symptom, or chamber availability. Compare transparent consultation fees.</p>
+      </div>
+
+      <div class="svc-step-card">
+        <span class="svc-step-num">02</span>
+        <h3>Book</h3>
+        <p>Pick an available slot on the physician's real calendar. Your verified serial token is generated immediately online.</p>
+      </div>
+
+      <div class="svc-step-card">
+        <span class="svc-step-num">03</span>
+        <h3>Track</h3>
+        <p>Watch a live countdown of patients ahead of you. Arrive at the clinic right when your turn approaches.</p>
+      </div>
+
+      <div class="svc-step-card">
+        <span class="svc-step-num">04</span>
+        <h3>Consult &amp; Review</h3>
+        <p>Complete your medical consultation, receive digital summaries, and leave an authentic review to help other patients.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Feature Showcase Cards -->
+  <div class="services-feature-cards">
+
+    <!-- Card 1: Booking -->
+    <section class="svc-showcase-card" data-section="booking">
+      <div class="ssc-copy">
+        <span class="ssc-tag">Direct Scheduling</span>
+        <h2>Book from your phone, skip the phone queue</h2>
+        <p>
+          No more busy telephone lines or early-morning clinic queues. On Daktarly, real-time appointments are confirmed directly with doctor chamber staff.
+        </p>
+        <ul class="ssc-points">
+          <li>Live slot availability updated by each doctor</li>
+          <li>Instant confirmed digital serial token</li>
+          <li>Reschedule or cancel directly from your profile</li>
+          <li>Single unified account across all Dhaka hospitals</li>
+        </ul>
+        <div class="ssc-actions">
+          <a class="btn btn--solid" href="#/doctors">Book an Appointment ${icons.arrowRight}</a>
         </div>
       </div>
-    </div>
-  </div>
-</section>
-
-${row(
-  "booking",
-  "Book from your phone, not a phone queue",
-  `<p>In most places an appointment still means calling a number, queueing in person or hoping a serial number holds. On Daktarly you choose a doctor, pick a slot and get your confirmation online.</p>
-   ${points([
-     "Real slots, set by each doctor",
-     "A confirmed serial number the moment you book",
-     "Change or cancel without calling anyone",
-     "One account for every registered hospital",
-   ])}
-   <div class="svc-actions">${button("Order Now", "#/login", "link")}${button("How it works", "#/services/how-it-works", "link-ink")}</div>`,
-)}
-
-${row(
-  "live-queue",
-  "Know when to leave home",
-  `<p>Book tonight and Daktarly shows a live countdown to your turn tomorrow: how many patients are ahead of you and roughly when you should arrive. The estimate updates as the doctor’s day unfolds, so a slow morning does not leave you sitting in a waiting room.</p>
-   ${points([
-     "A countdown to your turn",
-     "A suggested arrival time",
-     "Updates as earlier appointments finish",
-     "A reminder when you are almost next",
-   ])}
-   ${example}`,
-)}
-
-${row(
-  "doctors",
-  "One platform, many hospitals",
-  `<p>Hospitals register on Daktarly and add their own doctors. Doctors who practise at several hospitals can list them all on one profile. Patients see what each hospital offers and how its patients rate it, all in the same place.</p>
-   ${points([
-     "Profiles with specialty, hospital, chamber hours and fees",
-     "Hospital pages listing departments and services",
-     "Doctors who work at several hospitals appear once",
-     "Side-by-side comparison before you book",
-   ])}
-   <div class="svc-actions">${button("Meet our doctors", "#/doctors", "link")}</div>`,
-)}
-
-${row(
-  "ratings",
-  "Choose with real feedback",
-  `<p>After a visit, patients rate the doctor and the hospital. Only people who completed a booked appointment can review, so ratings come from real visits. Each rating also reflects how accurate the wait estimate was.</p>
-   ${points([
-     "Reviews from verified visits only",
-     "Separate ratings for doctors and hospitals",
-     "A wait-time accuracy score",
-     "Doctors can reply, but not delete",
-   ])}`,
-)}
-
-${row(
-  "chat",
-  "Ask before you book",
-  `<p>Not sure which kind of doctor you need? Describe how you feel in the chat and Daktarly will suggest a specialty to look for and answer questions about the platform. During development the assistant runs on Google’s Gemini through Google AI Studio.</p>
-   <p>It does not diagnose and it is not for emergencies. If it is urgent, go to the nearest hospital or call 999.</p>
-   <div class="svc-actions">${button("Open chat", "#/chat", "link-ink")}</div>`,
-  '<span class="tag">Coming soon</span>',
-)}
-
-${row(
-  "partners",
-  "For hospitals and doctors",
-  `<p>Daktarly grows through verified partners. Read how registration works, apply with your details and documents, and once our team has verified everything you can add your doctors, services and schedules.</p>
-   ${points([
-     "Apply from the footer of any page",
-     "Every hospital and doctor is verified",
-     "Add doctors, departments and schedules once approved",
-     "Reach patients across the country",
-   ])}
-   <div class="svc-actions">${button("Register your hospital or practice", "#/partners/apply", "link")}</div>`,
-)}
-
-<section class="svc svc--last">
-  <div class="wrap">
-    <div class="svc-row">
-      <div class="svc-head"><h2>Ready to book your next appointment?</h2></div>
-      <div class="svc-body">
-        <p>Log in to find a doctor and see how long you will wait.</p>
-        <div class="svc-actions">${button("Order Now", "#/login", "link")}</div>
+      <div class="ssc-visual">
+        <div class="ssc-preview-box ssc-preview-box--token">
+          <div class="spb-token-badge">
+            <span class="spb-lbl">Digital Appointment Token</span>
+            <span class="spb-num">#12</span>
+            <span class="spb-doc">Prof. Dr. M. Rahman · Medicine</span>
+          </div>
+          <div class="spb-status-pill">
+            <span class="topbar-pulse"></span> Confirmed Online
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <!-- Card 2: Live Queue -->
+    <section class="svc-showcase-card svc-showcase-card--flip" data-section="live-queue">
+      <div class="ssc-copy">
+        <span class="ssc-tag">Real-Time Queue</span>
+        <h2>Know exactly when to leave home</h2>
+        <p>
+          Track the live countdown to your appointment. See exactly how many patients are ahead and view your estimated arrival time calculated from the doctor's consultation pace.
+        </p>
+        <ul class="ssc-points">
+          <li>Dynamic countdown to your consultation turn</li>
+          <li>Smart arrival estimation based on active clinic pace</li>
+          <li>Instant mobile alerts when you are 2 patients away</li>
+          <li>No more crowded, stressful waiting rooms</li>
+        </ul>
+        <div class="ssc-actions">
+          <a class="btn btn--solid" href="#/doctors">Find a Doctor &amp; Token ${icons.arrowRight}</a>
+        </div>
+      </div>
+      <div class="ssc-visual">
+        <div class="ssc-preview-box ssc-preview-box--queue">
+          <div class="queue-demo-card">
+            <span class="qdc-tag">Live Queue Tracker</span>
+            <div class="qdc-stat-row">
+              <div>
+                <strong>3</strong>
+                <span>Patients Ahead</span>
+              </div>
+              <div class="qdc-divider"></div>
+              <div>
+                <strong>~20 min</strong>
+                <span>Estimated Wait</span>
+              </div>
+            </div>
+            <div class="qdc-time-bar">
+              <span class="qdc-fill" style="width: 70%"></span>
+            </div>
+            <p class="qdc-tip">Optimal departure: Leave home in 10 minutes</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card 3: Hospitals & Doctors -->
+    <section class="svc-showcase-card" data-section="doctors">
+      <div class="ssc-copy">
+        <span class="ssc-tag">Unified Network</span>
+        <h2>One platform, all major Dhaka hospitals</h2>
+        <p>
+          Discover reputable hospitals and diagnostic centers across Dhaka. Compare specialist departments, emergency facilities, chamber hours, and consultation fees.
+        </p>
+        <ul class="ssc-points">
+          <li>Comprehensive profiles with degrees and chamber hours</li>
+          <li>Department directories and specialized diagnostic services</li>
+          <li>Single view of doctors practicing across multiple chambers</li>
+        </ul>
+        <div class="ssc-actions">
+          <a class="btn btn--solid" href="#/clinics">Explore Hospitals ${icons.arrowRight}</a>
+        </div>
+      </div>
+      <div class="ssc-visual">
+        <div class="ssc-preview-box ssc-preview-box--hospital">
+          <div class="hosp-demo-badge">
+            <div>
+              <strong>Dhaka Specialized Hospital</strong>
+              <span>Shyamoli · 24/7 Emergency &amp; ICU</span>
+            </div>
+          </div>
+          <div class="hosp-dept-pills">
+            <span>Cardiology</span>
+            <span>Neurology</span>
+            <span>Orthopedics</span>
+            <span>Diagnostics</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card 4: AI Health Assistant -->
+    <section class="svc-showcase-card svc-showcase-card--flip" data-section="chat">
+      <div class="ssc-copy">
+        <span class="ssc-tag">AI Healthcare</span>
+        <h2>24/7 Intelligent Symptom Triage</h2>
+        <p>
+          Unsure which specialist you should consult? Describe your symptoms to Daktarly's AI assistant. Get guidance on specialties, urgent red flags, and appointment prep questions.
+        </p>
+        <ul class="ssc-points">
+          <li>Instant symptom triage powered by Google Gemini</li>
+          <li>Specialist matching tailored to your specific issues</li>
+          <li>Generates prepared questions for your clinic visit</li>
+        </ul>
+        <div class="ssc-actions">
+          <a class="btn btn--solid" href="#/chat">Open AI Chat Assistant ${icons.arrowRight}</a>
+        </div>
+      </div>
+      <div class="ssc-visual">
+        <div class="ssc-preview-box ssc-preview-box--ai">
+          <div class="ai-demo-bubble">
+            <p>Based on recurring back stiffness and posture fatigue, consulting an <strong>Orthopedic Specialist</strong> or <strong>Physiotherapist</strong> is recommended.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card 5: For Hospitals -->
+    <section class="svc-showcase-card" data-section="partners">
+      <div class="ssc-copy">
+        <span class="ssc-tag">Provider Network</span>
+        <h2>For Hospital Administrators &amp; Doctors</h2>
+        <p>
+          Modernize your patient intake. Join the Daktarly healthcare network to automate queue management, reduce reception telephone burden, and enhance your digital presence.
+        </p>
+        <ul class="ssc-points">
+          <li>Automated token queue software for reception staff</li>
+          <li>Hospital admin portal for managing doctors and schedules</li>
+          <li>Verified patient reviews that build institutional trust</li>
+        </ul>
+        <div class="ssc-actions">
+          <a class="btn btn--solid" href="#/partners">Partner With Us ${icons.arrowRight}</a>
+          <a class="btn btn--ghost" href="#/stafflogin">Staff Portal Log In</a>
+        </div>
+      </div>
+      <div class="ssc-visual">
+        <div class="ssc-preview-box ssc-preview-box--partner">
+          <strong>Verified Provider Network</strong>
+          <span>Empowering Dhaka's Leading Hospitals</span>
+        </div>
+      </div>
+    </section>
+
   </div>
-</section>`;
+</div>`;

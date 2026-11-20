@@ -17,10 +17,10 @@ const greeting = (): string => {
 };
 
 const actions = [
-  { href: "#/doctors/find", title: "Find a doctor", text: "Search by place, date, hospital or name" },
-  { href: "#/clinics", title: "Hospitals & clinics", text: "Browse hospitals, their doctors and reviews" },
-  { href: "#/appointments", title: "My appointments", text: "Your tokens and upcoming visits" },
-  { href: "#/chat", title: "Ask the assistant", text: "Describe how you feel and get guidance" },
+  { href: "#/doctors/find", title: "Find a doctor", text: "Search by place, date, hospital or name", icon: icons.stethoscope },
+  { href: "#/clinics", title: "Hospitals & clinics", text: "Browse hospitals, their doctors and reviews", icon: icons.hospital },
+  { href: "#/appointments", title: "My appointments", text: "Your tokens and upcoming visits", icon: icons.calendar },
+  { href: "#/chat", title: "Ask the assistant", text: "Describe how you feel and get guidance", icon: icons.spark },
 ];
 
 export const renderAppHome = (): string => {
@@ -31,10 +31,19 @@ export const renderAppHome = (): string => {
   <div class="wrap">
     <p class="app-date">${today}</p>
     <h1 class="app-hello">${greeting()}, <span class="cx-name">${esc(p?.firstName ?? "")}</span></h1>
-    <p class="lead">What do you need today?</p>
+    <p class="lead">What care do you need today?</p>
     <nav class="qa" aria-label="Quick actions">
       ${actions
-        .map((a) => `<a class="qa-item" href="${a.href}"><span class="qa-content"><span class="qa-title">${a.title}${icons.arrowRight}</span><span class="qa-text">${a.text}</span></span></a>`)
+        .map(
+          (a) =>
+            `<a class="qa-item" href="${a.href}">
+              <span class="qa-icon-wrap">${a.icon}</span>
+              <span class="qa-content">
+                <span class="qa-title">${a.title}${icons.arrowRight}</span>
+                <span class="qa-text">${a.text}</span>
+              </span>
+            </a>`,
+        )
         .join("")}
     </nav>
   </div>

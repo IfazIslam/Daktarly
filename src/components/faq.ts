@@ -1,4 +1,5 @@
 import type { Faq } from "../content";
+import { icons } from "../icons";
 
 let counter = 0;
 
@@ -11,7 +12,7 @@ export const renderFaqList = (items: Faq[], sectionPrefix = ""): string =>
       <div class="faq-item"${section}>
         <h3 class="faq-heading">
           <button class="faq-q" type="button" aria-expanded="false" aria-controls="${id}">
-            <span>${item.q}</span><span class="faq-icon" aria-hidden="true"></span>
+            <span class="faq-q-text">${item.q}</span><span class="faq-chevron" aria-hidden="true">${icons.chevron}</span>
           </button>
         </h3>
         <div class="faq-a" id="${id}"><div><p>${item.a}</p></div></div>

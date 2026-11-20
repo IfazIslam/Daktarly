@@ -43,6 +43,7 @@ export const renderFooter = (): string => `
         <li><a href="#/about">About Daktarly</a></li>
         <li><a href="#/community">Community</a></li>
         <li><a href="#/partners">For Hospitals &amp; Doctors</a></li>
+        <li><button class="footer-link-btn" type="button" data-open-install>Install Web App</button></li>
       </ul>
     </div>
   </div>

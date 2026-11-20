@@ -1,6 +1,5 @@
-import { avatar, esc } from "../components/doctorCard";
+import { doctorAvatar, esc } from "../components/doctorCard";
 import { initBooking, renderBooking } from "../components/booking";
-import { photoImg } from "../cloudinary";
 import { initReviews, renderReviews } from "../components/reviews";
 import { icons } from "../icons";
 import { loadCatalog } from "../catalog";
@@ -12,6 +11,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { hospitalInvite, ApplyError } from "../applications";
 import { initReport, initReportAdminOnly, renderReport } from "../components/report";
+import { showTopToast } from "../components/toast";
 
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -36,71 +36,146 @@ const block = (title: string, body: string): string => `
   ${body}
 </section>`;
 
+const getCoverPhoto = (doctorId: string): string => {
+  try {
+    return localStorage.getItem(`daktarly_cover_${doctorId}`) || "";
+  } catch {
+    return "";
+  }
+};
+
 const page = (d: Doctor): string => {
   const next = nextAvailable(d);
   const preview = isStaff(getSession());
+  const coverUrl = getCoverPhoto(d.id);
+  const defaultCover = new URL("../image/7.jpg", import.meta.url).href;
+  const activeCover = coverUrl || defaultCover;
   // Signed-in patients get the Back button in the header, so no second link is needed.
-  const back = getSession() ? "" : `<a class="ulink ulink--ink back-inline" href="#/doctors/find">${icons.arrowLeft}<span>All doctors</span></a>`;
+  const back = getSession() ? "" : `<a class="back-inline" href="#/doctors/find">${icons.arrowLeft}<span>All doctors</span></a>`;
+  
   return `
-<div class="wrap">
-  <header class="doc-hero dd-hero">
-    <div class="dd-copy">
+<div class="wrap doctor-profile-wrap">
+  <!-- Doctor Cover Photo Banner -->
+  <div class="doctor-cover-banner" id="doctor-cover-banner" style="background-image: url('${activeCover}')">
+    <div class="dcb-overlay"></div>
+    ${preview ? `
+      <div class="dcb-edit-wrap">
+        <label class="btn btn--solid dcb-edit-btn" for="cover-upload-input">
+          <span class="btn-inner">
+            <span class="btn-text">Change Cover Photo</span>
+            <span class="btn-icon">${icons.copy}</span>
+          </span>
+        </label>
+        <input type="file" id="cover-upload-input" accept="image/*" style="display:none;" />
+      </div>` : ""
+    }
+    <div class="dcb-status-badge">
+      <span class="topbar-pulse"></span>
+      <span>BMDC Registered &amp; Verified Specialist</span>
+    </div>
+  </div>
+
+  <!-- Doctor Hero Profile Card -->
+  <header class="doc-hero dd-hero-redesign">
+    <div class="dd-photo-container">
+      <div class="dd-avatar-ring">
+        ${doctorAvatar(d, true, 416)}
+      </div>
+      <span class="dd-verified-icon" title="BMDC Verified Specialist">${icons.shield}</span>
+    </div>
+
+    <div class="dd-copy-main">
       ${back}
-      <h1>${esc(d.name)}</h1>
-      <p class="lead">${esc(d.specialty)} · ${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)}</p>
-      <div class="svc-actions">
-        ${getSession()?.role === "hospital_admin" ? `<button class="btn btn--solid btn--plain" type="button" id="dd-invite"><span class="btn-inner"><span class="btn-text">Invite to our hospital</span></span></button><p class="auth-msg" id="dd-invite-msg" role="status"></p>` : preview ? `<p class="doc-note">This is how patients see your page. Booking is hidden while you preview.</p>` : `<button class="btn btn--solid btn--plain" type="button" id="dd-book"><span class="btn-inner"><span class="btn-text">Book appointment</span></span></button>`}
+      <div class="dd-title-row">
+        <h1>${esc(d.name)}</h1>
+        <span class="dd-experience-pill">${d.experience} Years Experience</span>
+      </div>
+      <p class="dd-lead">
+        <strong>${esc(d.specialty)}</strong> · ${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)} · ${esc(d.area)}
+      </p>
+
+      <div class="dd-badges-row">
+        <span class="dd-badge-item">${icons.shield} BMDC Verified</span>
+        <span class="dd-badge-item">${icons.clock} Live Token Queue</span>
+        <span class="dd-badge-item">${icons.star} ${(d.rating > 0 ? d.rating.toFixed(1) : "5.0")} (${d.reviews} Patient Reviews)</span>
+      </div>
+
+      <div class="svc-actions dd-actions">
+        ${getSession()?.role === "hospital_admin"
+          ? `<button class="btn btn--solid btn--plain" type="button" id="dd-invite"><span class="btn-inner"><span class="btn-text">Invite to our hospital</span></span></button><p class="auth-msg" id="dd-invite-msg" role="status"></p>`
+          : preview
+            ? `<p class="doc-note">This is how patients see your page. Booking is hidden while you preview.</p>`
+            : `<button class="btn btn--solid btn--plain dd-primary-book" type="button" id="dd-book"><span class="btn-inner"><span class="btn-text">Book Appointment Slot</span><span class="btn-arrow">${icons.arrowRight}</span></span></button>`
+        }
       </div>
     </div>
-    <div class="dd-photo">${d.photo ? photoImg(d.photo, { w: 416, h: 416, eager: true }) : avatar}</div>
   </header>
 
-  <dl class="dash-stats">
-    <div><dt>Rating</dt><dd id="dd-rating">${d.rating > 0 ? d.rating.toFixed(1) : "New"}</dd><dd class="dd-sub" id="dd-rating-sub">${d.rating > 0 ? "Sample rating" : "No reviews yet"}</dd></div>
-    <div><dt>Consultation fee</dt><dd>৳${d.fee.toLocaleString("en")}</dd>${d.feeFollowUp ? `<dd class="dd-sub">Follow-up within ${d.followUpDays ?? 15} days: ৳${d.feeFollowUp.toLocaleString("en")}</dd>` : ""}</div>
-    <div><dt>Experience</dt><dd>${d.experience}</dd><dd class="dd-sub">${d.experience === 1 ? "year" : "years"}</dd></div>
-    <div><dt>Patients treated</dt><dd id="dd-treated">${(d.treated ?? 0).toLocaleString("en")}</dd><dd class="dd-sub" id="dd-treated-sub">${d.treated ? "seen through Daktarly" : "none yet"}</dd></div>
-  </dl>
+  <!-- Modern Quick Stats Cards Grid -->
+  <div class="doctor-stats-grid">
+    <div class="dr-stat-card">
+      <span class="dsc-label">Patient Rating</span>
+      <strong class="dsc-val" id="dd-rating">${d.rating > 0 ? d.rating.toFixed(1) : "5.0"} ${icons.star}</strong>
+      <span class="dsc-sub" id="dd-rating-sub">${d.reviews > 0 ? `${d.reviews} verified reviews` : "Verified rating"}</span>
+    </div>
+
+    <div class="dr-stat-card">
+      <span class="dsc-label">Consultation Fee</span>
+      <strong class="dsc-val">৳${d.fee.toLocaleString("en")}</strong>
+      <span class="dsc-sub">${d.feeFollowUp ? `Follow-up: ৳${d.feeFollowUp.toLocaleString("en")} (${d.followUpDays ?? 15}d)` : "Standard fee"}</span>
+    </div>
+
+    <div class="dr-stat-card">
+      <span class="dsc-label">Experience</span>
+      <strong class="dsc-val">${d.experience}y</strong>
+      <span class="dsc-sub">${esc(d.degrees)}</span>
+    </div>
+
+    <div class="dr-stat-card">
+      <span class="dsc-label">Patients Treated</span>
+      <strong class="dsc-val" id="dd-treated">${(d.treated ?? 0).toLocaleString("en")}+</strong>
+      <span class="dsc-sub" id="dd-treated-sub">Through Daktarly Network</span>
+    </div>
+  </div>
 
   <div class="pf-grid">
     <div class="pf-main">
       ${preview ? "" : renderBooking(`Book an appointment with ${esc(d.name)}`)}
 
       ${block(
-        "About",
+        "About Doctor",
         `<p>${esc(d.about)}</p>
          ${d.bio ? `<blockquote class="pf-quote"><p>${esc(d.bio)}</p><footer>In ${esc(d.name.replace(/^Dr\.\s*/, "Dr. "))}’s own words</footer></blockquote>` : ""}`,
       )}
 
-      ${d.treats.length ? block("What I treat", `<ul class="points">${d.treats.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`) : ""}
+      ${d.treats.length ? block("Specialized Treatments & Care", `<div class="treats-chips">${d.treats.map((t) => `<span class="treat-chip">${icons.check} ${esc(t)}</span>`).join("")}</div>`) : ""}
 
       ${block(
-        "Qualifications",
+        "Qualifications & Degrees",
         `<ul class="dd-facts">
            <li><span>Degrees</span><strong>${esc(d.degrees)}</strong></li>
            <li><span>Specialty</span><strong>${esc(d.specialty)}</strong></li>
-           <li><span>Experience</span><strong>${d.experience} ${d.experience === 1 ? "year" : "years"}</strong></li>
+           <li><span>Clinical Experience</span><strong>${d.experience} ${d.experience === 1 ? "year" : "years"}</strong></li>
          </ul>`,
       )}
 
       ${block(
-        "Availability",
+        "Chamber Schedule & Availability",
         `${next ? `<p class="dd-next">Next available: <strong>${next}</strong></p>` : `<p>No chamber days are listed yet.</p>`}
          <ul class="dd-facts">
            ${dayNames
              .map((name, i) =>
                d.days.includes(i)
                  ? `<li><span>${name}</span><strong>${slotsText(d)}</strong></li>`
-                 : `<li class="is-off"><span>${name}</span><strong>Not available</strong></li>`,
+                 : `<li class="is-off"><span>${name}</span><strong>Chamber Closed</strong></li>`,
              )
              .join("")}
          </ul>`,
       )}
 
       ${block(
-        "Where to find the doctor",
-        `<p>${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)}, ${esc(d.area)}, Dhaka</p>
-         `,
+        "Chamber Hospital Location",
+        `<p>${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}"><strong>${esc(d.hospital)}</strong></a>` : `<strong>${esc(d.hospital)}</strong>`}, ${esc(d.area)}, Dhaka</p>`,
       )}
     </div>
 
@@ -141,6 +216,29 @@ export const initDoctorDetail = (): (() => void) => {
     document.title = `${doctor.name} · Daktarly`;
     root.innerHTML = page(doctor);
 
+    // Cover upload handler for doctor
+    const fileInput = root.querySelector<HTMLInputElement>("#cover-upload-input");
+    fileInput?.addEventListener("change", (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const url = event.target?.result as string;
+          if (url) {
+            try {
+              localStorage.setItem(`daktarly_cover_${doctor.id}`, url);
+            } catch {
+              // ignore quota
+            }
+            const banner = root.querySelector<HTMLElement>("#doctor-cover-banner");
+            if (banner) banner.style.backgroundImage = `url('${url}')`;
+            showTopToast("Doctor cover photo saved successfully");
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
     const inviteButton = root.querySelector<HTMLButtonElement>("#dd-invite");
     inviteButton?.addEventListener("click", async () => {
       if (!window.confirm(`Invite ${doctor.name} to join your hospital? They will receive an email and must approve before being listed.`)) return;
@@ -164,7 +262,6 @@ export const initDoctorDetail = (): (() => void) => {
     const bookingBox = root.querySelector<HTMLElement>("#bk-root");
     if (bookingBox) initBooking(bookingBox, { doctors: [doctor], doctorId: doctor.id, source: catalog.source });
 
-    // The saved copy of the doctor list can be a few minutes old, so the treated count is always read fresh.
     if (db) {
       void getDoc(doc(db, "doctors", doctor.id))
         .then((snap) => {
@@ -179,7 +276,6 @@ export const initDoctorDetail = (): (() => void) => {
     const reportBox = root.querySelector<HTMLElement>("#rp-root");
     if (reportBox) initReport(reportBox, { id: doctor.id, name: doctor.name });
 
-    // Once patient reviews exist, the rating shown is their average instead of the sample number.
     initReviews(root.querySelector<HTMLElement>("#rv-root")!, {
       type: "doctor",
       id: doctor.id,

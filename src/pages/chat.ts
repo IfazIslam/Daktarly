@@ -1,4 +1,3 @@
-import { button } from "../components/button";
 import { icons } from "../icons";
 import { displayName, getSession } from "../auth";
 import { auth } from "../firebase";
@@ -15,77 +14,65 @@ import { doctorsForChat } from "../recommend";
 import { deleteChat, newChatId, readLocalChats, saveChat, syncChats } from "../chatStore";
 import type { StoredChat } from "../chatStore";
 
-const robot = `
-<svg class="robot" viewBox="0 0 260 260" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" role="img" aria-label="Illustration of a friendly assistant robot">
-  <path d="M130 34V62" />
-  <rect class="r-solid" x="121" y="20" width="18" height="18" />
-  <rect class="r-tint" x="64" y="62" width="132" height="96" />
-  <rect class="r-solid" x="88" y="94" width="22" height="22" />
-  <rect class="r-solid" x="150" y="94" width="22" height="22" />
-  <path d="M104 138h52" />
-  <path d="M64 96H48v32h16M196 96h16v32h-16" />
-  <path d="M116 158v14M144 158v14" />
-  <rect class="r-tint" x="82" y="172" width="96" height="62" />
-  <rect x="116" y="192" width="28" height="22" />
-  <path d="M82 184H56v36M178 184h26v36" />
-  <path class="r-tint" d="M192 30h56v38h-32l-12 12V68h-12z" />
-  <path d="M203 43h28M203 54h16" />
-</svg>`;
-
-const row = (title: string, body: string): string => `
-<section class="svc">
-  <div class="wrap">
-    <div class="svc-row">
-      <div class="svc-head"><h2>${title}</h2></div>
-      <div class="svc-body">${body}</div>
-    </div>
-  </div>
-</section>`;
-
 // What visitors who are not logged in see: the introduction and a prompt to log in.
 const intro = (): string => `
-<div class="wrap">
-  <header class="chat-hero">
-    <div>
-      <h1>Chat</h1>
-      <p class="lead">Tell the Daktarly assistant what you are going through and it will help you work out what to do next, from the kind of doctor to look for to what to ask at your visit.</p>
+<div class="wrap chat-intro-wrap">
+  <div class="chat-intro-hero">
+    <div class="chat-intro-badge">
+      <span class="cib-icon">${icons.spark}</span>
+      <span>24/7 AI Health Assistant · Smart Triage</span>
     </div>
-    ${robot}
-  </header>
-</div>
+    <h1 class="chat-intro-title">Your Personal AI Health Companion</h1>
+    <p class="chat-intro-lead">Describe your symptoms in everyday words. Daktarly's assistant analyzes what you are going through, matches you with the right specialist in Dhaka, and helps you prepare questions for your clinic visit.</p>
+    
+    <div class="chat-intro-actions">
+      <a class="btn btn--solid" href="#/login"><span class="btn-inner"><span class="btn-text">Log in to Start Chatting</span><span class="btn-arrow">${icons.arrowRight}</span></span></a>
+      <a class="btn btn--ghost" href="#/signup"><span class="btn-inner"><span class="btn-text">Create Free Account</span><span class="btn-arrow">${icons.user}</span></span></a>
+    </div>
+  </div>
 
-<section class="svc" data-section="assistant">
-  <div class="wrap">
-    <div class="svc-row svc-row--stack">
-      <div class="svc-head"><h2>Your assistant</h2></div>
-      <div class="svc-body">
-        <p>The Daktarly assistant is personal, so you need to log in to use it. Log in to start chatting.</p>
-        <div class="svc-actions">${button("Log in", "#/login", "link")}${button("Sign up", "#/signup", "link-ink")}</div>
+  <div class="chat-preview-mockup" aria-hidden="true">
+    <div class="cpm-window">
+      <div class="cpm-top">
+        <span class="cpm-bot-avatar">${icons.spark}</span>
+        <div>
+          <strong>Daktarly Assistant</strong>
+          <span>Online · Instant Health Guidance</span>
+        </div>
+      </div>
+      <div class="cpm-body">
+        <div class="cpm-msg cpm-msg--user">
+          <p>I have had a throbbing tension headache and stiff neck since yesterday.</p>
+        </div>
+        <div class="cpm-msg cpm-msg--bot">
+          <p>A throbbing tension headache with neck stiffness can be evaluated by a <strong>Neurologist</strong> or <strong>General Physician</strong>. Are you experiencing any nausea, fever, or sensitivity to bright light?</p>
+          <div class="cpm-doc-chip">
+            <span class="cpm-chip-icon">${icons.stethoscope}</span>
+            <span>Recommended: Dr. Sarah Rahman (Neurology · Square Hospital)</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
-</section>
 
-${row(
-  "Personal to you",
-  `<p>The assistant is personalised. When you register, you tell Daktarly a little about yourself, such as your age and how often you get sick. It uses that to decide how to talk to you. If you are often unwell, it will suggest seeing a doctor sooner. If you are rarely sick and something feels wrong, it will ask more questions before it suggests anything.</p>
-   <p>That is why you need an account to chat.</p>`,
-)}
-
-${row(
-  "What it can help with",
-  `<ul class="points">
-     <li>Describe how you feel and get ideas for which specialist to look for</li>
-     <li>Suggest a doctor listed on Daktarly that fits your problem</li>
-     <li>Prepare questions before an appointment</li>
-     <li>Understand how booking, live wait time and ratings work on Daktarly</li>
-   </ul>`,
-)}
-
-${row(
-  "What it will not do",
-  `<p>It does not diagnose and it does not replace a doctor. If it is urgent, go to the nearest hospital or call 999. During development the assistant is being built on Google’s Gemini through Google AI Studio.</p>`,
-)}`;
+  <div class="chat-features-grid">
+    <div class="cf-card">
+      <div class="cf-icon">${icons.spark}</div>
+      <h3>Smart Triage Guidance</h3>
+      <p>Answers personalized to your age and health profile. Helps you determine how soon you need medical attention.</p>
+    </div>
+    <div class="cf-card">
+      <div class="cf-icon">${icons.stethoscope}</div>
+      <h3>Specialist Matching</h3>
+      <p>Connects symptoms to verified specialists across Dhaka hospitals so you never book the wrong department.</p>
+    </div>
+    <div class="cf-card">
+      <div class="cf-icon">${icons.calendar}</div>
+      <h3>Doctor Visit Preparation</h3>
+      <p>Generates relevant questions to ask during your consultation to make the most of your appointment.</p>
+    </div>
+  </div>
+</div>`;
 
 // ---------- Chat state (saved: in this browser at once, and in the patient's account) ----------
 
@@ -141,21 +128,30 @@ const doctorLinks = (text: string, catalog: Catalog | null): string => {
   return `<div class="cx-docs">${found
     .map(
       (d) =>
-        `<a class="cx-doc" href="#/doctor/${esc(d.id)}"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.hospital].filter(Boolean).join(" · "))}</span><em>View and book</em></a>`,
+        `<a class="cx-doc" href="#/doctor/${esc(d.id)}">
+          <div class="cx-doc-head">
+            <span class="cx-doc-icon">${icons.stethoscope}</span>
+            <div class="cx-doc-names">
+              <strong>${esc(d.name)}</strong>
+              <span>${esc([d.specialty, d.hospital].filter(Boolean).join(" · "))}</span>
+            </div>
+          </div>
+          <span class="cx-doc-cta">Book Appointment ${icons.arrowRight}</span>
+        </a>`,
     )
     .join("")}</div>`;
 };
 
 const suggestions = [
-  "I have had a headache for two days",
-  "Which doctor should I see for back pain?",
-  "Suggest a doctor for my problem",
-  "Help me prepare questions for my appointment",
+  "I have had a throbbing headache for two days",
+  "Which doctor should I see for persistent back pain?",
+  "Recommend a trusted pediatrician in Dhaka",
+  "Help me prepare questions for my upcoming consultation",
 ];
 
-const send = `<svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`;
-const stop = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12"/></svg>`;
-const menu = `<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>`;
+const send = `<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>`;
+const stop = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
+const menu = `<svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>`;
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -168,31 +164,47 @@ const blocksHtml = (blocks: Block[]): string =>
     })
     .join("");
 
-const avatar = (p: Profile): string => `<span class="avatar avatar--sm">${avatarInner(p, 32)}</span>`;
+const avatar = (p: Profile): string => `<span class="avatar avatar--sm">${avatarInner(p, 36)}</span>`;
 
 const chatApp = (p: Profile): string => `
 <div class="cx" data-section="assistant">
   <aside class="cx-side" id="cx-side" aria-label="Chats">
-    <button class="btn btn--ghost cx-new" type="button" id="cx-new"><span class="btn-inner"><span class="btn-text">New chat</span><span class="btn-arrow">${icons.arrow}</span></span></button>
-    <p class="cx-label">Recent</p>
+    <div class="cx-side-top">
+      <button class="btn btn--solid cx-new" type="button" id="cx-new">
+        <span class="btn-inner">
+          <span class="btn-text">New chat</span>
+          <span class="btn-icon">${icons.plus}</span>
+        </span>
+      </button>
+    </div>
+    <p class="cx-label">Recent Conversations</p>
     <ul class="cx-history" id="cx-history"></ul>
-    <div class="cx-me">${avatar(p)}<span>${esc(displayName(p))}</span></div>
+    <div class="cx-me">
+      ${avatar(p)}
+      <div class="cx-me-info">
+        <strong>${esc(displayName(p))}</strong>
+        <span>Patient Account</span>
+      </div>
+    </div>
   </aside>
   <div class="cx-shade" id="cx-shade"></div>
 
   <section class="cx-main" aria-label="Conversation">
     <div class="cx-top">
       <button class="cx-toggle" type="button" id="cx-toggle" aria-label="Show chats">${menu}</button>
-      <span class="cx-title" id="cx-title">New chat</span>
-      <button class="link-btn cx-del" type="button" id="cx-del" hidden>Delete chat</button>
+      <div class="cx-top-title-wrap">
+        <span class="cx-top-spark">${icons.spark}</span>
+        <span class="cx-title" id="cx-title">New conversation</span>
+      </div>
+      <button class="link-btn cx-del" type="button" id="cx-del" hidden aria-label="Delete chat">Delete chat</button>
     </div>
     <div class="cx-scroll" id="cx-scroll"><div class="cx-thread" id="cx-thread"></div></div>
     <form class="cx-composer" id="cx-form" autocomplete="off">
       <div class="cx-box">
-        <textarea name="msg" rows="1" placeholder="Message Daktarly" aria-label="Your message"></textarea>
+        <textarea name="msg" rows="1" placeholder="Describe symptoms or ask about doctors..." aria-label="Your message"></textarea>
         <button class="cx-send" type="submit" id="cx-send" aria-label="Send">${send}</button>
       </div>
-      <p class="cx-note">Daktarly’s assistant can make mistakes and is not a doctor. In an emergency call 999.</p>
+      <p class="cx-note">Daktarly Assistant provides health guidance, not formal diagnoses. In emergency, call 999.</p>
     </form>
   </section>
 </div>`;
@@ -210,9 +222,11 @@ export const initChat = (): (() => void) => {
     window.clearInterval(timer);
     const session = getSession();
     if (!session) {
+      document.body.classList.remove("is-chat-app");
       root.innerHTML = intro();
       return;
     }
+    document.body.classList.add("is-chat-app");
     root.innerHTML = chatApp(session);
     mount(session);
   };
@@ -250,7 +264,9 @@ export const initChat = (): (() => void) => {
       el.className = `cx-msg cx-msg--${who}`;
       const name = document.createElement("span");
       name.className = "cx-who";
-      name.textContent = who === "bot" ? "Daktarly" : first;
+      name.innerHTML = who === "bot"
+        ? `<span class="cx-who-icon">${icons.spark}</span><span class="cx-who-name">Daktarly Assistant</span>`
+        : `<span class="cx-who-icon">${icons.user}</span><span class="cx-who-name">${esc(first)}</span>`;
       const body = document.createElement("div");
       body.className = "cx-body";
       el.append(name, body);
@@ -275,10 +291,11 @@ export const initChat = (): (() => void) => {
       if (!convo || convo.messages.length === 0) {
         thread.innerHTML = `
           <div class="cx-empty">
+            <div class="cx-empty-icon">${icons.spark}</div>
             <h1 class="cx-hello">Hello, <span class="cx-name">${esc(first)}</span></h1>
-            <p class="cx-sub">How can I help you today?</p>
+            <p class="cx-sub">Tell me what symptoms you are experiencing, or pick a suggestion below:</p>
             <ul class="cx-suggest">${suggestions
-              .map((s) => `<li><button type="button" class="chip" data-prompt="${esc(s)}">${esc(s)}</button></li>`)
+              .map((s) => `<li><button type="button" class="chip cx-chip" data-prompt="${esc(s)}"><span class="cx-chip-icon">${icons.spark}</span><span>${esc(s)}</span></button></li>`)
               .join("")}</ul>
           </div>`;
         return;
@@ -503,5 +520,6 @@ export const initChat = (): (() => void) => {
     cancel?.();
     window.clearInterval(timer);
     window.removeEventListener("daktarly-auth", paint);
+    document.body.classList.remove("is-chat-app");
   };
 };

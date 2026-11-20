@@ -1,4 +1,5 @@
 import { icons } from "../icons";
+import { hideScrollbarWhenIdle } from "../ui";
 import { initCombo } from "./combo";
 import {
   completeProfile,
@@ -18,6 +19,13 @@ import { ApplyError, staffClaim, staffStatus } from "../applications";
 import { sexOptions } from "../health";
 import { initDatePicker, renderDateField } from "./datepicker";
 import { initHealthQuestions, renderHealthQuestions } from "./health";
+import {
+  maleDoctorSvg,
+  femaleDoctorSvg,
+  healthCompanionSvg,
+  securityDoctorSvg,
+  staffAdminSvg,
+} from "./doctorCard";
 
 // "complete" is the sign up form for someone who is already signed in (for example with Google) and
 // only needs to give their details.
@@ -48,13 +56,73 @@ export const renderAuth = (): string => `
   <div class="auth-backdrop" data-close></div>
   <section class="auth-panel" id="auth-panel" role="dialog" aria-modal="true" aria-label="Log in or sign up">
     <button class="auth-close" type="button" aria-label="Close" data-close>${icons.close}</button>
-    <div class="auth-inner">
 
-      <form class="auth-view" data-view="login" novalidate>
+    <div class="auth-modal-grid">
+      <!-- Left: Art & Preview Column -->
+      <aside class="auth-art-column" id="auth-art-column">
+        <div class="auth-art-card is-active" data-art="login">
+          <div class="aac-badge">Verified Healthcare</div>
+          <div class="aac-illustration">${maleDoctorSvg}</div>
+          <h3 class="aac-title">Welcome back to Daktarly</h3>
+          <p class="aac-desc">Access live serial tokens, verified specialist bookings, and your consultation history.</p>
+          <div class="aac-perks">
+            <span class="aac-perk">Real-time queue tracking</span>
+            <span class="aac-perk">BMDC verified doctors</span>
+          </div>
+        </div>
+
+        <div class="auth-art-card" data-art="signup-1">
+          <div class="aac-badge">Instant Registration</div>
+          <div class="aac-illustration">${femaleDoctorSvg}</div>
+          <h3 class="aac-title">Healthcare made effortless</h3>
+          <p class="aac-desc">Reserve verified consultation slots across Dhaka's leading hospitals with zero clinic waiting.</p>
+          <div class="aac-perks">
+            <span class="aac-perk">Digital serial tokens</span>
+            <span class="aac-perk">Instant mobile confirmation</span>
+          </div>
+        </div>
+
+        <div class="auth-art-card" data-art="signup-2">
+          <div class="aac-badge">Private &amp; Confidential</div>
+          <div class="aac-illustration">${healthCompanionSvg}</div>
+          <h3 class="aac-title">Personalized care triage</h3>
+          <p class="aac-desc">Your health responses help our AI and physicians tailor the right care for your needs.</p>
+          <div class="aac-perks">
+            <span class="aac-perk">Encrypted profile data</span>
+            <span class="aac-perk">Smarter doctor recommendations</span>
+          </div>
+        </div>
+
+        <div class="auth-art-card" data-art="forgot">
+          <div class="aac-badge">Account Security</div>
+          <div class="aac-illustration">${securityDoctorSvg}</div>
+          <h3 class="aac-title">Secure Password Reset</h3>
+          <p class="aac-desc">Enter your registered email to receive an instant 6-digit one-time code to update your password.</p>
+          <div class="aac-perks">
+            <span class="aac-perk">10-minute secure code</span>
+            <span class="aac-perk">Instant encrypted reset</span>
+          </div>
+        </div>
+
+        <div class="auth-art-card" data-art="staff">
+          <div class="aac-badge">Provider Portal</div>
+          <div class="aac-illustration">${staffAdminSvg}</div>
+          <h3 class="aac-title">Hospital &amp; Doctor Admin</h3>
+          <p class="aac-desc">Manage live queues, chamber schedules, and patient intake from your unified staff dashboard.</p>
+          <div class="aac-perks">
+            <span class="aac-perk">Automated token queue</span>
+            <span class="aac-perk">Multi-chamber management</span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="auth-inner">
+
+      <form class="auth-view" data-view="login" novalidate autocomplete="off">
         <h2 class="auth-title">Log in</h2>
-        <div class="auth-grid auth-grid--2">
-          ${input("Email", "loginEmail", "email", "email")}
-          ${input("Password", "password", "password", "current-password")}
+        <div class="auth-grid auth-grid--stack">
+          ${input("Email", "loginEmail", "email", "off")}
+          ${input("Password", "password", "password", "new-password")}
         </div>
         <p class="auth-msg" role="alert"></p>
         <div class="auth-actions">
@@ -68,11 +136,11 @@ export const renderAuth = (): string => `
         <p class="auth-switch">Doctor or hospital admin? <button class="link-btn" type="button" data-go="staff">Staff log in</button></p>
       </form>
 
-      <form class="auth-view" data-view="staff" novalidate>
+      <form class="auth-view" data-view="staff" novalidate autocomplete="off">
         <h2 class="auth-title">Staff log in</h2>
         <p class="auth-hint auth-hint--wide" data-staff-note>Doctors and hospitals: enter the admin username from your approval email.</p>
-        <div class="auth-grid auth-grid--2">
-          ${input("Username", "staffUser", "text", "username")}
+        <div class="auth-grid auth-grid--stack">
+          ${input("Username", "staffUser", "text", "off")}
           <div class="field" data-staff-pass hidden>
             <label class="field-label" for="auth-staffPass">Password</label>
             <input id="auth-staffPass" name="staffPass" type="password" autocomplete="current-password" />
@@ -120,10 +188,10 @@ export const renderAuth = (): string => `
           <div class="auth-actions-main">
             <button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner"><span class="btn-text" data-submit-label>Continue</span></span></button>
             <button class="link-btn" type="button" data-back hidden>Back</button>
-            <span class="auth-switch-inline acc-only" data-switch>Already have an account? <button class="link-btn" type="button" data-go="login">Log in</button></span>
           </div>
           ${google}
         </div>
+        <p class="auth-switch acc-only" data-switch>Already have an account? <button class="link-btn" type="button" data-go="login">Log in</button></p>
       </form>
 
       <form class="auth-view" data-view="forgot" novalidate>
@@ -131,7 +199,7 @@ export const renderAuth = (): string => `
         <h2 class="auth-title" data-forgot-title>Reset your password</h2>
 
         <div data-fstep="1">
-          <div class="auth-grid auth-grid--2">
+          <div class="auth-grid auth-grid--stack">
             ${input("Email", "resetEmail", "email", "email")}
           </div>
           <p class="auth-hint auth-hint--wide">We will email you a 6-digit code. It works for 10 minutes.</p>
@@ -139,7 +207,7 @@ export const renderAuth = (): string => `
 
         <div data-fstep="2" hidden>
           <p class="auth-hint auth-hint--wide" data-sent-note></p>
-          <div class="auth-grid auth-grid--2">
+          <div class="auth-grid auth-grid--stack">
             ${input("6-digit code", "resetCode", "text", "one-time-code")}
             ${input("New password", "resetPassword", "password", "new-password")}
           </div>
@@ -157,6 +225,7 @@ export const renderAuth = (): string => `
         </div>
       </form>
 
+      </div>
     </div>
   </section>
 </div>`;
@@ -168,6 +237,8 @@ export const openAuth = (view: View = "login"): void => controller?.open(view);
 export const initAuth = (): void => {
   const layer = document.querySelector<HTMLElement>("#auth-layer")!;
   const panel = document.querySelector<HTMLElement>("#auth-panel")!;
+  hideScrollbarWhenIdle(layer);
+  hideScrollbarWhenIdle(panel);
   const views = [...layer.querySelectorAll<HTMLFormElement>(".auth-view")];
   const loginForm = views.find((f) => f.dataset.view === "login")!;
   const signupForm = views.find((f) => f.dataset.view === "signup")!;
@@ -178,6 +249,13 @@ export const initAuth = (): void => {
   });
   const dob = initDatePicker(layer.querySelector<HTMLElement>("[data-datepick]")!);
   const health = initHealthQuestions(signupForm.querySelector<HTMLElement>('[data-step="2"]')!);
+
+  const artCards = [...layer.querySelectorAll<HTMLElement>(".auth-art-card")];
+  const setArt = (name: string): void => {
+    artCards.forEach((c) => {
+      c.classList.toggle("is-active", c.dataset.art === name);
+    });
+  };
 
   const message = (form: HTMLFormElement, text: string, ok = false): void => {
     const el = form.querySelector<HTMLElement>(".auth-msg")!;
@@ -224,6 +302,7 @@ export const initAuth = (): void => {
     // The health questions are long, so this step scrolls inside the panel.
     panel.classList.toggle("is-tall", n === 2);
     panel.scrollTop = 0;
+    setArt(n === 2 ? "signup-2" : "signup-1");
     message(signupForm, "");
   };
 
@@ -255,13 +334,36 @@ export const initAuth = (): void => {
         setMode("new");
       }
     }
-    if (form === "staff") views.find((f) => f.dataset.view === "staff")?.reset();
+    if (form === "staff") {
+      const staffForm = views.find((f) => f.dataset.view === "staff");
+      if (staffForm) {
+        staffForm.reset();
+        const staffUser = staffForm.querySelector<HTMLInputElement>("#auth-staffUser");
+        if (staffUser) staffUser.value = "";
+      }
+    }
+    if (form === "login") setArt("login");
+    else if (form === "signup") setArt(step === 2 ? "signup-2" : "signup-1");
+    else if (form === "forgot") setArt("forgot");
+    else if (form === "staff") setArt("staff");
     views.forEach((f) => {
       const active = f.dataset.view === form;
       f.classList.toggle("is-active", active);
       if (active) {
         message(f, "");
-        f.querySelector<HTMLInputElement>("input:not([readonly])")?.focus({ preventScroll: true });
+        f.style.animation = "none";
+        void f.offsetWidth;
+        f.style.animation = "";
+        const firstInput = f.querySelector<HTMLInputElement>("input:not([readonly])");
+        if (firstInput) {
+          firstInput.focus({ preventScroll: true });
+          const rect = firstInput.getBoundingClientRect();
+          const x = rect.width ? rect.width / 2 : 160;
+          const y = rect.height ? rect.height / 2 : 24;
+          firstInput.style.setProperty("--fx", `${x}px`);
+          firstInput.style.setProperty("--fy", `${y}px`);
+          firstInput.style.setProperty("--sr-max", "1400px");
+        }
       }
     });
   };

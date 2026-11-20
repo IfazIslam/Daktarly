@@ -31,6 +31,7 @@ export const routes: Route[] = [
   { path: "review", label: "Review application", inNav: false },
   { path: "staff", label: "Staff panel", inNav: false },
   { path: "admin", label: "List of doctors", inNav: false },
+  { path: "hotline", label: "Hotline", inNav: false },
 ];
 
 // Hash format: #/page or #/page/section (a ?query part is ignored)
