@@ -4,6 +4,7 @@ import { UploadNetworkError, photoImg, prepareSquare, uploadImage } from "../clo
 import { avatar } from "../components/doctorCard";
 import { places, slotLabels } from "../doctorsData";
 import { loadClinicSummaries } from "../reviews";
+import { openCropper } from "../components/cropper";
 
 // The hospital or clinic admin's panel (#/staff). Plain text and lines, no boxes.
 //   Hospital page   read-only public profile preview and rating
@@ -379,7 +380,17 @@ export const initHospital = (): (() => void) => {
       file.value = "";
       if (!f) return;
       try {
-        const prepared = await prepareSquare(f);
+        const croppedUrl = await openCropper({
+          file: f,
+          aspectRatio: 1,
+          title: "Crop Hospital Logo / Picture",
+          shape: "rect",
+        });
+        if (!croppedUrl) return;
+        const res = await fetch(croppedUrl);
+        const croppedBlob = await res.blob();
+        const croppedFile = new File([croppedBlob], "doctor.jpg", { type: "image/jpeg" });
+        const prepared = await prepareSquare(croppedFile);
         blob = prepared.blob;
         if (preview.startsWith("blob:")) URL.revokeObjectURL(preview);
         preview = URL.createObjectURL(prepared.blob);
@@ -540,7 +551,17 @@ export const initHospital = (): (() => void) => {
       file.value = "";
       if (!f) return;
       try {
-        const prepared = await prepareSquare(f);
+        const croppedUrl = await openCropper({
+          file: f,
+          aspectRatio: 1,
+          title: "Crop Hospital Logo / Picture",
+          shape: "rect",
+        });
+        if (!croppedUrl) return;
+        const res = await fetch(croppedUrl);
+        const croppedBlob = await res.blob();
+        const croppedFile = new File([croppedBlob], "doctor.jpg", { type: "image/jpeg" });
+        const prepared = await prepareSquare(croppedFile);
         blob = prepared.blob;
         if (preview.startsWith("blob:")) URL.revokeObjectURL(preview);
         preview = URL.createObjectURL(prepared.blob);
@@ -591,7 +612,15 @@ export const initHospital = (): (() => void) => {
   };
 
   void load()
-    .then(() => (alive ? (clinic ? (location.hash.split("/")[2]?.split("?")[0] === "admin" ? showHospitalEditor() : showHospitalPreview()) : showHospitalEditor()) : undefined))
+    .then(() => {
+      if (!alive) return;
+      if (!clinic) return showHospitalEditor();
+      const sub = location.hash.split("/")[2]?.split("?")[0] || "";
+      if (sub === "doctors") showDoctors();
+      else if (sub === "find") showFind();
+      else if (sub === "admin") showHospitalEditor();
+      else showHospitalPreview();
+    })
     .catch((e) => {
       if (alive) root.innerHTML = `<p class="dr-empty">${esc(e instanceof ApplyError ? e.message : "Your panel could not be loaded. Please try again.")}</p>`;
     });

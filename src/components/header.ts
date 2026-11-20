@@ -1,6 +1,7 @@
 import { icons } from "../icons";
 import { org } from "../config";
 import { routes, currentRoute } from "../router";
+import { getSession } from "../auth";
 
 export const renderHeader = (): string => `
 <header class="site-header">
@@ -58,28 +59,73 @@ export const renderHeader = (): string => `
   <div class="mega-backdrop" id="mega-backdrop" aria-hidden="true"></div>
 </header>`;
 
+export const syncHeaderNav = (): void => {
+  const session = getSession();
+  const nav = document.querySelector<HTMLElement>(".site-header .nav");
+  const navActions = document.querySelector<HTMLElement>(".site-header .nav-actions");
+  if (!nav || !navActions) return;
+
+  const role = session?.role;
+  const hash = location.hash.split("?")[0] || "#/home";
+  const sub = hash.split("/")[2] || "";
+
+  if (role === "doctor_admin") {
+    // Doctor Navigation: Home, Queue, Patient View
+    const isHome = hash === "#/staff" || hash === "#/staff/home";
+    const isQueue = sub === "queue";
+    const isPatient = sub === "patient";
+
+    nav.innerHTML = `
+      <a class="nav-link${isHome ? " is-active" : ""}" href="#/staff" data-route="staff-home"${isHome ? ' aria-current="page"' : ""}>Home</a>
+      <a class="nav-link${isQueue ? " is-active" : ""}" href="#/staff/queue" data-route="staff-queue"${isQueue ? ' aria-current="page"' : ""}>Queue</a>
+      <a class="nav-link${isPatient ? " is-active" : ""}" href="#/staff/patient" data-route="staff-patient"${isPatient ? ' aria-current="page"' : ""}>Patient View</a>
+    `;
+    navActions.style.display = "none";
+  } else if (role === "hospital_admin") {
+    // Hospital Navigation: Home, List of Doctors, Find a Doctor, Profile
+    const isHome = hash === "#/staff" || hash === "#/staff/home";
+    const isDoctors = sub === "doctors";
+    const isFind = sub === "find";
+    const isProfile = sub === "admin";
+
+    nav.innerHTML = `
+      <a class="nav-link${isHome ? " is-active" : ""}" href="#/staff" data-route="staff-home"${isHome ? ' aria-current="page"' : ""}>Home</a>
+      <a class="nav-link${isDoctors ? " is-active" : ""}" href="#/staff/doctors" data-route="staff-doctors"${isDoctors ? ' aria-current="page"' : ""}>List of Doctors</a>
+      <a class="nav-link${isFind ? " is-active" : ""}" href="#/staff/find" data-route="staff-find"${isFind ? ' aria-current="page"' : ""}>Find a Doctor</a>
+      <a class="nav-link${isProfile ? " is-active" : ""}" href="#/staff/admin" data-route="staff-admin"${isProfile ? ' aria-current="page"' : ""}>Profile</a>
+    `;
+    navActions.style.display = "none";
+  } else {
+    // Patient / Visitor Navigation
+    navActions.style.display = "";
+    const signedIn = Boolean(session);
+    const path = currentRoute().path;
+    const active =
+      path === "welcome"
+        ? "home"
+        : path === "doctor"
+          ? "doctors"
+          : path === "clinic"
+            ? signedIn
+              ? "clinics"
+              : "doctors"
+            : ["appointment", "reschedule"].includes(path)
+              ? "appointments"
+              : path === "clinics" && !signedIn
+                ? "doctors"
+                : path;
+
+    nav.innerHTML = routes
+      .filter((r) => r.inNav)
+      .filter((r) => !r.audience || (r.audience === "in" && signedIn) || (r.audience === "out" && !signedIn))
+      .map((r) => {
+        const isActive = r.path === active;
+        return `<a class="nav-link${isActive ? " is-active" : ""}" href="#/${r.path}" data-route="${r.path}"${isActive ? ' aria-current="page"' : ""}>${r.label}</a>`;
+      })
+      .join("");
+  }
+};
+
 export const updateActiveNav = (): void => {
-  const path = currentRoute().path;
-  // Doctor and hospital pages belong to "Our Doctors" in the menu.
-  const signedIn = document.body.classList.contains("is-app");
-  const active =
-    path === "welcome"
-      ? "home"
-      : path === "doctor"
-        ? "doctors"
-        : path === "clinic"
-          ? signedIn
-            ? "clinics"
-            : "doctors"
-          : ["appointment", "reschedule"].includes(path)
-            ? "appointments"
-            : path === "clinics" && !signedIn
-              ? "doctors"
-              : path;
-  document.querySelectorAll<HTMLAnchorElement>(".nav-link").forEach((link) => {
-    const isActive = link.dataset.route === active;
-    link.classList.toggle("is-active", isActive);
-    if (isActive) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  });
+  syncHeaderNav();
 };

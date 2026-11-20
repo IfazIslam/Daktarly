@@ -4,6 +4,7 @@ import { initReviews, renderReviews } from "../components/reviews";
 import { icons } from "../icons";
 import { loadCatalog } from "../catalog";
 import { getSession, isStaff } from "../auth";
+import { openCropper } from "../components/cropper";
 import { slotLabels } from "../doctorsData";
 import type { Doctor } from "../doctorsData";
 import { currentSection } from "../router";
@@ -50,8 +51,8 @@ const page = (d: Doctor): string => {
   const coverUrl = getCoverPhoto(d.id);
   const defaultCover = new URL("../image/7.jpg", import.meta.url).href;
   const activeCover = coverUrl || defaultCover;
-  // Signed-in patients get the Back button in the header, so no second link is needed.
-  const back = getSession() ? "" : `<a class="back-inline" href="#/doctors/find">${icons.arrowLeft}<span>All doctors</span></a>`;
+  // Always show the All doctors back button for both guests and signed-in members
+  const back = `<a class="back-inline" href="#/doctors">${icons.arrowLeft}<span>All doctors</span></a>`;
   
   return `
 <div class="wrap doctor-profile-wrap">
@@ -60,12 +61,15 @@ const page = (d: Doctor): string => {
     <div class="dcb-overlay"></div>
     ${preview ? `
       <div class="dcb-edit-wrap">
-        <label class="btn btn--solid dcb-edit-btn" for="cover-upload-input">
+        <label class="btn btn--solid dcb-edit-btn dcb-edit-btn--desktop" for="cover-upload-input">
           <span class="btn-inner">
             <span class="btn-text">Change Cover Photo</span>
             <span class="btn-icon">${icons.copy}</span>
           </span>
         </label>
+        <button class="dcb-pen-btn" type="button" id="dcb-cover-pen-btn" aria-label="Change Cover Photo">
+          ${icons.pen}
+        </button>
         <input type="file" id="cover-upload-input" accept="image/*" style="display:none;" />
       </div>` : ""
     }
@@ -218,25 +222,34 @@ export const initDoctorDetail = (): (() => void) => {
 
     // Cover upload handler for doctor
     const fileInput = root.querySelector<HTMLInputElement>("#cover-upload-input");
-    fileInput?.addEventListener("change", (e) => {
+    const penBtn = root.querySelector<HTMLButtonElement>("#dcb-cover-pen-btn");
+    penBtn?.addEventListener("click", () => fileInput?.click());
+
+    fileInput?.addEventListener("change", async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const url = event.target?.result as string;
-          if (url) {
+        try {
+          const cropped = await openCropper({
+            file,
+            aspectRatio: 16 / 9,
+            title: "Crop Doctor Cover Banner",
+            shape: "rect",
+          });
+          if (cropped) {
             try {
-              localStorage.setItem(`daktarly_cover_${doctor.id}`, url);
+              localStorage.setItem(`daktarly_cover_${doctor.id}`, cropped);
             } catch {
               // ignore quota
             }
             const banner = root.querySelector<HTMLElement>("#doctor-cover-banner");
-            if (banner) banner.style.backgroundImage = `url('${url}')`;
-            showTopToast("Doctor cover photo saved successfully");
+            if (banner) banner.style.backgroundImage = `url('${cropped}')`;
+            showTopToast("Doctor cover photo updated successfully");
           }
-        };
-        reader.readAsDataURL(file);
+        } catch (err) {
+          console.error("Cropping failed:", err);
+        }
       }
+      fileInput.value = "";
     });
 
     const inviteButton = root.querySelector<HTMLButtonElement>("#dd-invite");

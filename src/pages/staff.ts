@@ -14,6 +14,7 @@ import type { Health } from "../health";
 import { initHospital, renderHospital } from "./hospitalAdmin";
 import { initDoctorReports } from "../components/doctorReports";
 import { dropHub, inOrder, isActive, keepLive, newHub } from "../staffLive";
+import { openCropper } from "../components/cropper";
 
 // The home of an approved doctor or hospital admin.
 // A doctor has three tabs, each a page of horizontal bars like the rest of the site:
@@ -749,7 +750,17 @@ export const initStaff = (): (() => void) => {
       file.value = "";
       if (!f) return;
       try {
-        const prepared = await prepareSquare(f);
+        const croppedUrl = await openCropper({
+          file: f,
+          aspectRatio: 1,
+          title: "Crop Doctor Profile Photo",
+          shape: "circle",
+        });
+        if (!croppedUrl) return;
+        const res = await fetch(croppedUrl);
+        const croppedBlob = await res.blob();
+        const croppedFile = new File([croppedBlob], "doctor.jpg", { type: "image/jpeg" });
+        const prepared = await prepareSquare(croppedFile);
         blob = prepared.blob;
         if (preview.startsWith("blob:")) URL.revokeObjectURL(preview);
         preview = URL.createObjectURL(prepared.blob);

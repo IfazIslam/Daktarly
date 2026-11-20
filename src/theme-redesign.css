@@ -7837,12 +7837,22 @@ button[data-go="forgot"]:hover {
   display: flex !important;
   align-items: flex-start !important;
   gap: 1.15rem !important;
-  padding: 1.25rem 0 !important;
-  border-bottom: 1px solid rgba(63, 90, 75, 0.1) !important;
+  padding: 1.25rem 1.4rem !important;
+  margin-bottom: 0.85rem !important;
+  background: #fdfcf9 !important;
+  border: 1px solid rgba(63, 90, 75, 0.1) !important;
+  border-radius: 16px !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+.rv-item:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 14px rgba(18, 28, 22, 0.05) !important;
+  border-color: rgba(63, 90, 75, 0.18) !important;
 }
 
 .rv-item:last-child {
-  border-bottom: none !important;
+  margin-bottom: 0 !important;
 }
 
 .rv-head {
@@ -7959,7 +7969,13 @@ button[data-go="forgot"]:hover {
   body.is-chat-page:has(.cx) #page {
     padding: 0 !important;
     margin: 0 !important;
-    height: calc(100dvh - var(--header-h, 56px) - 64px) !important;
+    position: fixed !important;
+    top: 56px !important;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: auto !important;
+    max-height: none !important;
     overflow: hidden !important;
   }
 
@@ -8000,7 +8016,13 @@ button[data-go="forgot"]:hover {
     flex: none !important;
     background: #ffffff !important;
     border-top: 1px solid rgba(63, 90, 75, 0.12) !important;
-    padding: 0.6rem 0.85rem !important;
+    padding: 0.5rem 0.85rem 0.35rem !important;
+  }
+
+  body.is-chat-page .cx-note {
+    margin: 0.35rem 0 0 !important;
+    font-size: 0.72rem !important;
+    line-height: 1.3 !important;
   }
 
   body.is-chat-page .mobile-nav {
@@ -8265,5 +8287,340 @@ button[data-go="forgot"]:hover {
 .edc-info span {
   font-size: 0.78rem;
   color: rgba(33, 42, 38, 0.65);
+}
+
+/* ==========================================================================
+   FLEXIBLE NAVBAR & RESPONSIVE SCALING (PREVENTS CUTOFF ON SQUARE / RESIZED DESKTOPS)
+   ========================================================================== */
+.site-header .navbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: clamp(0.75rem, 1.8vw, 1.75rem) !important;
+  padding: 0.85rem 0 !important;
+  width: 100% !important;
+  max-width: var(--max, 1280px) !important;
+  margin: 0 auto !important;
+}
+
+.site-header .navbar .logo {
+  flex-shrink: 0 !important;
+}
+
+.site-header .navbar .nav {
+  display: flex !important;
+  align-items: center !important;
+  gap: clamp(0.35rem, 1vw, 1.15rem) !important;
+  flex-shrink: 1 !important;
+  min-width: 0 !important;
+}
+
+.site-header .navbar .nav-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: clamp(0.4rem, 1vw, 0.85rem) !important;
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 1240px) {
+  .site-header .sbt-label {
+    display: none !important;
+  }
+  .site-header .search-bar-trigger {
+    padding: 0.55rem 0.75rem !important;
+    min-width: unset !important;
+  }
+  .site-header .btn--nav-appointment {
+    padding: 0.55rem 0.95rem !important;
+    font-size: 0.86rem !important;
+  }
+}
+
+@media (max-width: 1080px) {
+  .site-header .install-pill-btn span {
+    display: none !important;
+  }
+  .site-header .install-pill-btn {
+    padding: 0.55rem !important;
+    width: 38px !important;
+    height: 38px !important;
+    justify-content: center !important;
+  }
+  .site-header .btn--nav-appointment .btn-arrow {
+    display: none !important;
+  }
+  .site-header .btn--nav-appointment {
+    padding: 0.5rem 0.8rem !important;
+  }
+}
+
+/* ==========================================================================
+   MOBILE COVER PHOTO PEN BUTTON & FLOATING EDIT CONTROLS
+   ========================================================================== */
+.dcb-pen-btn {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .dcb-edit-btn--desktop {
+    display: none !important;
+  }
+  .patient-cover-save-bar {
+    display: none !important;
+  }
+
+  .dcb-pen-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: var(--ink, #212a26) !important;
+    border: 1px solid rgba(63, 90, 75, 0.18) !important;
+    box-shadow: 0 4px 16px rgba(18, 28, 22, 0.14) !important;
+    cursor: pointer !important;
+    transition: transform 0.2s var(--spring), background 0.2s ease !important;
+    z-index: 20 !important;
+  }
+
+  .dcb-pen-btn:hover,
+  .dcb-pen-btn:active {
+    transform: scale(1.1) !important;
+    background: #ffffff !important;
+    color: var(--accent, #3f5a4b) !important;
+  }
+
+  .dcb-edit-wrap {
+    top: 14px !important;
+    right: 14px !important;
+    bottom: unset !important;
+  }
+}
+
+/* ==========================================================================
+   MOBILE TOPBAR PROFILE AVATAR PICTURE
+   ========================================================================== */
+.site-header .account-mobile-avatar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .site-header .account-btn:has(.account-mobile-avatar) > .icon:first-child {
+    display: none !important;
+  }
+  .site-header .account-mobile-avatar {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    border: 1.5px solid var(--accent, #3f5a4b) !important;
+  }
+  .site-header .account-mobile-avatar img,
+  .site-header .account-mobile-avatar svg {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+}
+
+/* ==========================================================================
+   INTERACTIVE IMAGE CROPPER MODAL
+   ========================================================================== */
+.cropper-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  background: rgba(18, 28, 22, 0.72) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem !important;
+  animation: cropper-fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+@keyframes cropper-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cropper-dialog {
+  background: #ffffff !important;
+  border-radius: 24px !important;
+  width: 100% !important;
+  max-width: 540px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28) !important;
+  border: 1px solid rgba(63, 90, 75, 0.16) !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.cropper-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 1.25rem 1.5rem !important;
+  border-bottom: 1px solid rgba(63, 90, 75, 0.1) !important;
+}
+
+.cropper-title-wrap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.85rem !important;
+}
+
+.cropper-header-icon {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 12px !important;
+  background: rgba(63, 90, 75, 0.08) !important;
+  color: var(--accent, #3f5a4b) !important;
+  display: grid !important;
+  place-items: center !important;
+}
+
+.cropper-title-wrap h3 {
+  margin: 0 !important;
+  font-size: 1.1rem !important;
+  font-weight: 700 !important;
+  color: var(--ink, #212a26) !important;
+}
+
+.cropper-sub {
+  margin: 0.15rem 0 0 !important;
+  font-size: 0.76rem !important;
+  color: rgba(33, 42, 38, 0.6) !important;
+}
+
+.cropper-close-btn {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  border: none !important;
+  background: rgba(33, 42, 38, 0.06) !important;
+  color: var(--ink, #212a26) !important;
+  cursor: pointer !important;
+  display: grid !important;
+  place-items: center !important;
+  transition: all 0.2s ease !important;
+}
+
+.cropper-close-btn:hover {
+  background: rgba(220, 38, 38, 0.1) !important;
+  color: #dc2626 !important;
+}
+
+.cropper-canvas-wrap {
+  position: relative !important;
+  width: 100% !important;
+  height: 340px !important;
+  background: #111815 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  user-select: none !important;
+  touch-action: none !important;
+}
+
+.cropper-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  cursor: grab !important;
+}
+
+.cropper-canvas:active {
+  cursor: grabbing !important;
+}
+
+.cropper-mask {
+  position: absolute !important;
+  pointer-events: none !important;
+  box-shadow: 0 0 0 9999px rgba(10, 16, 13, 0.65) !important;
+  border: 2px solid rgba(255, 255, 255, 0.85) !important;
+  transition: width 0.2s ease, height 0.2s ease !important;
+}
+
+.cropper-mask.is-circle {
+  border-radius: 50% !important;
+}
+
+.cropper-mask.is-rect {
+  border-radius: 12px !important;
+}
+
+.cropper-guide-grid {
+  width: 100% !important;
+  height: 100% !important;
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(255, 255, 255, 0.15) 1px, transparent 1px) !important;
+  background-size: 33.333% 33.333% !important;
+}
+
+.cropper-toolbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0.85rem 1.4rem !important;
+  background: #faf8f5 !important;
+  border-top: 1px solid rgba(63, 90, 75, 0.1) !important;
+  gap: 1rem !important;
+}
+
+.cropper-zoom-controls {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.65rem !important;
+  flex: 1 !important;
+}
+
+.cropper-slider {
+  flex: 1 !important;
+  accent-color: var(--accent, #3f5a4b) !important;
+  cursor: pointer !important;
+}
+
+.cropper-tool-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+}
+
+.cropper-tool-btn {
+  padding: 0.45rem 0.85rem !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(63, 90, 75, 0.15) !important;
+  background: #ffffff !important;
+  color: var(--ink, #212a26) !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+  transition: all 0.2s ease !important;
+}
+
+.cropper-tool-btn:hover {
+  background: rgba(63, 90, 75, 0.08) !important;
+  color: var(--accent, #3f5a4b) !important;
+}
+
+.cropper-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 0.85rem !important;
+  padding: 1.1rem 1.4rem !important;
+  border-top: 1px solid rgba(63, 90, 75, 0.1) !important;
+  background: #ffffff !important;
 }
 

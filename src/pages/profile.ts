@@ -7,6 +7,7 @@ import { initHealthQuestions, renderHealthQuestions } from "../components/health
 import { sexOptions } from "../health";
 import { icons } from "../icons";
 import { showTopToast } from "../components/toast";
+import { openCropper } from "../components/cropper";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -49,12 +50,15 @@ export const renderProfile = (): string => {
   <div class="doctor-cover-banner patient-cover-banner" id="patient-cover-banner" style="background-image: url('${coverUrl}')">
     <div class="dcb-overlay"></div>
     <div class="dcb-edit-wrap">
-      <label class="btn btn--solid dcb-edit-btn" for="patient-cover-file" id="patient-cover-btn">
+      <label class="btn btn--solid dcb-edit-btn dcb-edit-btn--desktop" for="patient-cover-file" id="patient-cover-btn">
         <span class="btn-inner">
           <span class="btn-text">Change Cover Photo</span>
           <span class="btn-icon">${icons.copy}</span>
         </span>
       </label>
+      <button class="dcb-pen-btn" type="button" id="patient-cover-pen-btn" aria-label="Change Cover Photo">
+        ${icons.pen}
+      </button>
       <input type="file" id="patient-cover-file" accept="image/*" style="display:none;" />
     </div>
     <div class="patient-cover-save-bar" id="patient-cover-save-bar" hidden>
@@ -174,20 +178,34 @@ export const initProfile = (): (() => void) => {
   const coverSaveBar = document.querySelector<HTMLElement>("#patient-cover-save-bar");
   const coverSaveBtn = document.querySelector<HTMLButtonElement>("#patient-cover-save-btn");
   const coverCancelBtn = document.querySelector<HTMLButtonElement>("#patient-cover-cancel-btn");
+  const coverPenBtn = document.querySelector<HTMLButtonElement>("#patient-cover-pen-btn");
   let coverDraftUrl: string | null = null;
   const initialCover = getPatientCover(p.uid);
 
-  coverFileInput?.addEventListener("change", () => {
+  coverPenBtn?.addEventListener("click", () => coverFileInput?.click());
+
+  coverFileInput?.addEventListener("change", async () => {
     const file = coverFileInput.files?.[0];
+    coverFileInput.value = "";
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      coverDraftUrl = result;
-      if (coverBanner) coverBanner.style.backgroundImage = `url('${result}')`;
-      if (coverSaveBar) coverSaveBar.hidden = false;
-    };
-    reader.readAsDataURL(file);
+    try {
+      const cropped = await openCropper({
+        file,
+        aspectRatio: 16 / 9,
+        title: "Crop Profile Cover Banner",
+        shape: "rect",
+      });
+      if (cropped) {
+        coverDraftUrl = cropped;
+        if (coverBanner) coverBanner.style.backgroundImage = `url('${cropped}')`;
+        // In mobile view or desktop, save immediately or enable save bar
+        setPatientCover(p.uid, cropped);
+        if (coverSaveBar) coverSaveBar.hidden = true;
+        showTopToast("Cover photo updated successfully");
+      }
+    } catch (err) {
+      console.error("Cover crop failed:", err);
+    }
   });
 
   coverSaveBtn?.addEventListener("click", () => {
@@ -262,7 +280,17 @@ export const initProfile = (): (() => void) => {
     fileInput.value = "";
     if (!file) return;
     try {
-      const prepared = await prepareDraft(file);
+      const croppedUrl = await openCropper({
+        file,
+        aspectRatio: 1,
+        title: "Crop Profile Photo",
+        shape: "circle",
+      });
+      if (!croppedUrl) return;
+      const res = await fetch(croppedUrl);
+      const blob = await res.blob();
+      const croppedFile = new File([blob], "profile.jpg", { type: "image/jpeg" });
+      const prepared = await prepareDraft(croppedFile);
       dropDraft();
       draft = { ...prepared, preview: URL.createObjectURL(prepared.blob) };
       paintAvatar();

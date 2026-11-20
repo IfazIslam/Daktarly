@@ -1,4 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#4a5748"/>
-  <path fill="#f8f6f0" fill-rule="evenodd" transform="translate(32 32) skewX(-10) translate(-35.5 -32)" d="M19 15h15c11 0 18 7.5 18 17s-7 17-18 17H19zM28.5 23.5v17h5c5.5 0 9-3.4 9-8.5s-3.5-8.5-9-8.5z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="daktarly-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e2d24" />
+      <stop offset="50%" stop-color="#2d4235" />
+      <stop offset="100%" stop-color="#3f5a4b" />
+    </linearGradient>
+    <linearGradient id="daktarly-mint" x1="28" y1="20" x2="48" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a3e635" />
+      <stop offset="50%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+    <filter id="daktarly-glow" x="22" y="18" width="30" height="30" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="1.5" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Premium Squircle Container -->
+  <rect width="64" height="64" rx="16" fill="url(#daktarly-bg)" />
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.5" />
+
+  <!-- Stylized Modern Letter 'D' Backbone -->
+  <path d="M17 16C17 14.8954 17.8954 14 19 14H31C41.4934 14 49 21.835 49 32C49 42.165 41.4934 50 31 50H19C17.8954 50 17 49.1046 17 48V16Z" fill="#ffffff" fill-opacity="0.96" />
+
+  <!-- Inner Counter Cutout -->
+  <path d="M25 22.5C25 21.6716 25.6716 21 26.5 21H30.5C36.8513 21 41 25.8203 41 32C41 38.1797 36.8513 43 30.5 43H26.5C25.6716 43 25 42.3284 25 41.5V22.5Z" fill="#24362b" />
+
+  <!-- Healthcare Cross / Health Spark in Mint Green -->
+  <g filter="url(#daktarly-glow)">
+    <!-- Vertical Cross Bar -->
+    <rect x="30" y="26" width="5" height="12" rx="2.5" fill="url(#daktarly-mint)" />
+    <!-- Horizontal Cross Bar -->
+    <rect x="26.5" y="29.5" width="12" height="5" rx="2.5" fill="url(#daktarly-mint)" />
+  </g>
 </svg>

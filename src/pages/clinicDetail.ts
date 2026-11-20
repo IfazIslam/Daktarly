@@ -8,6 +8,16 @@ import type { Catalog } from "../catalog";
 import { getSession } from "../auth";
 import type { Clinic } from "../clinicsData";
 import { currentSection } from "../router";
+import { openCropper } from "../components/cropper";
+import { showTopToast } from "../components/toast";
+
+const getClinicCover = (id: string): string => {
+  try {
+    return localStorage.getItem(`clinic_cover_${id}`) || "";
+  } catch {
+    return "";
+  }
+};
 
 const block = (title: string, body: string): string => `
 <section class="pf-block">
@@ -23,14 +33,30 @@ const page = (c: Clinic, catalog: Catalog): string => {
   const departments = [...new Set(docs.map((d) => d.specialty))].sort();
   // If the hospital has not listed its treatments, show what its doctors on Daktarly treat.
   const treatments = c.treatments.length ? c.treatments : [...new Set(docs.flatMap((d) => d.treats))].slice(0, 10);
-  const back = getSession() ? "" : `<a class="back-inline" href="#/clinics">${icons.arrowLeft}<span>All hospitals &amp; clinics</span></a>`;
+  const back = `<a class="back-inline" href="#/clinics">${icons.arrowLeft}<span>All hospitals &amp; clinics</span></a>`;
+  const isHospitalAdmin = getSession()?.role === "hospital_admin";
+  const customCover = getClinicCover(c.id);
 
   return `
 <div class="wrap clinic-profile-wrap">
   <!-- Hospital Cover Photo Banner -->
-  <div class="hospital-cover-banner">
-    <div class="hcb-photo-bg">${clinicPhoto(c, true)}</div>
+  <div class="hospital-cover-banner" id="hospital-cover-banner"${customCover ? ` style="background-image: url('${customCover}'); background-size: cover; background-position: center;"` : ""}>
+    <div class="hcb-photo-bg"${customCover ? ` style="display:none;"` : ""}>${clinicPhoto(c, true)}</div>
     <div class="hcb-overlay"></div>
+    ${isHospitalAdmin ? `
+      <div class="dcb-edit-wrap">
+        <label class="btn btn--solid dcb-edit-btn dcb-edit-btn--desktop" for="clinic-cover-file">
+          <span class="btn-inner">
+            <span class="btn-text">Change Cover Photo</span>
+            <span class="btn-icon">${icons.copy}</span>
+          </span>
+        </label>
+        <button class="dcb-pen-btn" type="button" id="clinic-cover-pen-btn" aria-label="Change Cover Photo">
+          ${icons.pen}
+        </button>
+        <input type="file" id="clinic-cover-file" accept="image/*" style="display:none;" />
+      </div>` : ""
+    }
     <div class="hcb-badge">
       <span class="topbar-pulse"></span>
       <span>Verified Partner Healthcare Facility</span>
@@ -148,6 +174,43 @@ export const initClinicDetail = (): (() => void) => {
 
     root.querySelector("#cd-book")!.addEventListener("click", () => {
       root.querySelector("#bk-root")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    const fileInput = root.querySelector<HTMLInputElement>("#clinic-cover-file");
+    const penBtn = root.querySelector<HTMLButtonElement>("#clinic-cover-pen-btn");
+    penBtn?.addEventListener("click", () => fileInput?.click());
+
+    fileInput?.addEventListener("change", async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        try {
+          const cropped = await openCropper({
+            file,
+            aspectRatio: 16 / 9,
+            title: "Crop Hospital Cover Banner",
+            shape: "rect",
+          });
+          if (cropped) {
+            try {
+              localStorage.setItem(`clinic_cover_${clinic.id}`, cropped);
+            } catch {
+              // ignore quota
+            }
+            const banner = root.querySelector<HTMLElement>("#hospital-cover-banner");
+            const photoBg = root.querySelector<HTMLElement>(".hcb-photo-bg");
+            if (banner) {
+              banner.style.backgroundImage = `url('${cropped}')`;
+              banner.style.backgroundSize = "cover";
+              banner.style.backgroundPosition = "center";
+            }
+            if (photoBg) photoBg.style.display = "none";
+            showTopToast("Hospital cover photo updated successfully");
+          }
+        } catch (err) {
+          console.error("Cover crop failed:", err);
+        }
+      }
+      fileInput.value = "";
     });
 
     initBooking(root.querySelector<HTMLElement>("#bk-root")!, { doctors: doctorsAt(catalog, clinic.id), source: catalog.source });

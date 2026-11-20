@@ -1,5 +1,8 @@
 import { displayName, getSession, isStaff, logout } from "./auth";
 import { doctorReports, isSuperAdmin } from "./applications";
+import { avatarInner } from "./photos";
+import { syncHeaderNav } from "./components/header";
+import { updateActiveMobileNav } from "./components/mobileNav";
 
 // Button hover: the fill starts from where the pointer enters and retracts toward where it leaves.
 export const initButtonPointer = (): void => {
@@ -127,6 +130,17 @@ export const syncAccountMenu = (): void => {
 
   menu.innerHTML = "";
   if (session) {
+    // Render mobile profile avatar inside accountButton
+    if (accountButton) {
+      let mobileAvatar = accountButton.querySelector<HTMLElement>(".account-mobile-avatar");
+      if (!mobileAvatar) {
+        mobileAvatar = document.createElement("span");
+        mobileAvatar.className = "account-mobile-avatar";
+        accountButton.prepend(mobileAvatar);
+      }
+      mobileAvatar.innerHTML = avatarInner(session, 38);
+    }
+
     const who = document.createElement("li");
     who.className = "account-who";
     who.textContent = `Signed in as ${displayName(session)}`;
@@ -134,8 +148,8 @@ export const syncAccountMenu = (): void => {
 
     const links: [string, string][] = isStaff(session)
       ? session.role === "doctor_admin"
-        ? [["Home", "#/staff"], ["Admin panel", "#/staff/admin"], ["Dashboard", "#/staff/dashboard"]]
-        : [["Admin panel", "#/staff/admin"]]
+        ? [["Home", "#/staff"], ["Queue", "#/staff/queue"], ["Patient View", "#/staff/patient"], ["Admin panel", "#/staff/admin"], ["Dashboard", "#/staff/dashboard"]]
+        : [["Home", "#/staff"], ["List of Doctors", "#/staff/doctors"], ["Find Doctor", "#/staff/find"], ["Admin panel", "#/staff/admin"]]
       : [
           ["My account", "#/profile"],
           ["My appointments", "#/appointments"],
@@ -160,11 +174,15 @@ export const syncAccountMenu = (): void => {
     btn.addEventListener("click", () => void logout());
     item.append(btn);
     menu.append(item);
-    label.textContent = session.firstName;
+    label.textContent = session.firstName || displayName(session);
   } else {
+    accountButton?.querySelector(".account-mobile-avatar")?.remove();
     menu.innerHTML = '<li><a href="#/signup">Sign up</a></li><li><a href="#/login">Log in</a></li>';
     label.textContent = "My Account";
   }
+
+  syncHeaderNav();
+  updateActiveMobileNav();
 };
 
 // Scrollbar of a scrollable element is only visible while it scrolls.
