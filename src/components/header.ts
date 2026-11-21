@@ -67,43 +67,48 @@ export const syncHeaderNav = (): void => {
 
   const role = session?.role;
   const hash = location.hash.split("?")[0] || "#/home";
+  const path = currentRoute().path;
   const sub = hash.split("/")[2] || "";
 
   if (role === "doctor_admin") {
     // Doctor Navigation: Home, Queue, Patient View
-    const isHome = hash === "#/staff" || hash === "#/staff/home";
-    const isQueue = sub === "queue";
-    const isPatient = sub === "patient";
+    const isHome = path === "staff" && (!sub || sub === "home");
+    const isQueue = path === "staff" && sub === "queue";
+    const isPatient = path === "staff" && sub === "patient";
 
     nav.innerHTML = `
       <a class="nav-link${isHome ? " is-active" : ""}" href="#/staff" data-route="staff-home"${isHome ? ' aria-current="page"' : ""}>Home</a>
       <a class="nav-link${isQueue ? " is-active" : ""}" href="#/staff/queue" data-route="staff-queue"${isQueue ? ' aria-current="page"' : ""}>Queue</a>
       <a class="nav-link${isPatient ? " is-active" : ""}" href="#/staff/patient" data-route="staff-patient"${isPatient ? ' aria-current="page"' : ""}>Patient View</a>
     `;
-    navActions.style.display = "none";
+    navActions.style.display = "flex";
+    const navBookBtn = navActions.querySelector<HTMLElement>(".btn--nav-appointment");
+    if (navBookBtn) navBookBtn.style.display = "none";
     nav.style.display = "flex";
     document.body.classList.add("has-staff-nav");
     document.body.classList.remove("is-focus");
   } else if (role === "hospital_admin") {
-    // Hospital Navigation: Hospital space, Doctors, Find doctors, Edit details
-    const isHome = hash === "#/staff" || hash === "#/staff/home" || hash === "#/staff/hospital";
-    const isDoctors = sub === "doctors";
-    const isFind = sub === "find";
-    const isEdit = sub === "admin" || sub === "edit";
+    // Hospital Navigation: Home, List of Doctors, Find a Doctor
+    const isHome = path === "staff" && (!sub || sub === "home" || sub === "hospital");
+    const isDoctors = path === "staff" && sub === "doctors";
+    const isFind = path === "staff" && sub === "find";
 
     nav.innerHTML = `
-      <a class="nav-link${isHome ? " is-active" : ""}" href="#/staff" data-route="staff-home"${isHome ? ' aria-current="page"' : ""}>Hospital space</a>
-      <a class="nav-link${isDoctors ? " is-active" : ""}" href="#/staff/doctors" data-route="staff-doctors"${isDoctors ? ' aria-current="page"' : ""}>Doctors</a>
-      <a class="nav-link${isFind ? " is-active" : ""}" href="#/staff/find" data-route="staff-find"${isFind ? ' aria-current="page"' : ""}>Find doctors</a>
-      <a class="nav-link${isEdit ? " is-active" : ""}" href="#/staff/admin" data-route="staff-admin"${isEdit ? ' aria-current="page"' : ""}>Edit details</a>
+      <a class="nav-link${isHome ? " is-active" : ""}" href="#/staff" data-route="staff-home"${isHome ? ' aria-current="page"' : ""}>Home</a>
+      <a class="nav-link${isDoctors ? " is-active" : ""}" href="#/staff/doctors" data-route="staff-doctors"${isDoctors ? ' aria-current="page"' : ""}>List of Doctors</a>
+      <a class="nav-link${isFind ? " is-active" : ""}" href="#/staff/find" data-route="staff-find"${isFind ? ' aria-current="page"' : ""}>Find a Doctor</a>
     `;
-    navActions.style.display = "none";
+    navActions.style.display = "flex";
+    const navBookBtn = navActions.querySelector<HTMLElement>(".btn--nav-appointment");
+    if (navBookBtn) navBookBtn.style.display = "none";
     nav.style.display = "flex";
     document.body.classList.add("has-staff-nav");
     document.body.classList.remove("is-focus");
   } else {
     // Patient / Visitor Navigation
     navActions.style.display = "";
+    const navBookBtn = navActions.querySelector<HTMLElement>(".btn--nav-appointment");
+    if (navBookBtn) navBookBtn.style.display = "";
     nav.style.display = "";
     document.body.classList.remove("has-staff-nav");
     const signedIn = Boolean(session);

@@ -9202,16 +9202,37 @@ button[data-go="forgot"]:hover {
 }
 
 /* Ensure desktop navigation bar is always visible for staff & hospital admin */
-body.has-staff-nav .site-header .nav,
-body.has-staff-nav .navbar .nav,
-body:has(.hospital-admin-wrap) .site-header .nav,
-body:has(.hospital-admin-wrap) .navbar .nav {
-  display: flex !important;
+@media (min-width: 769px) {
+  body.has-staff-nav .site-header .nav,
+  body.has-staff-nav .navbar .nav,
+  body:has(.hospital-admin-wrap) .site-header .nav,
+  body:has(.hospital-admin-wrap) .navbar .nav {
+    display: flex !important;
+  }
+
+  body.has-staff-nav .site-header .nav-link,
+  body.has-staff-nav .navbar .nav-link,
+  body:has(.hospital-admin-wrap) .site-header .nav-link,
+  body:has(.hospital-admin-wrap) .navbar .nav-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  body.has-staff-nav .site-header .back-pill,
+  body.has-staff-nav #back-link,
+  body:has(.hospital-admin-wrap) .site-header .back-pill,
+  body:has(.hospital-admin-wrap) #back-link {
+    display: none !important;
+  }
 }
 
-body.has-staff-nav .site-header .back-pill,
-body.has-staff-nav #back-link,
-body:has(.hospital-admin-wrap) .site-header .back-pill,
-body:has(.hospital-admin-wrap) #back-link {
-  display: none !important;
+@media (max-width: 768px) {
+  body.has-staff-nav .site-header .nav,
+  body.has-staff-nav .navbar .nav,
+  body:has(.hospital-admin-wrap) .site-header .nav,
+  body:has(.hospital-admin-wrap) .navbar .nav {
+    display: none !important;
+  }
 }
