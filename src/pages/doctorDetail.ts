@@ -10,9 +10,10 @@ import type { Doctor } from "../doctorsData";
 import { currentSection } from "../router";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import { hospitalInvite, ApplyError } from "../applications";
+import { hospitalInvite, ApplyError, doctorCoverSave } from "../applications";
 import { initReport, initReportAdminOnly, renderReport } from "../components/report";
 import { showTopToast } from "../components/toast";
+import { uploadImage, UploadNetworkError } from "../cloudinary";
 
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -236,17 +237,25 @@ export const initDoctorDetail = (): (() => void) => {
             shape: "rect",
           });
           if (cropped) {
-            try {
-              localStorage.setItem(`daktarly_cover_${doctor.id}`, cropped);
-            } catch {
-              // ignore quota
-            }
             const banner = root.querySelector<HTMLElement>("#doctor-cover-banner");
             if (banner) banner.style.backgroundImage = `url('${cropped}')`;
-            showTopToast("Doctor cover photo updated successfully");
+            showTopToast("Uploading cover photo to Cloudinary…");
+
+            const res = await fetch(cropped);
+            const blob = await res.blob();
+            const uploaded = await uploadImage(blob);
+
+            try {
+              localStorage.setItem(`daktarly_cover_${doctor.id}`, uploaded.url);
+            } catch {}
+            if (banner) banner.style.backgroundImage = `url('${uploaded.url}')`;
+
+            await doctorCoverSave(uploaded.url).catch(() => undefined);
+            showTopToast("Doctor cover photo uploaded successfully!");
           }
         } catch (err) {
-          console.error("Cropping failed:", err);
+          console.error("Cover crop or upload failed:", err);
+          showTopToast(err instanceof UploadNetworkError ? "Network error uploading photo. Please check your connection." : "Failed to upload cover photo. Please try again.");
         }
       }
       fileInput.value = "";

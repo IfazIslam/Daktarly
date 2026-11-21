@@ -26,13 +26,14 @@ export interface Profile {
   dob: string; // ISO date, YYYY-MM-DD
   sex: string;
   photo: string; // data URL, or "" for none
+  cover?: string;
   health: Health | null;
   role: string;
   emailVerified: boolean;
 }
 
 // Details the person can change. The email address and the role cannot be changed here.
-export type ProfileChanges = Partial<Pick<Profile, "firstName" | "lastName" | "dob" | "sex" | "photo" | "health">>;
+export type ProfileChanges = Partial<Pick<Profile, "firstName" | "lastName" | "dob" | "sex" | "photo" | "cover" | "health">>;
 
 // Someone who signed in (for example with Google) but has not given their details yet.
 export interface PendingUser {
@@ -111,6 +112,16 @@ const fromDoc = (user: User, data: Record<string, unknown>): Profile => {
       photo = localStorage.getItem(`daktarly_patient_photo_${user.uid}`) || "";
     } catch {}
   }
+  let cover = text("cover");
+  if (!cover) {
+    try {
+      cover = localStorage.getItem(`patient_cover_${user.uid}`) || "";
+    } catch {}
+  } else {
+    try {
+      localStorage.setItem(`patient_cover_${user.uid}`, cover);
+    } catch {}
+  }
   return {
     uid: user.uid,
     firstName: text("firstName"),
@@ -119,6 +130,7 @@ const fromDoc = (user: User, data: Record<string, unknown>): Profile => {
     dob: text("dob"),
     sex: text("sex"),
     photo,
+    cover,
     health: cleanHealth(data.health),
     role: text("role") || "patient",
     emailVerified: user.emailVerified,

@@ -66,6 +66,7 @@ const toClinic = (id: string, d: Record<string, unknown>): Clinic => ({
 
 let cached: Promise<Catalog> | null = null;
 let cachedAt = 0;
+let memoryCatalog: Catalog | null = null;
 
 // The rating and review count on a doctor's card come from the patients' reviews, so they are always the real
 // average of what patients wrote. A doctor with no reviews keeps the number stored on the doctor.
@@ -121,11 +122,16 @@ const SAVED_KEY = "daktarly.catalog.v1";
 const SAVED_MINUTES = 5;
 
 const readSaved = (): Catalog | null => {
+  if (memoryCatalog) return memoryCatalog;
   try {
     const raw = localStorage.getItem(SAVED_KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw) as { at: number; data: Catalog };
-    return Date.now() - saved.at < SAVED_MINUTES * 60000 && saved.data.doctors?.length ? saved.data : null;
+    if (Date.now() - saved.at < SAVED_MINUTES * 60000 && saved.data.doctors?.length) {
+      memoryCatalog = saved.data;
+      return saved.data;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -133,12 +139,15 @@ const readSaved = (): Catalog | null => {
 
 const save = (catalog: Catalog): void => {
   if (catalog.source !== "database") return; // the sample fallback is not worth keeping
+  memoryCatalog = catalog;
   try {
     localStorage.setItem(SAVED_KEY, JSON.stringify({ at: Date.now(), data: catalog }));
   } catch {
     /* storage is full or unavailable */
   }
 };
+
+export const getCachedCatalog = (): Catalog | null => memoryCatalog || readSaved();
 
 export const loadCatalog = (): Promise<Catalog> => {
   if (cached) {
@@ -147,7 +156,10 @@ export const loadCatalog = (): Promise<Catalog> => {
       cachedAt = Date.now();
       void fetchCatalog().then((fresh) => {
         save(fresh);
-        if (fresh.source === "database") cached = Promise.resolve(fresh);
+        if (fresh.source === "database") {
+          cached = Promise.resolve(fresh);
+          memoryCatalog = fresh;
+        }
       });
     }
     return cached;
@@ -155,16 +167,21 @@ export const loadCatalog = (): Promise<Catalog> => {
   cachedAt = Date.now();
   const saved = readSaved();
   if (saved) {
+    memoryCatalog = saved;
     cached = Promise.resolve(saved);
     // Refresh behind the scenes: pages opened later in this visit use the fresh copy.
     void fetchCatalog().then((fresh) => {
       save(fresh);
-      if (fresh.source === "database") cached = Promise.resolve(fresh);
+      if (fresh.source === "database") {
+        cached = Promise.resolve(fresh);
+        memoryCatalog = fresh;
+      }
     });
     return cached;
   }
   cached = fetchCatalog().then((fresh) => {
     save(fresh);
+    memoryCatalog = fresh;
     return fresh;
   });
   return cached;

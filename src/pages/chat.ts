@@ -176,6 +176,7 @@ const chatApp = (p: Profile): string => `
           <span class="btn-icon">${icons.plus}</span>
         </span>
       </button>
+      <button class="cx-side-close-btn" type="button" id="cx-side-close" aria-label="Close sidebar">${icons.close}</button>
     </div>
     <p class="cx-label">Recent Conversations</p>
     <ul class="cx-history" id="cx-history"></ul>
@@ -283,6 +284,15 @@ export const initChat = (): (() => void) => {
         .join("");
     };
 
+    const guidanceNotice = `
+      <div class="cx-guidance-card">
+        <span class="cx-guidance-icon">${icons.shield}</span>
+        <div class="cx-guidance-text">
+          <strong>Health Guidance Notice</strong>
+          <p>Daktarly Assistant provides health guidance, not formal diagnoses. In emergency, call <strong>999</strong>.</p>
+        </div>
+      </div>`;
+
     const drawThread = (): void => {
       const convo = active();
       title.textContent = convo?.title ?? "New chat";
@@ -290,6 +300,7 @@ export const initChat = (): (() => void) => {
       thread.innerHTML = "";
       if (!convo || convo.messages.length === 0) {
         thread.innerHTML = `
+          ${guidanceNotice}
           <div class="cx-empty">
             <div class="cx-empty-icon">${icons.spark}</div>
             <h1 class="cx-hello">Hello, <span class="cx-name">${esc(first)}</span></h1>
@@ -300,6 +311,9 @@ export const initChat = (): (() => void) => {
           </div>`;
         return;
       }
+      const wrapEl = document.createElement("div");
+      wrapEl.innerHTML = guidanceNotice;
+      if (wrapEl.firstElementChild) thread.append(wrapEl.firstElementChild);
       for (const m of convo.messages) {
         const el = messageEl(m.who);
         el.querySelector(".cx-body")!.innerHTML = blocksHtml(m.blocks) + (m.who === "bot" ? doctorLinks(m.text, catalog) : "");
@@ -456,9 +470,31 @@ export const initChat = (): (() => void) => {
       if (chip) submit(chip.dataset.prompt!);
     });
 
-    const closeSide = (): void => side.classList.remove("is-side-open");
-    root.querySelector("#cx-toggle")!.addEventListener("click", () => side.classList.toggle("is-side-open"));
-    root.querySelector("#cx-shade")!.addEventListener("click", closeSide);
+    const closeSide = (): void => {
+      side.classList.remove("is-side-open");
+      side.classList.remove("is-open");
+    };
+    const toggleSide = (e?: Event): void => {
+      e?.stopPropagation();
+      const open = side.classList.toggle("is-side-open");
+      side.classList.toggle("is-open", open);
+    };
+
+    root.querySelector("#cx-toggle")?.addEventListener("click", toggleSide);
+    root.querySelector("#cx-shade")?.addEventListener("click", closeSide);
+    root.querySelector("#cx-side-close")?.addEventListener("click", closeSide);
+
+    // Dismiss sidebar when clicking outside on mobile
+    root.querySelector(".cx-main")?.addEventListener("click", (e) => {
+      if (side.classList.contains("is-side-open") && !(e.target as Element).closest("#cx-toggle")) {
+        closeSide();
+      }
+    });
+
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape" && side.classList.contains("is-side-open")) closeSide();
+    };
+    window.addEventListener("keydown", onKey);
 
     root.querySelector("#cx-new")!.addEventListener("click", () => {
       if (streaming) cancel?.();

@@ -10,6 +10,8 @@ import type { Clinic } from "../clinicsData";
 import { currentSection } from "../router";
 import { openCropper } from "../components/cropper";
 import { showTopToast } from "../components/toast";
+import { uploadImage, UploadNetworkError } from "../cloudinary";
+import { hospitalCoverSave } from "../applications";
 
 const getClinicCover = (id: string): string => {
   try {
@@ -191,11 +193,6 @@ export const initClinicDetail = (): (() => void) => {
             shape: "rect",
           });
           if (cropped) {
-            try {
-              localStorage.setItem(`clinic_cover_${clinic.id}`, cropped);
-            } catch {
-              // ignore quota
-            }
             const banner = root.querySelector<HTMLElement>("#hospital-cover-banner");
             const photoBg = root.querySelector<HTMLElement>(".hcb-photo-bg");
             if (banner) {
@@ -204,10 +201,23 @@ export const initClinicDetail = (): (() => void) => {
               banner.style.backgroundPosition = "center";
             }
             if (photoBg) photoBg.style.display = "none";
-            showTopToast("Hospital cover photo updated successfully");
+            showTopToast("Uploading cover photo to Cloudinary…");
+
+            const res = await fetch(cropped);
+            const blob = await res.blob();
+            const uploaded = await uploadImage(blob);
+
+            try {
+              localStorage.setItem(`clinic_cover_${clinic.id}`, uploaded.url);
+            } catch {}
+            if (banner) banner.style.backgroundImage = `url('${uploaded.url}')`;
+
+            await hospitalCoverSave(uploaded.url).catch(() => undefined);
+            showTopToast("Hospital cover photo uploaded successfully!");
           }
         } catch (err) {
-          console.error("Cover crop failed:", err);
+          console.error("Cover crop or upload failed:", err);
+          showTopToast(err instanceof UploadNetworkError ? "Network error uploading photo. Please check your connection." : "Failed to upload cover photo. Please try again.");
         }
       }
       fileInput.value = "";

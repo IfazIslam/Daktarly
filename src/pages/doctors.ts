@@ -5,7 +5,7 @@ import { doctorCard } from "../components/doctorCard";
 import { renderReco } from "../components/recoSection";
 import { icons } from "../icons";
 import { namedImageUrl } from "../images";
-import { loadCatalog } from "../catalog";
+import { getCachedCatalog, loadCatalog } from "../catalog";
 import type { Catalog } from "../catalog";
 import { getSession } from "../auth";
 import { loadClinicSummaries } from "../reviews";
@@ -34,7 +34,14 @@ const comboField = (id: string, label: string, name: string, placeholder: string
 </div>`;
 
 // Reco section, filters and results: the same for everyone.
-const page = (): string => `
+const page = (): string => {
+  const cached = getCachedCatalog();
+  const topDocs = cached ? [...cached.doctors].sort(byRating).slice(0, TOP_COUNT) : [];
+  const resultsHtml = topDocs.length
+    ? topDocs.map((d) => doctorCard(d)).join("")
+    : `<p class="dr-empty">Loading doctors…</p>`;
+
+  return `
 <section class="dr-reco" id="dr-reco" data-section="recommended" hidden></section>
 
 <section class="dr-find" data-section="find">
@@ -80,9 +87,10 @@ const page = (): string => `
       <h2 id="results-title">Verified Doctors in Dhaka</h2>
       <p id="results-note">Sorted by patient rating · Live queue tokens available</p>
     </div>
-    <div class="dr-grid" id="results" aria-live="polite"><p class="dr-empty">Loading doctors…</p></div>
+    <div class="dr-grid" id="results" aria-live="polite">${resultsHtml}</div>
   </div>
 </section>`;
+};
 
 export const renderDoctors = (): string => {
   // Signed-in patients get a short heading instead of the introduction.
@@ -148,7 +156,8 @@ export const initDoctors = (): (() => void) => {
 
   // "Recommended for you": only for signed-in patients, based on their health answers.
   const reco = document.querySelector<HTMLElement>("#dr-reco")!;
-  let catalog: Catalog | null = null;
+  const cached = getCachedCatalog();
+  let catalog: Catalog | null = cached;
   let ratings = new Map<string, Summary>();
 
   const paintReco = (): void => {
@@ -164,8 +173,11 @@ export const initDoctors = (): (() => void) => {
   window.addEventListener("daktarly-auth", paintReco);
 
   // Doctors come from the database (or the sample data) a moment after the page opens.
-  let all: Doctor[] = [];
-  let loaded = false;
+  let all: Doctor[] = cached ? cached.doctors : [];
+  let loaded = Boolean(cached);
+  if (loaded) {
+    paintReco();
+  }
 
   const showTop = (): void => {
     title.textContent = "Top rated doctors";

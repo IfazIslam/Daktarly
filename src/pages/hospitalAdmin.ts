@@ -69,6 +69,21 @@ const setClinicCover = (id: string, url: string): void => {
   }
 };
 
+const getCachedHospital = (uid: string): { clinic: (HospitalForm & { id: string }) | null; doctors: HospitalDoctor[]; invites: SentInvite[] } | null => {
+  try {
+    const raw = localStorage.getItem(`daktarly_cached_hospital_${uid}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const setCachedHospital = (uid: string, data: { clinic: (HospitalForm & { id: string }) | null; doctors: HospitalDoctor[]; invites: SentInvite[] }): void => {
+  try {
+    localStorage.setItem(`daktarly_cached_hospital_${uid}`, JSON.stringify(data));
+  } catch {}
+};
+
 export const renderHospital = (_name: string): string => `
 <div class="wrap hospital-admin-wrap">
   <!-- Hospital Cover Photo Banner -->
@@ -304,6 +319,9 @@ export const initHospital = (): (() => void) => {
     }
     if (clinic?.cover) {
       setClinicCover(clinic.id, clinic.cover);
+    }
+    if (session) {
+      setCachedHospital(session.uid, { clinic, doctors, invites });
     }
     updateBannerAndHeader();
     syncNav();
@@ -1913,6 +1931,23 @@ export const initHospital = (): (() => void) => {
     else showHospitalPreview();
   };
   window.addEventListener("hashchange", onHash);
+
+  const session = getSession();
+  if (session) {
+    const cached = getCachedHospital(session.uid);
+    if (cached?.clinic) {
+      clinic = cached.clinic;
+      doctors = cached.doctors;
+      invites = cached.invites ?? [];
+      updateBannerAndHeader();
+      const sub = location.hash.split("/")[2]?.split("?")[0] || "";
+      if (sub === "dashboard") showHospitalDashboard();
+      else if (sub === "doctors") showDoctors();
+      else if (sub === "find") showFind();
+      else if (sub === "admin" || sub === "edit") showHospitalEditor();
+      else showHospitalPreview();
+    }
+  }
 
   void load()
     .then(() => {

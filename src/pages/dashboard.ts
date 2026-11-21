@@ -1,10 +1,35 @@
-import { friendlyError } from "../auth";
+import { friendlyError, getSession } from "../auth";
 import { formatDuration, isUpcoming, myAppointments, whenText } from "../booking";
 import type { Appointment } from "../booking";
 import { avatar, esc } from "../components/doctorCard";
 import { clinicPhoto } from "../components/clinicCard";
 import { photoImg } from "../cloudinary";
-import { loadCatalog } from "../catalog";
+import { getCachedCatalog, loadCatalog } from "../catalog";
+
+const getCachedAppointments = (uid: string): Appointment[] | null => {
+  try {
+    const raw = localStorage.getItem(`daktarly_cached_appointments_${uid}`);
+    if (!raw) return null;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return null;
+    return list.map((a: Record<string, unknown>) => ({
+      ...a,
+      startsAt: new Date(String(a.startsAt)),
+      createdAt: new Date(String(a.createdAt)),
+      cancelledAt: a.cancelledAt ? new Date(String(a.cancelledAt)) : undefined,
+    })) as unknown as Appointment[];
+  } catch {
+    return null;
+  }
+};
+
+const setCachedAppointments = (uid: string, list: Appointment[]): void => {
+  try {
+    localStorage.setItem(`daktarly_cached_appointments_${uid}`, JSON.stringify(list));
+  } catch {
+    // ignore
+  }
+};
 
 const when = (iso: string): string =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -16,14 +41,21 @@ const clock = (ms: number): string =>
     ? new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
     : "Not recorded";
 
-export const renderDashboard = (): string => `
+export const renderDashboard = (): string => {
+  const session = getSession();
+  const cachedList = session ? getCachedAppointments(session.uid) : null;
+  const catalog = getCachedCatalog();
+  const bodyHtml = cachedList && catalog ? paint(cachedList, catalog) : `<p class="dr-empty">Loading your activity…</p>`;
+
+  return `
 <div class="wrap">
   <header class="doc-hero">
     <h1>Dashboard</h1>
     <p class="lead">Your upcoming appointments and the doctors and hospitals you have visited.</p>
   </header>
-  <div id="db-body"><p class="dr-empty">Loading your activity…</p></div>
+  <div id="db-body">${bodyHtml}</div>
 </div>`;
+};
 
 const upcomingRow = (a: Appointment): string => `
 <li>
@@ -129,6 +161,8 @@ export const initDashboard = (): (() => void) => {
 
   void Promise.all([myAppointments(), loadCatalog()])
     .then(([all, catalog]) => {
+      const session = getSession();
+      if (session) setCachedAppointments(session.uid, all);
       if (!body.isConnected) return;
       body.innerHTML = paint(all, catalog);
       const closeModal = (): void => {

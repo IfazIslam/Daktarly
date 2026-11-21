@@ -8,15 +8,18 @@ import { sexOptions } from "../health";
 import { icons } from "../icons";
 import { showTopToast } from "../components/toast";
 import { openCropper } from "../components/cropper";
+import { uploadImage, UploadNetworkError } from "../cloudinary";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-const getPatientCover = (uid: string): string => {
+const getPatientCover = (uid: string, fallback?: string): string => {
   try {
-    return localStorage.getItem(`patient_cover_${uid}`) || "";
+    const val = localStorage.getItem(`patient_cover_${uid}`);
+    if (val) return val;
   } catch {
     return "";
   }
+  return fallback || "";
 };
 
 const setPatientCover = (uid: string, url: string): void => {
@@ -40,7 +43,7 @@ export const renderProfile = (): string => {
     ? ""
     : `<p class="profile-verify">${icons.shield} Your email address is not verified yet. Check your inbox for the confirmation link, or <button class="link-btn" type="button" id="pf-resend">resend verification email</button>.</p>`;
 
-  const savedCover = getPatientCover(p.uid);
+  const savedCover = getPatientCover(p.uid, p.cover);
   const defaultCover = new URL("../image/88.jpg", import.meta.url).href;
   const coverUrl = savedCover || defaultCover;
 
@@ -180,7 +183,7 @@ export const initProfile = (): (() => void) => {
   const coverCancelBtn = document.querySelector<HTMLButtonElement>("#patient-cover-cancel-btn");
   const coverPenBtn = document.querySelector<HTMLButtonElement>("#patient-cover-pen-btn");
   let coverDraftUrl: string | null = null;
-  const initialCover = getPatientCover(p.uid);
+  const initialCover = getPatientCover(p.uid, p.cover);
 
   coverPenBtn?.addEventListener("click", () => coverFileInput?.click());
 
@@ -196,15 +199,33 @@ export const initProfile = (): (() => void) => {
         shape: "rect",
       });
       if (cropped) {
+        // 1. Immediate optimistic preview
         coverDraftUrl = cropped;
         if (coverBanner) coverBanner.style.backgroundImage = `url('${cropped}')`;
-        // In mobile view or desktop, save immediately or enable save bar
         setPatientCover(p.uid, cropped);
+        showTopToast("Uploading cover photo to Cloudinary…");
+
+        // 2. Convert to blob and upload to Cloudinary
+        const res = await fetch(cropped);
+        const blob = await res.blob();
+        const uploaded = await uploadImage(blob);
+
+        // 3. Save Cloudinary URL to localStorage and Firestore profile
+        setPatientCover(p.uid, uploaded.url);
+        p.cover = uploaded.url;
+        coverDraftUrl = uploaded.url;
+        if (coverBanner) coverBanner.style.backgroundImage = `url('${uploaded.url}')`;
+
+        await updateProfile({ cover: uploaded.url }).catch((err) => {
+          console.warn("Could not sync cover photo to profile document:", err);
+        });
+
         if (coverSaveBar) coverSaveBar.hidden = true;
-        showTopToast("Cover photo updated successfully");
+        showTopToast("Patient cover photo uploaded successfully!");
       }
     } catch (err) {
-      console.error("Cover crop failed:", err);
+      console.error("Cover crop or upload failed:", err);
+      showTopToast(err instanceof UploadNetworkError ? "Network error uploading photo. Please check your connection." : "Failed to upload cover photo. Please try again.");
     }
   });
 

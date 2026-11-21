@@ -1,7 +1,7 @@
 import { clinicCard } from "../components/clinicCard";
 import { loadClinicSummaries } from "../reviews";
 import type { Summary } from "../reviews";
-import { doctorsAt, loadCatalog } from "../catalog";
+import { doctorsAt, getCachedCatalog, loadCatalog } from "../catalog";
 import type { Catalog } from "../catalog";
 import type { Clinic } from "../clinicsData";
 
@@ -37,7 +37,17 @@ const card = (e: Entry, rating?: Summary): string =>
     rating,
   );
 
-export const renderClinics = (): string => `
+export const renderClinics = (): string => {
+  const cached = getCachedCatalog();
+  const cachedEntries = cached ? entries(cached) : [];
+  const cardsHtml = cachedEntries.length
+    ? cachedEntries.map((e) => card(e)).join("")
+    : `<p class="dr-empty">Loading hospitals &amp; clinics…</p>`;
+  const headSub = cachedEntries.length
+    ? `${cachedEntries.length} verified hospitals &amp; clinics`
+    : `Sample hospitals for now`;
+
+  return `
 <div class="wrap">
   <header class="doc-hero">
     <h1>Hospitals &amp; clinics</h1>
@@ -53,17 +63,19 @@ export const renderClinics = (): string => `
 
   <div class="dr-results-head cl-head">
     <h2 id="cl-title">Hospitals &amp; clinics</h2>
-    <p>Sample hospitals for now</p>
+    <p>${headSub}</p>
   </div>
-  <div class="cl-grid" id="cl-results" aria-live="polite"><p class="dr-empty">Loading…</p></div>
+  <div class="cl-grid" id="cl-results" aria-live="polite">${cardsHtml}</div>
 </div>`;
+};
 
 export const initClinics = (): (() => void) => {
   const form = document.querySelector<HTMLFormElement>("#cl-search")!;
   const input = form.querySelector<HTMLInputElement>("#cl-q")!;
   const grid = document.querySelector<HTMLElement>("#cl-results")!;
   const title = document.querySelector<HTMLElement>("#cl-title")!;
-  let all: Entry[] = [];
+  const cached = getCachedCatalog();
+  let all: Entry[] = cached ? entries(cached) : [];
   let ratings = new Map<string, Summary>();
 
   const paint = (): void => {

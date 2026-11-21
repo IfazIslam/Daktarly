@@ -48,6 +48,20 @@ let justPublished = false; // show a one-time message on Home right after the fi
 // Kept while the doctor moves between tabs, so each tab opens at once instead of loading again.
 let panel: { uid: string; profile: Saved | null; username: string } | null = null;
 let patientShown: { id: string; patient: CurrentPatient } | null = null;
+
+const getCachedDoctorPanel = (uid: string): { uid: string; profile: Saved | null; username: string } | null => {
+  try {
+    const raw = localStorage.getItem(`daktarly_cached_doctor_${uid}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+const setCachedDoctorPanel = (uid: string, data: { uid: string; profile: Saved | null; username: string }): void => {
+  try {
+    localStorage.setItem(`daktarly_cached_doctor_${uid}`, JSON.stringify(data));
+  } catch {}
+};
 const today = newHub(); // today's bookings, live
 const history = newHub(); // all bookings, live (the dashboard)
 
@@ -246,9 +260,11 @@ export const initStaff = (): (() => void) => {
   stops.push(() => window.clearInterval(ticker));
 
   const load = async (): Promise<{ profile: Saved | null; username: string }> => {
+    if (!panel) panel = getCachedDoctorPanel(session.uid);
     if (panel && panel.uid === session.uid && panel.profile) return panel;
     const got = await loadFresh();
     panel = { uid: session.uid, ...got };
+    setCachedDoctorPanel(session.uid, panel);
     return got;
   };
 
@@ -270,7 +286,9 @@ export const initStaff = (): (() => void) => {
     if (profile?.cover) {
       setDoctorCover(doctorId, profile.cover);
     }
-    return { profile, username };
+    const result = { profile, username };
+    setCachedDoctorPanel(session.uid, { uid: session.uid, ...result });
+    return result;
   };
 
   // ----- Today's queue: shared by Home, Queue and Patient view -----
@@ -1417,8 +1435,17 @@ export const initStaff = (): (() => void) => {
     else if (view === "patient") showPatient(profile);
     else showHome(profile);
   };
-  if (panel && panel.uid === session.uid && panel.profile) go(panel); // known already: no waiting between tabs
-  else {
+  if (!panel) panel = getCachedDoctorPanel(session.uid);
+  if (panel && panel.uid === session.uid && panel.profile) {
+    go(panel);
+    // Background revalidate
+    void loadFresh().then((fresh) => {
+      if (alive && fresh.profile) {
+        panel = { uid: session.uid, ...fresh };
+        setCachedDoctorPanel(session.uid, panel);
+      }
+    }).catch(() => undefined);
+  } else {
     void load()
       .then(go)
       .catch(() => {
