@@ -9855,3 +9855,317 @@ textarea,
     margin-bottom: 0.25rem !important;
   }
 }
+
+
+/* ==========================================================================
+   VISITED PATIENT IDENTITY VERIFICATION SEARCH & EXPANDED DISPLAY
+   ========================================================================== */
+
+.dash-verify-section {
+  position: relative;
+  background: #ffffff !important;
+}
+
+.dash-verify-search-wrap {
+  width: 100%;
+}
+
+.dash-verify-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: #f7faf8;
+  border: 1.5px solid rgba(63, 90, 75, 0.25);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem 0.35rem 1.35rem;
+  box-shadow: 0 2px 12px rgba(18, 28, 22, 0.04);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  box-sizing: border-box;
+}
+
+.dash-verify-search-box:focus-within {
+  background: #ffffff;
+  border-color: var(--accent, #3f5a4b);
+  box-shadow: 0 4px 20px rgba(63, 90, 75, 0.18);
+}
+
+.dash-verify-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent, #3f5a4b);
+  flex-shrink: 0;
+  margin-right: 0.85rem;
+}
+
+.dash-verify-icon svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+  stroke: currentColor;
+}
+
+.dash-verify-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: none !important;
+  background: transparent !important;
+  color: var(--ink, #212a26) !important;
+  font-size: 0.98rem !important;
+  font-weight: 600 !important;
+  outline: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.dash-verify-input::placeholder {
+  color: rgba(33, 42, 38, 0.5);
+  font-weight: 450;
+}
+
+.dash-verify-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(63, 90, 75, 0.1);
+  border: none;
+  color: var(--ink, #212a26);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s ease, transform 0.2s ease;
+  padding: 0;
+  margin-left: 0.5rem;
+}
+
+.dash-verify-clear-btn:hover {
+  background: rgba(63, 90, 75, 0.22);
+  transform: scale(1.06);
+}
+
+.dash-verify-clear-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+}
+
+/* Expanded Patient Card */
+.dash-expanded-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.dash-expanded-patient-card {
+  padding: 1.5rem 1.75rem;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1.5px solid rgba(63, 90, 75, 0.18);
+  box-shadow: 0 6px 20px -3px rgba(18, 28, 22, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  transition: transform 0.25s var(--spring), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.dash-expanded-patient-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(63, 90, 75, 0.4);
+  box-shadow: 0 10px 28px -4px rgba(18, 28, 22, 0.1);
+}
+
+.depc-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.depc-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 240px;
+}
+
+.depc-badge-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dash-badge--verified {
+  background: #e6f6ed !important;
+  color: #126838 !important;
+  border: 1px solid #9fdfb7 !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+}
+
+.dash-badge--verified svg {
+  width: 13px !important;
+  height: 13px !important;
+  stroke: currentColor !important;
+}
+
+.depc-name {
+  margin: 0 !important;
+  font-size: 1.35rem !important;
+  font-weight: 800 !important;
+  color: var(--ink, #212a26) !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.25 !important;
+}
+
+.depc-fee-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+/* Expanded Clinical Details Grid */
+.depc-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.85rem;
+  padding: 1.1rem 1.35rem;
+  background: rgba(63, 90, 75, 0.04);
+  border-radius: 16px;
+  border: 1px solid rgba(63, 90, 75, 0.1);
+}
+
+.depc-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.depc-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 750;
+  color: rgba(33, 42, 38, 0.65);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.depc-icon-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.depc-icon-inline svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent, #3f5a4b);
+  stroke: currentColor;
+}
+
+.depc-value {
+  font-size: 0.98rem;
+  font-weight: 750;
+  color: var(--ink, #212a26);
+  letter-spacing: -0.01em;
+}
+
+/* Verified stamp notice banner */
+.depc-stamp {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem;
+  border-radius: 14px;
+  background: #f1f8f4;
+  border: 1px solid #c9e6d4;
+  font-size: 0.86rem;
+  color: #215638;
+  line-height: 1.45;
+}
+
+.depc-stamp-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.depc-stamp-icon svg {
+  width: 19px;
+  height: 19px;
+  color: #1a6f3b;
+  stroke: currentColor;
+}
+
+/* Mobile Responsiveness for Expanded Visited Patient Cards */
+@media (max-width: 650px) {
+  .dash-expanded-patient-card {
+    padding: 1.25rem 1.15rem;
+    gap: 1rem;
+    border-radius: 18px;
+  }
+
+  .dash-verify-search-box {
+    padding: 0.25rem 0.65rem 0.25rem 1rem;
+  }
+
+  .dash-verify-input {
+    font-size: 0.9rem !important;
+    height: 40px;
+  }
+
+  .depc-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+  }
+
+  .depc-name {
+    font-size: 1.2rem !important;
+  }
+
+  .depc-fee-group {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding-top: 0.75rem;
+    border-top: 1px dashed rgba(63, 90, 75, 0.16);
+  }
+
+  .depc-details-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem 0.65rem;
+    padding: 0.95rem 1rem;
+  }
+
+  .depc-value {
+    font-size: 0.9rem;
+  }
+
+  .depc-stamp {
+    font-size: 0.8rem;
+    padding: 0.75rem 0.9rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .depc-details-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+}
