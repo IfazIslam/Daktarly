@@ -11,9 +11,12 @@ const esc = (s: unknown): string =>
   String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export const renderAdminList = (): string => `
-<div class="wrap">
-  <header class="doc-hero">
-    <h1>List of doctors</h1>
+<div class="wrap al-page-wrap">
+  <header class="ap-hero-card al-hero-card">
+    <div class="hero-badge">
+      <span class="hero-badge-text">Administrator Directory</span>
+    </div>
+    <h1>List of Doctors &amp; Hospitals</h1>
     <p class="lead">Every doctor and hospital on Daktarly. Removing one deletes it from the database for good.</p>
   </header>
   <div id="al-root"><p class="adm-note">Loading…</p></div>

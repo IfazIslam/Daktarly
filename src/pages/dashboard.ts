@@ -5,6 +5,8 @@ import { avatar, esc } from "../components/doctorCard";
 import { clinicPhoto } from "../components/clinicCard";
 import { photoImg } from "../cloudinary";
 import { getCachedCatalog, loadCatalog } from "../catalog";
+import { isSuperAdmin } from "../applications";
+import { icons } from "../icons";
 
 const getCachedAppointments = (uid: string): Appointment[] | null => {
   try {
@@ -41,40 +43,72 @@ const clock = (ms: number): string =>
     ? new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
     : "Not recorded";
 
+const isCachedSuperAdmin = (): boolean => {
+  try {
+    return localStorage.getItem("daktarly_is_super_admin") === "1";
+  } catch {
+    return false;
+  }
+};
+
 export const renderDashboard = (): string => {
   const session = getSession();
   const cachedList = session ? getCachedAppointments(session.uid) : null;
   const catalog = getCachedCatalog();
-  const bodyHtml = cachedList && catalog ? paint(cachedList, catalog) : `<p class="dr-empty">Loading your activity…</p>`;
+  const isSuper = isCachedSuperAdmin();
+  const bodyHtml = cachedList && catalog ? paint(cachedList, catalog, isSuper) : `<p class="dr-empty">Loading your activity…</p>`;
 
   return `
-<div class="wrap">
-  <header class="doc-hero">
-    <h1>Dashboard</h1>
-    <p class="lead">Your upcoming appointments and the doctors and hospitals you have visited.</p>
+<div class="wrap dash-page-wrap">
+  <header class="dash-hero-card ap-hero-card">
+    <div class="hero-badge">
+      <span class="hero-badge-text">${isSuper ? "Administrator Dashboard" : "Personal Health Journey"}</span>
+    </div>
+    <h1>${isSuper ? "Administrator Overview" : "My Dashboard"}</h1>
+    <p class="lead">${isSuper ? "System statistics, platform providers, verified specialists, and hospital network activity." : "Your upcoming appointments, doctor consultation records, and hospital care journey."}</p>
   </header>
-  <div id="db-body">${bodyHtml}</div>
+  <div id="db-body" class="dash-body-wrap">${bodyHtml}</div>
 </div>`;
 };
 
-const upcomingRow = (a: Appointment): string => `
-<li>
-  <div><strong><a href="#/appointment/${esc(a.id)}">${esc(a.doctorName)}</a></strong><span>${esc(a.specialty)} · ${esc(a.hospital)}</span><span>${esc(whenText(a))}</span></div>
-  <div class="dash-meta"><span>Token</span><span class="dash-token">${a.token}</span></div>
+const upcomingRow = (a: Appointment, docPhoto?: string): string => `
+<li class="dash-upcoming-item">
+  <div class="dash-upcoming-card">
+    <div class="duc-left">
+      <div class="duc-avatar">
+        ${docPhoto ? photoImg(docPhoto, { w: 96, h: 96, alt: a.doctorName }) : avatar}
+      </div>
+      <div class="duc-info">
+        <strong><a href="#/appointment/${esc(a.id)}">${esc(a.doctorName)}</a></strong>
+        <span>${esc(a.specialty)} · ${esc(a.hospital)}</span>
+        <small class="duc-time">${icons.clock} ${esc(whenText(a))}</small>
+      </div>
+    </div>
+    <div class="duc-right">
+      <div class="dash-token-badge">
+        <span class="dash-token-lbl">TOKEN</span>
+        <strong class="dash-token-num">#${a.token}</strong>
+      </div>
+      <a class="nav-pill" href="#/appointment/${esc(a.id)}">Details ↗</a>
+    </div>
+  </div>
 </li>`;
 
-const paint = (all: Appointment[], catalog: Awaited<ReturnType<typeof loadCatalog>>): string => {
+const paint = (all: Appointment[], catalog: Awaited<ReturnType<typeof loadCatalog>>, isSuper = false): string => {
   const now = new Date();
   const upcoming = all.filter((a) => isUpcoming(a, now));
   const visits = all
     .filter((a) => ["booked", "completed"].includes(a.status) && !["no-show", "rejected"].includes(a.visit) && !isUpcoming(a, now))
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime() || b.date.localeCompare(a.date));
 
+  const docPhotoMap = new Map((catalog?.doctors ?? []).filter((d) => d.photo).map((d) => [d.id, d.photo!]));
+
   const doctors = [...new Set(visits.map((v) => v.doctorId))].map((id) => {
     const mine = visits.filter((v) => v.doctorId === id);
     const doctor = catalog.doctors.find((d) => d.id === id);
     return { id, a: mine[0], visits: mine, photo: doctor?.photo ?? "" };
   });
+
   const hospitals = [...new Set(visits.map((v) => v.clinicId || v.hospital))].map((id) => {
     const mine = visits.filter((v) => (v.clinicId || v.hospital) === id);
     const clinic = catalog.clinics.find((c) => c.id === id || c.name.trim().toLowerCase() === mine[0].hospital.trim().toLowerCase());
@@ -87,9 +121,6 @@ const paint = (all: Appointment[], catalog: Awaited<ReturnType<typeof loadCatalo
       }),
     };
   });
-
-  const list = (label: string, rows: string[], empty: string): string =>
-    rows.length ? `<ul class="dash-list" tabindex="0" role="region" aria-label="${label}">${rows.join("")}</ul>` : `<p class="dr-empty">${empty}</p>`;
 
   const doctorRows = doctors.map((r) => `
     <li class="dash-history-item">
@@ -124,19 +155,172 @@ const paint = (all: Appointment[], catalog: Awaited<ReturnType<typeof loadCatalo
       </div>
     </li>`);
 
-  return `
+  // Super admin fallback preview for doctors & hospitals if no personal visits exist yet
+  const superAdminDoctorRows = catalog.doctors.slice(0, 6).map((d) => `
+    <li class="dash-history-item">
+      <div class="dash-stack-card">
+        <span class="dash-history__photo">${d.photo ? photoImg(d.photo, { w: 128, h: 128, alt: "" }) : avatar}</span>
+        <span class="dash-history__main">
+          <strong><a href="#/doctor/${esc(d.id)}">${esc(d.name)}</a></strong>
+          <span>${esc(d.specialty)} · ${esc(d.hospital || d.area || "Dhaka")}</span>
+          <small>Verified Specialist · ${esc(d.area || "Dhaka")}</small>
+        </span>
+        <a class="dash-stack-open" href="#/doctor/${esc(d.id)}" aria-label="Inspect ${esc(d.name)} profile">
+          <span>Profile</span><span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </li>`);
+
+  const superAdminHospitalRows = catalog.clinics.slice(0, 6).map((c) => `
+    <li class="dash-history-item">
+      <div class="dash-stack-card dash-stack-card--hospital">
+        <a class="dash-history__photo dash-history__photo--hospital" href="#/clinic/${esc(c.id)}" aria-label="Open hospital profile">
+          ${clinicPhoto(c)}
+        </a>
+        <span class="dash-history__main">
+          <strong><a href="#/clinic/${esc(c.id)}">${esc(c.name)}</a></strong>
+          <span>${esc(c.kind)} · ${esc(c.area)}</span>
+          <small>Partner Healthcare Facility · Active Registry</small>
+          <a class="dash-hospital-profile-link" href="#/clinic/${esc(c.id)}">View hospital profile →</a>
+        </span>
+        <a class="dash-stack-open" href="#/clinic/${esc(c.id)}" aria-label="View ${esc(c.name)} details">
+          <span>View Profile</span><span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </li>`);
+
+  const statCards = isSuper
+    ? `
+<dl class="dash-stats">
+  <div><dt>Verified Doctors</dt><dd>${catalog.doctors.length}</dd></div>
+  <div><dt>Partner Hospitals</dt><dd>${catalog.clinics.length}</dd></div>
+  <div><dt>Specialties</dt><dd>${new Set(catalog.doctors.map((d) => d.specialty).filter(Boolean)).size}</dd></div>
+  <div><dt>Platform Status</dt><dd>Live<small> Sync</small></dd></div>
+</dl>`
+    : `
 <dl class="dash-stats">
   <div><dt>Visits</dt><dd>${visits.length}</dd></div>
   <div><dt>Doctors seen</dt><dd>${doctors.length}</dd></div>
   <div><dt>Hospitals visited</dt><dd>${hospitals.length}</dd></div>
   <div><dt>Time with doctors</dt><dd>${Math.round(all.reduce((t, a) => t + (a.durationSec || 0), 0) / 60)}<small> min</small></dd></div>
-</dl>
-<section class="svc"><div class="svc-row"><div class="svc-head"><h2>Upcoming appointments</h2></div>
-${list("Upcoming appointments", upcoming.map(upcomingRow), `No upcoming appointments. <a class="text-link" href="#/doctors/find">Find a doctor</a> to book one.`)}</div></section>
-<section class="svc"><div class="svc-row"><div class="svc-head"><h2>Doctors I have seen</h2><p class="doc-note">Each doctor is shown as a visit stack. Open the stack to see every appointment separately.</p></div>
-${list("Doctors I have seen", doctorRows, "No visits yet. The doctors you see appear here after your first appointment.")}</div></section>
-<section class="svc svc--last"><div class="svc-row"><div class="svc-head"><h2>Hospitals I have visited</h2><p class="doc-note">Open a hospital profile from its name or image, or open its visit stack to review the doctors you saw there.</p></div>
-${list("Hospitals I have visited", hospitalRows, "No hospitals yet. They appear here after your first appointment.")}</div></section>`;
+</dl>`;
+
+  const adminActionsSection = isSuper
+    ? `
+<section class="dash-section profile-card-block">
+  <div class="dash-section-head">
+    <div class="dash-section-title-col">
+      <span class="tag">Administration</span>
+      <h2>Quick Management Actions</h2>
+      <p class="doc-note">Direct access to provider registries, directory verification, and platform tools.</p>
+    </div>
+  </div>
+  <div class="dash-admin-actions-grid">
+    <a class="dash-admin-action-card" href="#/admin">
+      <div class="daac-icon">${icons.shield}</div>
+      <div class="daac-info">
+        <strong>List of Doctors &amp; Clinics</strong>
+        <span>Manage verified listings and remove inactive providers</span>
+      </div>
+      <span class="daac-arrow">→</span>
+    </a>
+    <a class="dash-admin-action-card" href="#/clinics">
+      <div class="daac-icon">${icons.hospital}</div>
+      <div class="daac-info">
+        <strong>Partner Hospitals</strong>
+        <span>Explore all hospital branches, facilities &amp; departments</span>
+      </div>
+      <span class="daac-arrow">→</span>
+    </a>
+    <a class="dash-admin-action-card" href="#/doctors/find">
+      <div class="daac-icon">${icons.stethoscope}</div>
+      <div class="daac-info">
+        <strong>Specialist Directory</strong>
+        <span>Search all active doctors by chamber, date &amp; area</span>
+      </div>
+      <span class="daac-arrow">→</span>
+    </a>
+    <a class="dash-admin-action-card" href="#/chat">
+      <div class="daac-icon">${icons.spark}</div>
+      <div class="daac-info">
+        <strong>AI Assistant Console</strong>
+        <span>Review medical guidance bot &amp; triage interactions</span>
+      </div>
+      <span class="daac-arrow">→</span>
+    </a>
+  </div>
+</section>`
+    : "";
+
+  const upcomingSection = `
+<section class="dash-section profile-card-block">
+  <div class="dash-section-head">
+    <div class="dash-section-title-col">
+      <span class="tag">Schedule</span>
+      <h2>Upcoming Consultations</h2>
+      <p class="doc-note">Confirmed appointments and active session tokens.</p>
+    </div>
+    <span class="dash-count-tag">${upcoming.length} Scheduled</span>
+  </div>
+  ${
+    upcoming.length
+      ? `<ul class="dash-list" tabindex="0" role="region" aria-label="Upcoming appointments">${upcoming.map((a) => upcomingRow(a, docPhotoMap.get(a.doctorId))).join("")}</ul>`
+      : `<div class="dash-empty-card">
+          <span class="dash-empty-icon">${icons.calendar}</span>
+          <p>No upcoming appointments scheduled. <a class="text-link" href="#/doctors/find">Find a doctor</a> to book one.</p>
+        </div>`
+  }
+</section>`;
+
+  const docRowsToRender = doctorRows.length ? doctorRows : isSuper ? superAdminDoctorRows : [];
+  const doctorSection = `
+<section class="dash-section profile-card-block">
+  <div class="dash-section-head">
+    <div class="dash-section-title-col">
+      <span class="tag">Doctors</span>
+      <h2>${isSuper && !doctorRows.length ? "Platform Doctors Overview" : "Doctors I Have Seen"}</h2>
+      <p class="doc-note">${isSuper && !doctorRows.length ? "Overview of verified medical specialists currently active on the platform." : "Each doctor is shown as a visit stack. Open the stack to see every appointment separately."}</p>
+    </div>
+    <span class="dash-count-tag">${docRowsToRender.length} Doctors</span>
+  </div>
+  ${
+    docRowsToRender.length
+      ? `<ul class="dash-list" tabindex="0" role="region" aria-label="Doctors seen">${docRowsToRender.join("")}</ul>`
+      : `<div class="dash-empty-card">
+          <span class="dash-empty-icon">${icons.stethoscope}</span>
+          <p>No visits yet. The doctors you see appear here after your first appointment.</p>
+        </div>`
+  }
+</section>`;
+
+  const hospRowsToRender = hospitalRows.length ? hospitalRows : isSuper ? superAdminHospitalRows : [];
+  const hospitalSection = `
+<section class="dash-section profile-card-block">
+  <div class="dash-section-head">
+    <div class="dash-section-title-col">
+      <span class="tag">Facilities</span>
+      <h2>${isSuper && !hospitalRows.length ? "Partner Hospitals Overview" : "Hospitals I Have Visited"}</h2>
+      <p class="doc-note">${isSuper && !hospitalRows.length ? "Overview of partner healthcare centers and diagnostic clinics across Dhaka." : "Open a hospital profile from its name or image, or open its visit stack to review the doctors you saw there."}</p>
+    </div>
+    <span class="dash-count-tag">${hospRowsToRender.length} Hospitals</span>
+  </div>
+  ${
+    hospRowsToRender.length
+      ? `<ul class="dash-list" tabindex="0" role="region" aria-label="Hospitals visited">${hospRowsToRender.join("")}</ul>`
+      : `<div class="dash-empty-card">
+          <span class="dash-empty-icon">${icons.hospital}</span>
+          <p>No hospitals yet. They appear here after your first appointment.</p>
+        </div>`
+  }
+</section>`;
+
+  return `
+${statCards}
+${adminActionsSection}
+${upcomingSection}
+${doctorSection}
+${hospitalSection}
+`;
 };
 
 const visitRows = (visits: Appointment[]): string => visits.map((a, i) => `
@@ -159,12 +343,32 @@ export const initDashboard = (): (() => void) => {
   };
   const onResize = (): void => listeners.forEach(({ list }) => update(list));
 
-  void Promise.all([myAppointments(), loadCatalog()])
-    .then(([all, catalog]) => {
+  void Promise.all([myAppointments(), loadCatalog(), isSuperAdmin()])
+    .then(([all, catalog, isSuper]) => {
       const session = getSession();
       if (session) setCachedAppointments(session.uid, all);
+      try {
+        if (isSuper) localStorage.setItem("daktarly_is_super_admin", "1");
+        else localStorage.removeItem("daktarly_is_super_admin");
+      } catch {
+        // ignore
+      }
+
+      // Update hero header text to reflect super admin vs personal patient dashboard dynamically
+      const heroBadge = document.querySelector<HTMLElement>(".dash-hero-card .hero-badge-text");
+      const heroH1 = document.querySelector<HTMLElement>(".dash-hero-card h1");
+      const heroLead = document.querySelector<HTMLElement>(".dash-hero-card .lead");
+      if (heroBadge && heroH1 && heroLead) {
+        heroBadge.textContent = isSuper ? "Administrator Dashboard" : "Personal Health Journey";
+        heroH1.textContent = isSuper ? "Administrator Overview" : "My Dashboard";
+        heroLead.textContent = isSuper
+          ? "System statistics, platform providers, verified specialists, and hospital network activity."
+          : "Your upcoming appointments, doctor consultation records, and hospital care journey.";
+      }
+
       if (!body.isConnected) return;
-      body.innerHTML = paint(all, catalog);
+      body.innerHTML = paint(all, catalog, isSuper);
+
       const closeModal = (): void => {
         document.querySelector("#dash-history-modal")?.remove();
         document.body.classList.remove("dash-modal-open");
