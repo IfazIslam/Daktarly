@@ -2233,15 +2233,46 @@ body.has-mega-open .mega-backdrop {
     transform: scale(1.05) !important;
   }
 
-  .site-header .account-btn span,
-  .site-header .account-btn svg:last-child {
+  .site-header .account-btn .account-label,
+  .site-header .account-btn .account-desktop-chevron {
     display: none !important;
   }
 
-  .site-header .account-btn svg:first-child {
+  .site-header .account-btn .account-desktop-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+  }
+
+  .site-header .account-btn .account-desktop-icon svg {
     margin: 0 !important;
     width: 20px !important;
     height: 20px !important;
+  }
+
+  .site-header .account-btn.has-avatar {
+    padding: 0 !important;
+    border: 1.5px solid var(--accent, #3f5a4b) !important;
+    background: rgba(63, 90, 75, 0.06) !important;
+  }
+
+  .site-header .account-btn.has-avatar .account-desktop-icon {
+    display: none !important;
+  }
+
+  .site-header .account-btn.has-avatar .account-mobile-avatar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+  }
+
+  .site-header .account-btn:not(.has-avatar) .account-mobile-avatar {
+    display: none !important;
   }
 
   .site-header .account-menu {
@@ -8406,25 +8437,55 @@ button[data-go="forgot"]:hover {
   display: none;
 }
 
-@media (max-width: 768px) {
-  .site-header .account-btn:has(.account-mobile-avatar) > .icon:first-child {
+@media (min-width: 769px) {
+  .site-header .account-mobile-avatar {
     display: none !important;
   }
-  .site-header .account-mobile-avatar {
+
+  .site-header .account-btn .account-desktop-icon,
+  .site-header .account-btn .account-label,
+  .site-header .account-btn .account-desktop-chevron {
     display: inline-flex !important;
     align-items: center !important;
+  }
+
+  .site-header .account-btn.has-avatar .account-desktop-icon {
+    display: inline-flex !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .site-header .account-mobile-avatar {
+    display: flex !important;
+    align-items: center !important;
     justify-content: center !important;
-    width: 34px !important;
-    height: 34px !important;
+    width: 100% !important;
+    height: 100% !important;
     border-radius: 50% !important;
     overflow: hidden !important;
-    border: 1.5px solid var(--accent, #3f5a4b) !important;
   }
-  .site-header .account-mobile-avatar img,
-  .site-header .account-mobile-avatar svg {
+
+  .site-header .account-mobile-avatar img {
     width: 100% !important;
     height: 100% !important;
     object-fit: cover !important;
+    border-radius: 50% !important;
+    display: block !important;
+  }
+
+  .site-header .account-mobile-avatar svg {
+    width: 20px !important;
+    height: 20px !important;
+    color: var(--accent, #3f5a4b) !important;
+  }
+
+  .site-header .account-mobile-avatar .avatar-initial {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: var(--accent-deep, #212a26) !important;
+    text-transform: uppercase !important;
+    display: inline-block !important;
+    line-height: 1 !important;
   }
 }
 

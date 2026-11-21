@@ -106,11 +106,15 @@ export const addAdminLink = async (menu: HTMLElement): Promise<void> => {
 
 // Shows the account menu for the current state: Sign up / Log in, or the signed-in name and Log out.
 export const syncAccountMenu = (): void => {
-  const label = document.querySelector<HTMLElement>(".account-btn span");
+  const label =
+    document.querySelector<HTMLElement>(".account-btn .account-label") ||
+    document.querySelector<HTMLElement>(".account-btn span:not(.account-mobile-avatar):not(.account-desktop-icon):not(.account-desktop-chevron)");
   const menu = document.querySelector<HTMLElement>(".account-menu");
   if (!label || !menu) return;
   const session = getSession();
   const accountButton = document.querySelector<HTMLButtonElement>(".account-btn");
+  const mobileAvatar = document.querySelector<HTMLElement>(".account-btn .account-mobile-avatar");
+
   accountButton?.classList.remove("has-doctor-reports");
   accountButton?.setAttribute("aria-label", "Profile");
   if (session?.role === "doctor_admin" && accountButton) {
@@ -130,15 +134,9 @@ export const syncAccountMenu = (): void => {
 
   menu.innerHTML = "";
   if (session) {
-    // Render mobile profile avatar inside accountButton
-    if (accountButton) {
-      let mobileAvatar = accountButton.querySelector<HTMLElement>(".account-mobile-avatar");
-      if (!mobileAvatar) {
-        mobileAvatar = document.createElement("span");
-        mobileAvatar.className = "account-mobile-avatar";
-        accountButton.prepend(mobileAvatar);
-      }
-      mobileAvatar.innerHTML = avatarInner(session, 38);
+    accountButton?.classList.add("has-avatar");
+    if (mobileAvatar) {
+      mobileAvatar.innerHTML = avatarInner(session, 76);
     }
 
     const who = document.createElement("li");
@@ -176,7 +174,8 @@ export const syncAccountMenu = (): void => {
     menu.append(item);
     label.textContent = session.firstName || displayName(session);
   } else {
-    accountButton?.querySelector(".account-mobile-avatar")?.remove();
+    accountButton?.classList.remove("has-avatar");
+    if (mobileAvatar) mobileAvatar.innerHTML = "";
     menu.innerHTML = '<li><a href="#/signup">Sign up</a></li><li><a href="#/login">Log in</a></li>';
     label.textContent = "My Account";
   }
@@ -189,6 +188,7 @@ export const syncAccountMenu = (): void => {
 // Refresh the doctor's profile indicator when they return to the app, so a newly submitted report is reflected
 // without adding anything to the Home, Queue or Patient view navigation.
 window.addEventListener("focus", syncAccountMenu);
+window.addEventListener("daktarly-photo", syncAccountMenu);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) syncAccountMenu();
 });

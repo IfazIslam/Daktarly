@@ -105,6 +105,12 @@ const need = (): { auth: NonNullable<typeof auth>; db: NonNullable<typeof db> } 
 
 const fromDoc = (user: User, data: Record<string, unknown>): Profile => {
   const text = (k: string): string => (typeof data[k] === "string" ? (data[k] as string) : "");
+  let photo = text("photo");
+  if (!photo) {
+    try {
+      photo = localStorage.getItem(`daktarly_patient_photo_${user.uid}`) || "";
+    } catch {}
+  }
   return {
     uid: user.uid,
     firstName: text("firstName"),
@@ -112,7 +118,7 @@ const fromDoc = (user: User, data: Record<string, unknown>): Profile => {
     email: user.email ?? text("email"),
     dob: text("dob"),
     sex: text("sex"),
-    photo: text("photo"),
+    photo,
     health: cleanHealth(data.health),
     role: text("role") || "patient",
     emailVerified: user.emailVerified,
@@ -123,6 +129,16 @@ const fromDoc = (user: User, data: Record<string, unknown>): Profile => {
 const fromStaff = (user: User, data: Record<string, unknown>): Profile => {
   const text = (k: string): string => (typeof data[k] === "string" ? (data[k] as string) : "");
   const names = splitName(text("contact") || text("name"));
+  const role = text("role") === "hospital_admin" ? "hospital_admin" : "doctor_admin";
+  let photo = text("photo");
+  if (!photo) {
+    try {
+      photo =
+        (role === "hospital_admin"
+          ? localStorage.getItem(`daktarly_clinic_photo_${user.uid}`)
+          : localStorage.getItem(`daktarly_doctor_photo_${user.uid}`)) || "";
+    } catch {}
+  }
   return {
     uid: user.uid,
     firstName: names.firstName,
@@ -130,9 +146,9 @@ const fromStaff = (user: User, data: Record<string, unknown>): Profile => {
     email: text("email"),
     dob: "",
     sex: "",
-    photo: "",
+    photo,
     health: null,
-    role: text("role") === "hospital_admin" ? "hospital_admin" : "doctor_admin",
+    role,
     emailVerified: true,
   };
 };
@@ -149,11 +165,33 @@ const sync = async (user: User | null): Promise<void> => {
   const snap = await getDoc(doc(store, "users", user.uid));
   if (snap.exists()) {
     current = fromDoc(user, snap.data());
+    if (current.photo) {
+      try {
+        localStorage.setItem(`daktarly_patient_photo_${user.uid}`, current.photo);
+      } catch {}
+    }
     pending = null;
   } else {
     const staff = await getDoc(doc(store, "staff", user.uid));
     if (staff.exists()) {
-      current = fromStaff(user, staff.data());
+      const sData = staff.data();
+      let photo = typeof sData.photo === "string" ? sData.photo : "";
+      if (!photo) {
+        if (sData.role === "hospital_admin" && typeof sData.clinicId === "string" && sData.clinicId) {
+          const cSnap = await getDoc(doc(store, "clinics", sData.clinicId)).catch(() => null);
+          if (cSnap?.exists() && typeof cSnap.data().photo === "string") photo = cSnap.data().photo;
+        } else if (typeof sData.doctorId === "string" && sData.doctorId) {
+          const dSnap = await getDoc(doc(store, "doctors", sData.doctorId)).catch(() => null);
+          if (dSnap?.exists() && typeof dSnap.data().photo === "string") photo = dSnap.data().photo;
+        }
+      }
+      current = fromStaff(user, { ...sData, photo: photo || sData.photo });
+      if (photo) {
+        const key = sData.role === "hospital_admin" ? `daktarly_clinic_photo_${user.uid}` : `daktarly_doctor_photo_${user.uid}`;
+        try {
+          localStorage.setItem(key, photo);
+        } catch {}
+      }
       pending = null;
     } else {
       current = null;

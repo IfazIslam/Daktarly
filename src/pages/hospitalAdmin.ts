@@ -24,6 +24,8 @@ import { icons } from "../icons";
 import { showTopToast } from "../components/toast";
 import { syncHeaderNav } from "../components/header";
 import { updateActiveMobileNav } from "../components/mobileNav";
+import { getSession } from "../auth";
+import { syncAccountMenu } from "../ui";
 
 export const esc = (s: unknown): string =>
   String(s ?? "")
@@ -252,11 +254,19 @@ export const initHospital = (): (() => void) => {
     invites = r.invites ?? [];
     defaults = { name: r.defaultName, phone: r.defaultPhone };
 
+    const session = getSession();
     if (clinic?.name) {
-      const accountLabel = document.querySelector<HTMLElement>(".account-btn span");
+      const accountLabel = document.querySelector<HTMLElement>(".account-btn .account-label") || document.querySelector<HTMLElement>(".account-btn span");
       const accountWho = document.querySelector<HTMLElement>(".account-who");
       if (accountLabel) accountLabel.textContent = clinic.name;
       if (accountWho) accountWho.textContent = `Signed in as ${clinic.name}`;
+    }
+    if (clinic?.photo && session) {
+      session.photo = clinic.photo;
+      try {
+        localStorage.setItem(`daktarly_clinic_photo_${session.uid}`, clinic.photo);
+      } catch {}
+      syncAccountMenu();
     }
     updateBannerAndHeader();
     syncNav();
@@ -1167,6 +1177,14 @@ export const initHospital = (): (() => void) => {
       try {
         if (blob) data.photo = (await uploadImage(blob)).url;
         await hospitalSave(data);
+        const session = getSession();
+        if (session && data.photo) {
+          session.photo = data.photo;
+          try {
+            localStorage.setItem(`daktarly_clinic_photo_${session.uid}`, data.photo);
+          } catch {}
+          syncAccountMenu();
+        }
         fresh();
         await load();
         showTopToast(setup ? "Hospital page created" : "Hospital details updated successfully");

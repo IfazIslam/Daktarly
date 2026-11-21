@@ -18,8 +18,11 @@ export const renderHeader = (): string => `
     </div>
 
     <div class="account">
-      <button class="account-btn" type="button" aria-haspopup="true">
-        ${icons.user}<span>My Account</span>${icons.chevron}
+      <button class="account-btn" type="button" aria-haspopup="true" aria-label="Profile">
+        <span class="account-mobile-avatar" aria-hidden="true"></span>
+        <span class="account-desktop-icon">${icons.user}</span>
+        <span class="account-label">My Account</span>
+        <span class="account-desktop-chevron">${icons.chevron}</span>
       </button>
       <ul class="account-menu">
         <li><a href="#/signup">Sign up</a></li>

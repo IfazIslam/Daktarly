@@ -15,6 +15,7 @@ import { initHospital, renderHospital } from "./hospitalAdmin";
 import { initDoctorReports } from "../components/doctorReports";
 import { dropHub, inOrder, isActive, keepLive, newHub } from "../staffLive";
 import { openCropper } from "../components/cropper";
+import { syncAccountMenu } from "../ui";
 
 // The home of an approved doctor or hospital admin.
 // A doctor has three tabs, each a page of horizontal bars like the rest of the site:
@@ -261,7 +262,15 @@ export const initStaff = (): (() => void) => {
     const doctorId = str(data.doctorId);
     if (!doctorId || data.profileDone !== true) return { profile: null, username };
     const snap = await getDoc(doc(store, "doctors", doctorId)).catch(() => null);
-    return { profile: snap?.exists() ? fromDoc(doctorId, snap.data()) : null, username };
+    const profile = snap?.exists() ? fromDoc(doctorId, snap.data()) : null;
+    if (profile?.photo && session) {
+      session.photo = profile.photo;
+      try {
+        localStorage.setItem(`daktarly_doctor_photo_${session.uid}`, profile.photo);
+      } catch {}
+      syncAccountMenu();
+    }
+    return { profile, username };
   };
 
   // ----- Today's queue: shared by Home, Queue and Patient view -----
@@ -874,6 +883,13 @@ export const initStaff = (): (() => void) => {
         }
         nextText.textContent = "Saving…";
         await saveDoctorProfile(data);
+        if (session && data.photo) {
+          session.photo = data.photo;
+          try {
+            localStorage.setItem(`daktarly_doctor_photo_${session.uid}`, data.photo);
+          } catch {}
+          syncAccountMenu();
+        }
         try {
           localStorage.removeItem(CATALOG_KEY); // so the new details show up in the doctors list at once
         } catch {

@@ -1,7 +1,8 @@
-import { getSession, updateProfile } from "./auth";
+import { displayName, getSession, updateProfile } from "./auth";
 import type { Profile } from "./auth";
 import { cloudinaryReady, photoImg, prepareSquare, uploadImage, UploadNetworkError } from "./cloudinary";
 import type { Prepared } from "./cloudinary";
+import { icons } from "./icons";
 
 // The profile picture, local first:
 //  1. A chosen picture is only a preview on the Profile page (nothing is uploaded yet).
@@ -47,13 +48,33 @@ const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 // What goes inside an avatar box: the picture, or the first letter of the name.
 export const avatarInner = (p: Profile, size = 144): string => {
   const entry = read(p.uid);
-  if (entry?.pending) return `<img src="${esc(entry.thumb)}" alt="" />`;
-  if (p.photo) {
-    const img = photoImg(p.photo, { w: size, h: size, alt: "Your profile photo", eager: true });
+  if (entry?.pending && entry.thumb) return `<img src="${esc(entry.thumb)}" alt="" />`;
+
+  let photo = p.photo;
+  if (!photo) {
+    try {
+      if (p.role === "hospital_admin") {
+        photo = localStorage.getItem(`daktarly_clinic_photo_${p.uid}`) || "";
+      } else if (p.role === "doctor_admin") {
+        photo = localStorage.getItem(`daktarly_doctor_photo_${p.uid}`) || "";
+      } else {
+        photo = localStorage.getItem(`daktarly_patient_photo_${p.uid}`) || "";
+      }
+    } catch {}
+  }
+
+  if (photo) {
+    const img = photoImg(photo, { w: size, h: size, alt: displayName(p) || "Profile photo", eager: true });
     // The tiny copy is the background while the full picture is loading.
     return entry?.thumb ? img.replace("<img ", `<img style="background:url('${esc(entry.thumb)}') center/cover" `) : img;
   }
-  return esc((p.firstName[0] ?? "?").toUpperCase());
+
+  if (p.role === "hospital_admin") {
+    return icons.hospital;
+  }
+
+  const initial = (p.firstName[0] || (p.role === "doctor_admin" ? "D" : "?")).toUpperCase();
+  return `<span class="avatar-initial">${esc(initial)}</span>`;
 };
 
 export const hasPendingPhoto = (uid: string): boolean => read(uid)?.pending === true;
