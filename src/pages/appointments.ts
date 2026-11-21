@@ -141,7 +141,7 @@ const setCachedAppointments = (uid: string, list: Appointment[]): void => {
 
 const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
 <li class="ap-card ${kind === "cancelled" ? "is-cancelled" : ""}" data-id="${esc(a.id)}">
-  <div class="ap-card-left">
+  <div class="ap-card-top">
     <div class="ap-token-badge">
       <span class="ap-token-lbl">TOKEN</span>
       <strong class="ap-token-num">${a.token}</strong>
@@ -158,18 +158,25 @@ const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
         <span class="ap-pill ap-pill--specialty">${esc(a.specialty)}</span>
         <span class="ap-pill ap-pill--hospital">${a.clinicId ? `<a href="#/clinic/${esc(a.clinicId)}">${esc(a.hospital)}</a>` : esc(a.hospital)}</span>
       </div>
-      <div class="ap-time-row">
-        <button class="ap-schedule-btn" type="button" data-schedule-id="${esc(a.id)}" aria-label="View appointment details">
-          <span class="ap-time-icon">${icons.clock}</span>
-          <span class="ap-time-desktop">${esc(whenText(a))}</span>
-          <span class="ap-time-mobile">
-            <span class="ap-time-mobile-text">View Schedule &amp; Time</span>
-            <span class="ap-time-mobile-badge">Details ↗</span>
-          </span>
-        </button>
-      </div>
     </div>
   </div>
+
+  <button class="ap-schedule-bar" type="button" data-schedule-id="${esc(a.id)}" aria-label="View consultation schedule &amp; time details">
+    <div class="ap-sb-left">
+      <span class="ap-sb-icon">${icons.clock}</span>
+      <div class="ap-sb-content">
+        <span class="ap-sb-label">CONSULTATION SCHEDULE</span>
+        <span class="ap-sb-val ap-sb-val--desktop">${esc(whenText(a))}</span>
+        <span class="ap-sb-val ap-sb-val--mobile">${esc(formatDay(a.date).split(",")[0])} · View Schedule &amp; Time</span>
+      </div>
+    </div>
+    <span class="ap-sb-arrow" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 17L17 7M17 7H7M17 7V17"/>
+      </svg>
+    </span>
+  </button>
+
   <div class="ap-card-actions">
     ${
       kind === "upcoming"

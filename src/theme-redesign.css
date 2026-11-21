@@ -10747,252 +10747,298 @@ textarea,
 }
 
 .ap-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md, 16px);
-  padding: 1.25rem 1.5rem;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 1.1rem !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: var(--radius-md, 20px) !important;
+  padding: 1.35rem 1.5rem !important;
+  box-shadow: var(--shadow-sm) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+  position: relative !important;
 }
 
 .ap-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lift);
+  transform: translateY(-2px) !important;
+  box-shadow: var(--shadow-lift) !important;
 }
 
 .ap-card.is-cancelled {
-  opacity: 0.72;
+  opacity: 0.72 !important;
 }
 
-.ap-card-left {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  flex: 1 1 auto;
-  min-width: 0;
+.ap-card-top {
+  display: flex !important;
+  align-items: center !important;
+  gap: 1.15rem !important;
+  width: 100% !important;
+  min-width: 0 !important;
 }
 
 .ap-token-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 68px;
-  height: 68px;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(5, 150, 105, 0.08) 100%);
-  border: 1.5px solid rgba(16, 185, 129, 0.3);
-  border-radius: 14px;
-  flex-shrink: 0;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 64px !important;
+  height: 64px !important;
+  background: rgba(63, 90, 75, 0.08) !important;
+  border: 1.5px solid rgba(63, 90, 75, 0.25) !important;
+  border-radius: 14px !important;
+  flex-shrink: 0 !important;
 }
 
 .ap-token-lbl {
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #047857;
-  text-transform: uppercase;
+  font-size: 0.62rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  color: var(--accent, #3f5a4b) !important;
+  text-transform: uppercase !important;
 }
 
 .ap-token-num {
-  font-size: 1.45rem;
-  font-weight: 850;
-  line-height: 1.1;
-  color: #065f46;
+  font-size: 1.45rem !important;
+  font-weight: 850 !important;
+  line-height: 1.1 !important;
+  color: var(--accent-deep, #1e3d30) !important;
 }
 
 .ap-doctor-avatar {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--surface-tint);
-  border: 2px solid var(--rule);
-  flex-shrink: 0;
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  background: var(--surface-tint) !important;
+  border: 2px solid var(--rule) !important;
+  flex-shrink: 0 !important;
 }
 
 .ap-doctor-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
 }
 
 .ap-doctor-avatar .ap-avatar-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  font-weight: 750;
-  color: var(--accent);
-  background: rgba(16, 185, 129, 0.12);
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1.25rem !important;
+  font-weight: 750 !important;
+  color: var(--accent) !important;
+  background: rgba(63, 90, 75, 0.12) !important;
 }
 
 .ap-doctor-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: 0;
-  flex: 1 1 auto;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.3rem !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
 }
 
 .ap-doctor-name-row {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.65rem !important;
+  flex-wrap: wrap !important;
 }
 
 .ap-doctor-name-row h3 {
-  margin: 0;
-  font-size: 1.08rem;
-  font-weight: 750;
-  color: var(--ink);
+  margin: 0 !important;
+  font-size: 1.08rem !important;
+  font-weight: 750 !important;
+  color: var(--ink) !important;
 }
 
 .ap-doctor-name {
-  color: inherit;
-  text-decoration: none;
+  color: inherit !important;
+  text-decoration: none !important;
 }
 
 .ap-doctor-name:hover {
-  color: var(--accent);
+  color: var(--accent) !important;
 }
 
 .ap-status-pill {
-  font-size: 0.7rem;
-  font-weight: 750;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  letter-spacing: 0.02em;
+  font-size: 0.7rem !important;
+  font-weight: 750 !important;
+  padding: 0.2rem 0.55rem !important;
+  border-radius: 999px !important;
+  letter-spacing: 0.02em !important;
 }
 
 .ap-status--upcoming {
-  background: rgba(16, 185, 129, 0.15);
-  color: #047857;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: rgba(63, 90, 75, 0.12) !important;
+  color: var(--accent-deep, #1e3d30) !important;
+  border: 1px solid rgba(63, 90, 75, 0.28) !important;
 }
 
 .ap-status--past {
-  background: rgba(100, 116, 139, 0.12);
-  color: #334155;
-  border: 1px solid rgba(100, 116, 139, 0.25);
+  background: rgba(100, 116, 139, 0.12) !important;
+  color: #334155 !important;
+  border: 1px solid rgba(100, 116, 139, 0.25) !important;
 }
 
 .ap-status--cancelled {
-  background: rgba(239, 68, 68, 0.12);
-  color: #b91c1c;
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: rgba(239, 68, 68, 0.12) !important;
+  color: #b91c1c !important;
+  border: 1px solid rgba(239, 68, 68, 0.25) !important;
 }
 
 .ap-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  flex-wrap: wrap !important;
 }
 
 .ap-pill {
-  font-size: 0.78rem;
-  color: var(--ink-muted);
+  font-size: 0.78rem !important;
+  color: var(--ink-muted) !important;
 }
 
 .ap-pill--specialty {
-  font-weight: 650;
-  color: var(--ink);
+  font-weight: 650 !important;
+  color: var(--ink) !important;
 }
 
 .ap-pill--hospital a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: inherit !important;
+  text-decoration: underline !important;
+  text-underline-offset: 2px !important;
 }
 
-.ap-time-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--ink);
+/* Middle: Full-width Square Schedule Button spanning from left token section to right */
+.ap-schedule-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  gap: 0.85rem !important;
+  padding: 0.85rem 1.15rem !important;
+  background: rgba(63, 90, 75, 0.05) !important;
+  border: 1px solid rgba(63, 90, 75, 0.16) !important;
+  border-radius: 14px !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  font-family: inherit !important;
+  transition: all 0.22s ease !important;
+  box-sizing: border-box !important;
 }
 
-.ap-time-icon {
-  display: inline-flex;
-  color: var(--accent);
+.ap-schedule-bar:hover {
+  background: rgba(63, 90, 75, 0.09) !important;
+  border-color: rgba(63, 90, 75, 0.3) !important;
+  box-shadow: 0 4px 14px rgba(63, 90, 75, 0.08) !important;
+}
+
+.ap-schedule-bar:hover .ap-sb-arrow {
+  background: var(--accent, #3f5a4b) !important;
+  color: #ffffff !important;
+  transform: translate(2px, -2px) !important;
+}
+
+.ap-sb-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.85rem !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.ap-sb-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  background: rgba(63, 90, 75, 0.1) !important;
+  color: var(--accent, #3f5a4b) !important;
+  flex-shrink: 0 !important;
+}
+
+.ap-sb-content {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.15rem !important;
+  min-width: 0 !important;
+}
+
+.ap-sb-label {
+  font-size: 0.65rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  color: var(--accent, #3f5a4b) !important;
+  text-transform: uppercase !important;
+}
+
+.ap-sb-val {
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  color: var(--ink, #1e2922) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.ap-sb-val--desktop {
+  display: inline-block !important;
+}
+
+.ap-sb-val--mobile {
+  display: none !important;
+}
+
+.ap-sb-arrow {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  background: rgba(63, 90, 75, 0.08) !important;
+  color: var(--accent, #3f5a4b) !important;
+  flex-shrink: 0 !important;
+  transition: all 0.22s ease !important;
 }
 
 .ap-card-actions {
   display: flex !important;
+  flex-direction: row !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 0.75rem !important;
-  flex-shrink: 0 !important;
+  gap: 0.85rem !important;
+  width: 100% !important;
+  padding-top: 0.65rem !important;
+  border-top: 1px solid var(--rule) !important;
 }
 
 .ap-action-btn {
+  flex: 1 1 0 !important;
+  max-width: 220px !important;
+  min-height: 42px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   text-align: center !important;
-  min-height: 40px !important;
-  padding: 0.55rem 1.15rem !important;
+  padding: 0.65rem 1.25rem !important;
   font-size: 0.88rem !important;
-  font-weight: 700 !important;
+  font-weight: 750 !important;
   border-radius: 999px !important;
   white-space: nowrap !important;
 }
 
-.ap-action-btn .btn-inner {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  text-align: center !important;
-  width: 100% !important;
-  gap: 0 !important;
-}
-
+.ap-action-btn .btn-inner,
 .ap-action-btn .btn-text {
-  transform: none !important;
-  text-align: center !important;
   width: 100% !important;
-}
-
-/* Schedule trigger button on appointment card */
-.ap-schedule-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  background: transparent;
-  border: none;
-  padding: 0.2rem 0.4rem;
-  margin: -0.2rem -0.4rem;
-  border-radius: 8px;
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 0.84rem;
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.2s ease;
-}
-
-.ap-schedule-btn:hover {
-  background: rgba(16, 185, 129, 0.08);
-}
-
-.ap-time-desktop {
-  display: inline;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.ap-time-mobile {
-  display: none;
+  text-align: center !important;
+  transform: none !important;
 }
 
 .ap-lock-note {
@@ -11090,42 +11136,57 @@ textarea,
 
 @media (max-width: 768px) {
   .ap-card {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 1rem !important;
     padding: 1.15rem !important;
-  }
-  .ap-card-left {
-    display: flex !important;
-    align-items: flex-start !important;
     gap: 0.85rem !important;
-    width: 100% !important;
+    border-radius: 18px !important;
+  }
+  .ap-card-top {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.85rem !important;
   }
   .ap-token-badge {
-    width: 58px !important;
-    height: 58px !important;
-    flex-shrink: 0 !important;
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: 12px !important;
   }
   .ap-token-lbl {
-    font-size: 0.58rem !important;
+    font-size: 0.56rem !important;
   }
   .ap-token-num {
-    font-size: 1.3rem !important;
+    font-size: 1.25rem !important;
   }
   .ap-doctor-avatar {
-    width: 48px !important;
-    height: 48px !important;
-    flex-shrink: 0 !important;
+    width: 44px !important;
+    height: 44px !important;
   }
   .ap-doctor-info {
     min-width: 0 !important;
     flex: 1 1 auto !important;
-    gap: 0.25rem !important;
+    gap: 0.2rem !important;
   }
-  .ap-doctor-name-row {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 0.35rem !important;
+  .ap-doctor-name-row h3 {
+    font-size: 0.98rem !important;
+  }
+  .ap-sb-val--desktop {
+    display: none !important;
+  }
+  .ap-sb-val--mobile {
+    display: inline-block !important;
+    font-size: 0.86rem !important;
+  }
+  .ap-schedule-bar {
+    padding: 0.75rem 0.95rem !important;
+    border-radius: 12px !important;
+    gap: 0.65rem !important;
+  }
+  .ap-sb-icon {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .ap-sb-arrow {
+    width: 28px !important;
+    height: 28px !important;
   }
   .ap-card-actions {
     width: 100% !important;
@@ -11133,53 +11194,18 @@ textarea,
     flex-direction: row !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 0.75rem !important;
-    padding-top: 0.85rem !important;
-    margin-top: 0.25rem !important;
+    gap: 0.65rem !important;
+    padding-top: 0.75rem !important;
     border-top: 1px solid var(--rule) !important;
   }
   .ap-action-btn {
     flex: 1 1 0 !important;
     max-width: 175px !important;
-    min-height: 42px !important;
-    padding: 0.65rem 0.75rem !important;
-    font-size: 0.86rem !important;
+    min-height: 40px !important;
+    padding: 0.6rem 0.75rem !important;
+    font-size: 0.85rem !important;
     justify-content: center !important;
     text-align: center !important;
-  }
-  .ap-time-desktop {
-    display: none !important;
-  }
-  .ap-time-mobile {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 0.45rem !important;
-  }
-  .ap-schedule-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(5, 150, 105, 0.06) 100%) !important;
-    border: 1px solid rgba(16, 185, 129, 0.3) !important;
-    padding: 0.35rem 0.75rem !important;
-    border-radius: 999px !important;
-    margin: 0.15rem 0 !important;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
-  }
-  .ap-time-mobile-text {
-    font-size: 0.78rem !important;
-    font-weight: 750 !important;
-    color: #065f46 !important;
-  }
-  .ap-time-mobile-badge {
-    display: inline-flex !important;
-    align-items: center !important;
-    padding: 0.12rem 0.45rem !important;
-    border-radius: 999px !important;
-    background: #047857 !important;
-    color: #ffffff !important;
-    font-size: 0.68rem !important;
-    font-weight: 800 !important;
-    letter-spacing: 0.02em !important;
   }
   .ap-hero-card {
     padding: 1.5rem !important;
