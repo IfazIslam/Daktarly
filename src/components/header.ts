@@ -91,13 +91,15 @@ export const syncHeaderNav = (): void => {
     document.body.classList.add("has-staff-nav");
     document.body.classList.remove("is-focus");
   } else if (role === "hospital_admin") {
-    // Hospital Navigation: Home, List of Doctors, Find a Doctor
+    // Hospital Navigation: Home, Dashboard, List of Doctors, Find a Doctor
     const isHome = path === "staff" && (!sub || sub === "home" || sub === "hospital");
+    const isDashboard = path === "staff" && sub === "dashboard";
     const isDoctors = path === "staff" && sub === "doctors";
     const isFind = path === "staff" && sub === "find";
 
     nav.innerHTML = `
       <a class="nav-link${isHome ? " is-active" : ""}" href="#/staff" data-route="staff-home"${isHome ? ' aria-current="page"' : ""}>Home</a>
+      <a class="nav-link${isDashboard ? " is-active" : ""}" href="#/staff/dashboard" data-route="staff-dashboard"${isDashboard ? ' aria-current="page"' : ""}>Dashboard</a>
       <a class="nav-link${isDoctors ? " is-active" : ""}" href="#/staff/doctors" data-route="staff-doctors"${isDoctors ? ' aria-current="page"' : ""}>List of Doctors</a>
       <a class="nav-link${isFind ? " is-active" : ""}" href="#/staff/find" data-route="staff-find"${isFind ? ' aria-current="page"' : ""}>Find a Doctor</a>
     `;

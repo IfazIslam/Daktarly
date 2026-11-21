@@ -671,17 +671,203 @@ export const initStaff = (): (() => void) => {
   const showDashboard = (p: Saved): void => {
     heading("Dashboard", "Everything so far. It updates by itself.");
     nav.hidden = true;
-    root.innerHTML = `<p class="dr-empty">Loading…</p>`;
-    keepLive(history, `${session.uid}|${p.id}|all`, p.id, null);
 
-    let activeSearchQuery = "";
+    // Render dashboard container shell once so typing in search is NEVER disrupted by polling/live updates
+    root.innerHTML = `
+      <dl class="dash-stats" id="stf-dash-stats">
+        <p class="dr-empty" style="grid-column:1/-1;">Loading dashboard statistics…</p>
+      </dl>
+
+      <!-- Visited Patient Identity Verification Search Section -->
+      <section class="profile-card-block dash-verify-section" style="margin-bottom:2rem;">
+        <div class="pcb-head" style="margin-bottom:1.25rem;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <p class="tag">Verification</p>
+              <h2>Verify Visited Patients</h2>
+              <p class="doc-note">Search visited patient records and verify completed visits.</p>
+            </div>
+            <span id="dash-verify-count" class="dash-badge dash-badge--token" style="font-size:0.8rem; padding:0.35rem 0.85rem;">
+              0 Verified on File
+            </span>
+          </div>
+        </div>
+
+        <!-- Themed Search Bar -->
+        <div class="dash-verify-search-wrap">
+          <div class="dash-verify-search-box">
+            <span class="dash-verify-icon">${icons.search}</span>
+            <input
+              type="text"
+              id="dash-verify-search-input"
+              class="dash-verify-input"
+              placeholder="Search by name, token, or date…"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Search visited patients"
+            />
+            <button type="button" id="dash-verify-clear-btn" class="dash-verify-clear-btn" aria-label="Clear search" style="display:none;">
+              ${icons.close}
+            </button>
+          </div>
+        </div>
+
+        <!-- Visited Patients Results Container -->
+        <div id="dash-verify-results" class="dash-verify-results-container" style="margin-top:1.25rem;"></div>
+      </section>
+
+      <section class="profile-card-block" id="stf-dash-metrics" style="margin-bottom:2rem;"></section>
+      <section class="profile-card-block" id="stf-dash-days" style="margin-bottom:2rem;"></section>
+      <section class="profile-card-block" id="stf-dash-patients"></section>
+    `;
+
+    const statsEl = root.querySelector<HTMLElement>("#stf-dash-stats");
+    const countBadge = root.querySelector<HTMLElement>("#dash-verify-count");
+    const searchInput = root.querySelector<HTMLInputElement>("#dash-verify-search-input");
+    const clearBtn = root.querySelector<HTMLButtonElement>("#dash-verify-clear-btn");
+    const resultsContainer = root.querySelector<HTMLElement>("#dash-verify-results");
+    const metricsSection = root.querySelector<HTMLElement>("#stf-dash-metrics");
+    const daysSection = root.querySelector<HTMLElement>("#stf-dash-days");
+    const patientsSection = root.querySelector<HTMLElement>("#stf-dash-patients");
+
+    const DEFAULT_SEARCH_PLACEHOLDER = "Search by name, token, or date…";
+    let currentVisitedPatients: QueueRow[] = [];
+
+    const dayLabel = (d: string): string => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+    const renderExpandedPatientCard = (r: QueueRow): string => {
+      const inTime = r.checkedInAt ? hhmm(r.checkedInAt) : "-";
+      const outTime = r.checkedOutAt ? hhmm(r.checkedOutAt) : "-";
+      const pType = typeText(r.patientType) || "Standard Consultation";
+      const isFollowUp = r.patientType === "follow-up";
+
+      return `
+        <div class="dash-expanded-patient-card">
+          <div class="depc-header">
+            <div class="depc-title-group">
+              <div class="depc-badge-row">
+                <span class="dash-badge dash-badge--verified">${icons.check} Visited Patient</span>
+                <span class="dash-badge dash-badge--token">Token #${r.token}</span>
+                <span class="dash-badge dash-badge--type ${isFollowUp ? "is-followup" : ""}">${esc(pType)}</span>
+              </div>
+              <h3 class="depc-name">${esc(r.name)}</h3>
+            </div>
+            <div class="depc-fee-group">
+              <span class="dash-meta-label">Consultation Fee</span>
+              <span class="dash-token dash-token--fee">${taka(r.feeCharged)}</span>
+            </div>
+          </div>
+
+          <!-- Expanded Clinical & Visit Details Grid -->
+          <div class="depc-details-grid">
+            <div class="depc-fact">
+              <span class="depc-label"><span class="depc-icon-inline">${icons.calendar}</span> Visit Date</span>
+              <strong class="depc-value">${esc(dayLabel(r.date))}</strong>
+            </div>
+            <div class="depc-fact">
+              <span class="depc-label"><span class="depc-icon-inline">${icons.clock}</span> Chamber Slot</span>
+              <strong class="depc-value">${esc(sessionName(r.session))} Slot</strong>
+            </div>
+            <div class="depc-fact">
+              <span class="depc-label"><span class="depc-icon-inline">${icons.clock}</span> Duration</span>
+              <strong class="depc-value">${r.durationSec ? formatDuration(r.durationSec) : "Completed"}</strong>
+            </div>
+            <div class="depc-fact">
+              <span class="depc-label"><span class="depc-icon-inline">${icons.check}</span> Timing Recorded</span>
+              <strong class="depc-value">${inTime !== "-" ? `In: ${inTime}` : ""} ${outTime !== "-" ? `· Out: ${outTime}` : ""}</strong>
+            </div>
+          </div>
+
+          <!-- Verified Notice Banner -->
+          <div class="depc-stamp">
+            <span class="depc-stamp-icon">${icons.shield}</span>
+            <span><strong>Verified Record:</strong> Completed consultation with Dr. ${esc(displayName(session))} on ${esc(dayLabel(r.date))}.</span>
+          </div>
+        </div>`;
+    };
+
+    const updateSearch = (): void => {
+      if (!resultsContainer) return;
+      const q = (searchInput?.value || "").trim().toLowerCase();
+      if (clearBtn) clearBtn.style.display = q ? "inline-flex" : "none";
+
+      if (!q) {
+        if (currentVisitedPatients.length === 0) {
+          resultsContainer.innerHTML = `
+            <div class="dash-verify-empty-box" style="text-align:center; padding:2rem 1.25rem; background:rgba(63,90,75,0.03); border:1px dashed rgba(63,90,75,0.18); border-radius:16px;">
+              <p style="margin:0 0 0.4rem; font-size:0.96rem; font-weight:750; color:var(--ink, #212a26);">No Completed Consultations Yet</p>
+              <p style="margin:0; font-size:0.85rem; color:rgba(33,42,38,0.65);">Completed patient records will appear here for identity and history verification.</p>
+            </div>`;
+        } else {
+          resultsContainer.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; flex-wrap:wrap; gap:0.5rem;">
+              <span style="font-size:0.8rem; font-weight:750; color:var(--accent-deep, #273b30); text-transform:uppercase; letter-spacing:0.04em;">Recent Visited Patients (${Math.min(5, currentVisitedPatients.length)} of ${currentVisitedPatients.length})</span>
+              <span style="font-size:0.78rem; color:rgba(33,42,38,0.6);">Type above to filter</span>
+            </div>
+            <div class="dash-expanded-list">${currentVisitedPatients.slice(0, 5).map(renderExpandedPatientCard).join("")}</div>`;
+        }
+        return;
+      }
+
+      const matches = currentVisitedPatients.filter((r) => {
+        const name = r.name.toLowerCase();
+        const tokenStr = String(r.token);
+        const dateStr = r.date.toLowerCase();
+        const dLabel = dayLabel(r.date).toLowerCase();
+        const sessionStr = sessionName(r.session).toLowerCase();
+        const pType = (typeText(r.patientType) || "").toLowerCase();
+        return (
+          name.includes(q) ||
+          tokenStr === q ||
+          tokenStr.includes(q) ||
+          dateStr.includes(q) ||
+          dLabel.includes(q) ||
+          sessionStr.includes(q) ||
+          pType.includes(q) ||
+          r.id.toLowerCase().includes(q)
+        );
+      });
+
+      if (matches.length === 0) {
+        resultsContainer.innerHTML = `
+          <div class="dash-verify-empty-box" style="text-align:center; padding:2rem 1.25rem; background:rgba(63,90,75,0.03); border:1px dashed rgba(63,90,75,0.18); border-radius:16px;">
+            <p style="margin:0 0 0.4rem; font-size:0.98rem; font-weight:750; color:var(--ink, #212a26);">No Visited Patient Matches "${esc(searchInput?.value || "")}"</p>
+            <p style="margin:0; font-size:0.84rem; color:rgba(33,42,38,0.65); max-width:24rem; margin:auto; line-height:1.4;">Only patients who completed a visit appear in verification.</p>
+          </div>`;
+      } else {
+        resultsContainer.innerHTML = `
+          <p style="margin:0 0 0.85rem; font-size:0.84rem; color:var(--accent-deep, #273b30); font-weight:750;">
+            Found ${matches.length} matching visited ${matches.length === 1 ? "patient" : "patients"}:
+          </p>
+          <div class="dash-expanded-list">${matches.map(renderExpandedPatientCard).join("")}</div>`;
+      }
+    };
+
+    // Placeholder disappears automatically when clicking/focusing into the input
+    searchInput?.addEventListener("focus", () => {
+      searchInput.placeholder = "";
+    });
+    searchInput?.addEventListener("blur", () => {
+      if (!searchInput.value.trim()) {
+        searchInput.placeholder = DEFAULT_SEARCH_PLACEHOLDER;
+      }
+    });
+
+    searchInput?.addEventListener("input", updateSearch);
+    clearBtn?.addEventListener("click", () => {
+      if (searchInput) {
+        searchInput.value = "";
+        searchInput.placeholder = DEFAULT_SEARCH_PLACEHOLDER;
+        searchInput.focus();
+      }
+      updateSearch();
+    });
 
     const paintAll = (all: QueueRow[]): void => {
       if (!alive) return;
       const done = all.filter((r) => r.visit === "done");
       const earned = done.reduce((t, r) => t + r.feeCharged, 0);
       const avg = done.length ? done.reduce((t, r) => t + r.durationSec, 0) / done.length : 0;
-      const dayLabel = (d: string): string => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
       const byDay = new Map<string, QueueRow[]>();
       for (const r of all) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r]);
@@ -689,109 +875,26 @@ export const initStaff = (): (() => void) => {
       const historyRows = [...all].sort((a, b) => (a.date === b.date ? inOrder(b, a) : a.date < b.date ? 1 : -1)).slice(0, 200);
 
       // Visited patients only (completed consultations), newest first
-      const visitedPatients = all
+      currentVisitedPatients = all
         .filter((r) => r.visit === "done")
         .sort((a, b) => (a.date === b.date ? (b.checkedOutAt || 0) - (a.checkedOutAt || 0) : a.date < b.date ? 1 : -1));
 
-      const renderExpandedPatientCard = (r: QueueRow): string => {
-        const inTime = r.checkedInAt ? hhmm(r.checkedInAt) : "-";
-        const outTime = r.checkedOutAt ? hhmm(r.checkedOutAt) : "-";
-        const pType = typeText(r.patientType) || "Standard Consultation";
-        const isFollowUp = r.patientType === "follow-up";
+      if (countBadge) {
+        countBadge.textContent = `${currentVisitedPatients.length} Verified ${currentVisitedPatients.length === 1 ? "Patient" : "Patients"} on File`;
+      }
 
-        return `
-          <div class="dash-expanded-patient-card">
-            <div class="depc-header">
-              <div class="depc-title-group">
-                <div class="depc-badge-row">
-                  <span class="dash-badge dash-badge--verified">${icons.check} Visited Patient</span>
-                  <span class="dash-badge dash-badge--token">Token #${r.token}</span>
-                  <span class="dash-badge dash-badge--type ${isFollowUp ? "is-followup" : ""}">${esc(pType)}</span>
-                </div>
-                <h3 class="depc-name">${esc(r.name)}</h3>
-              </div>
-              <div class="depc-fee-group">
-                <span class="dash-meta-label">Consultation Fee</span>
-                <span class="dash-token dash-token--fee">${taka(r.feeCharged)}</span>
-              </div>
-            </div>
-
-            <!-- Expanded Clinical & Visit Details Grid -->
-            <div class="depc-details-grid">
-              <div class="depc-fact">
-                <span class="depc-label"><span class="depc-icon-inline">${icons.calendar}</span> Visit Date</span>
-                <strong class="depc-value">${esc(dayLabel(r.date))}</strong>
-              </div>
-              <div class="depc-fact">
-                <span class="depc-label"><span class="depc-icon-inline">${icons.clock}</span> Chamber Slot</span>
-                <strong class="depc-value">${esc(sessionName(r.session))} Slot</strong>
-              </div>
-              <div class="depc-fact">
-                <span class="depc-label"><span class="depc-icon-inline">${icons.clock}</span> Duration</span>
-                <strong class="depc-value">${r.durationSec ? formatDuration(r.durationSec) : "Completed"}</strong>
-              </div>
-              <div class="depc-fact">
-                <span class="depc-label"><span class="depc-icon-inline">${icons.check}</span> Timing Recorded</span>
-                <strong class="depc-value">${inTime !== "-" ? `In: ${inTime}` : ""} ${outTime !== "-" ? `· Out: ${outTime}` : ""}</strong>
-              </div>
-            </div>
-
-            <!-- Verified Notice Banner -->
-            <div class="depc-stamp">
-              <span class="depc-stamp-icon">${icons.shield}</span>
-              <span><strong>Verified Chamber History:</strong> Patient record confirmed for completed visit with Dr. ${esc(displayName(session))} on ${esc(dayLabel(r.date))}.</span>
-            </div>
-          </div>`;
-      };
-
-      root.innerHTML = `
-        <dl class="dash-stats">
+      if (statsEl) {
+        statsEl.innerHTML = `
           <div class="dash-stat-card"><dt>Patients seen</dt><dd>${done.length}</dd></div>
           <div class="dash-stat-card"><dt>Bookings</dt><dd>${all.length}</dd></div>
           <div class="dash-stat-card"><dt>Did not come</dt><dd>${all.filter((r) => r.visit === "no-show").length}</dd></div>
           <div class="dash-stat-card"><dt>Average time</dt><dd>${Math.round(avg / 60)}<small> min</small></dd></div>
           <div class="dash-stat-card dash-stat-card--fees"><dt>Total Fees Collected</dt><dd>${taka(earned)}</dd></div>
-        </dl>
+        `;
+      }
 
-        <!-- Visited Patient Identity Verification Search Section -->
-        <section class="profile-card-block dash-verify-section" style="margin-bottom:2rem;">
-          <div class="pcb-head" style="margin-bottom:1.5rem;">
-            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
-              <div>
-                <p class="tag">Identity &amp; Record Verification</p>
-                <h2>Verify Visited Patients</h2>
-                <p class="doc-note">Search and verify identity for patients who have previously consulted with you.</p>
-              </div>
-              <span class="dash-badge dash-badge--token" style="font-size:0.8rem; padding:0.35rem 0.85rem;">
-                ${visitedPatients.length} Verified ${visitedPatients.length === 1 ? "Patient" : "Patients"} on File
-              </span>
-            </div>
-          </div>
-
-          <!-- Themed Search Bar -->
-          <div class="dash-verify-search-wrap">
-            <div class="dash-verify-search-box">
-              <span class="dash-verify-icon">${icons.search}</span>
-              <input
-                type="text"
-                id="dash-verify-search-input"
-                class="dash-verify-input"
-                placeholder="Search visited patients by name, token #, slot, or date (e.g. Nov 2026)…"
-                autocomplete="off"
-                aria-label="Search visited patients"
-                value="${esc(activeSearchQuery)}"
-              />
-              <button type="button" id="dash-verify-clear-btn" class="dash-verify-clear-btn" aria-label="Clear search" style="${activeSearchQuery ? "display:inline-flex;" : "display:none;"}">
-                ${icons.close}
-              </button>
-            </div>
-          </div>
-
-          <!-- Visited Patients Results Container -->
-          <div id="dash-verify-results" class="dash-verify-results-container" style="margin-top:1.5rem;"></div>
-        </section>
-
-        <section class="profile-card-block" style="margin-bottom:2rem;">
+      if (metricsSection) {
+        metricsSection.innerHTML = `
           <div class="pcb-head" style="margin-bottom:1.5rem;">
             <p class="tag">Patient Metrics</p>
             <h2>New and Follow-Up Breakdown</h2>
@@ -801,9 +904,11 @@ export const initStaff = (): (() => void) => {
             ["New Patients Consulted", String(done.filter((r) => r.patientType !== "follow-up").length)],
             ["Follow-Up Visits", String(done.filter((r) => r.patientType === "follow-up").length)],
           ])}
-        </section>
+        `;
+      }
 
-        <section class="profile-card-block" style="margin-bottom:2rem;">
+      if (daysSection) {
+        daysSection.innerHTML = `
           <div class="pcb-head" style="margin-bottom:1.5rem;">
             <p class="tag">Daily Chamber Activity</p>
             <h2>Day By Day Breakdown</h2>
@@ -832,9 +937,11 @@ export const initStaff = (): (() => void) => {
                   .join("")}</ul>`
               : `<p class="dr-empty">No chamber bookings recorded yet.</p>`
           }
-        </section>
+        `;
+      }
 
-        <section class="profile-card-block">
+      if (patientsSection) {
+        patientsSection.innerHTML = `
           <div class="pcb-head" style="margin-bottom:1.5rem;">
             <p class="tag">Complete Patient History</p>
             <h2>All Patients &amp; Booking Log</h2>
@@ -868,82 +975,13 @@ export const initStaff = (): (() => void) => {
                   .join("")}</ul>`
               : `<p class="dr-empty">Nobody has booked with you yet.</p>`
           }
-        </section>`;
-
-      // Wire search input and dynamic verification filtering
-      const searchInput = root.querySelector<HTMLInputElement>("#dash-verify-search-input");
-      const clearBtn = root.querySelector<HTMLButtonElement>("#dash-verify-clear-btn");
-      const resultsContainer = root.querySelector<HTMLElement>("#dash-verify-results");
-
-      const updateSearch = (): void => {
-        if (!resultsContainer) return;
-        const q = (searchInput?.value || "").trim().toLowerCase();
-        activeSearchQuery = searchInput?.value || "";
-        if (clearBtn) clearBtn.style.display = q ? "inline-flex" : "none";
-
-        if (!q) {
-          if (visitedPatients.length === 0) {
-            resultsContainer.innerHTML = `
-              <div class="dash-verify-empty-box" style="text-align:center; padding:2.5rem 1.5rem; background:rgba(63,90,75,0.03); border:1px dashed rgba(63,90,75,0.18); border-radius:18px;">
-                <p style="margin:0 0 0.5rem; font-size:1rem; font-weight:750; color:var(--ink, #212a26);">No Completed Consultations Yet</p>
-                <p style="margin:0; font-size:0.88rem; color:rgba(33,42,38,0.65);">As patients complete appointments in your queue, their verified identity records will be searchable here.</p>
-              </div>`;
-          } else {
-            resultsContainer.innerHTML = `
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
-                <span style="font-size:0.82rem; font-weight:750; color:var(--accent-deep, #273b30); text-transform:uppercase; letter-spacing:0.04em;">Recent Visited Patients (${Math.min(5, visitedPatients.length)} of ${visitedPatients.length})</span>
-                <span style="font-size:0.8rem; color:rgba(33,42,38,0.6);">Type above to filter all visited records</span>
-              </div>
-              <div class="dash-expanded-list">${visitedPatients.slice(0, 5).map(renderExpandedPatientCard).join("")}</div>`;
-          }
-          return;
-        }
-
-        const matches = visitedPatients.filter((r) => {
-          const name = r.name.toLowerCase();
-          const tokenStr = String(r.token);
-          const dateStr = r.date.toLowerCase();
-          const dLabel = dayLabel(r.date).toLowerCase();
-          const sessionStr = sessionName(r.session).toLowerCase();
-          const pType = (typeText(r.patientType) || "").toLowerCase();
-          return (
-            name.includes(q) ||
-            tokenStr === q ||
-            tokenStr.includes(q) ||
-            dateStr.includes(q) ||
-            dLabel.includes(q) ||
-            sessionStr.includes(q) ||
-            pType.includes(q) ||
-            r.id.toLowerCase().includes(q)
-          );
-        });
-
-        if (matches.length === 0) {
-          resultsContainer.innerHTML = `
-            <div class="dash-verify-empty-box" style="text-align:center; padding:2.5rem 1.5rem; background:rgba(63,90,75,0.03); border:1px dashed rgba(63,90,75,0.18); border-radius:18px;">
-              <p style="margin:0 0 0.5rem; font-size:1.05rem; font-weight:750; color:var(--ink, #212a26);">No Visited Patient Matches "${esc(searchInput?.value || "")}"</p>
-              <p style="margin:0; font-size:0.88rem; color:rgba(33,42,38,0.65); max-width:28rem; margin:auto; line-height:1.5;">Only patients who previously completed a visit with you appear in verification. Try searching by token number or visit date.</p>
-            </div>`;
-        } else {
-          resultsContainer.innerHTML = `
-            <p style="margin:0 0 1rem; font-size:0.86rem; color:var(--accent-deep, #273b30); font-weight:750;">
-              Found ${matches.length} matching visited ${matches.length === 1 ? "patient" : "patients"}:
-            </p>
-            <div class="dash-expanded-list">${matches.map(renderExpandedPatientCard).join("")}</div>`;
-        }
-      };
-
-      searchInput?.addEventListener("input", updateSearch);
-      clearBtn?.addEventListener("click", () => {
-        if (searchInput) searchInput.value = "";
-        activeSearchQuery = "";
-        updateSearch();
-        searchInput?.focus();
-      });
+        `;
+      }
 
       updateSearch();
     };
 
+    keepLive(history, `${session.uid}|${p.id}|all`, p.id, null);
     if (history.ready) paintAll(history.rows);
     history.subs.add(paintAll);
     stops.push(() => history.subs.delete(paintAll));

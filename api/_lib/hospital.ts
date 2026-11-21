@@ -3,6 +3,7 @@ import { db, getDeps } from "./deps.js";
 import { requireHospital } from "./admin.js";
 import { HttpError } from "./http.js";
 import { inviteId, sendInvite, unlinkDoctor } from "./doctorLink.js";
+import { inOrder, toRow } from "./queue.js";
 
 // Everything a hospital or clinic admin can do, behind POST /api/staff/profile with a `scope`:
 //   hospital-load           ->  { clinic, doctors, defaultName, defaultPhone }
@@ -131,6 +132,27 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
         .map((i) => ({ doctorId: text(i.data().doctorId, 80), doctorName: text(i.data().doctorName, 120), createdAt: i.data().createdAt?.toMillis?.() ?? 0 }))
         .sort((a, b) => b.createdAt - a.createdAt),
     };
+  }
+
+  if (scope === "hospital-patients") {
+    if (!clinicId) return { ok: true, rows: [] };
+    const snap = await store.collection("appointments").where("clinicId", "==", clinicId).limit(3000).get();
+    const rows = snap.docs
+      .filter((d) => d.data().status !== "cancelled")
+      .map((d) => {
+        const x = d.data();
+        const baseRow = toRow(d.id, x);
+        return {
+          ...baseRow,
+          doctorId: typeof x.doctorId === "string" ? x.doctorId : "",
+          doctorName: typeof x.doctorName === "string" ? x.doctorName : "",
+          specialty: typeof x.specialty === "string" ? x.specialty : "",
+          clinicId: typeof x.clinicId === "string" ? x.clinicId : "",
+          patientPhone: typeof x.patientPhone === "string" ? x.patientPhone : (typeof x.phone === "string" ? x.phone : ""),
+        };
+      })
+      .sort((a, b) => (a.date === b.date ? inOrder(a, b) : a.date < b.date ? 1 : -1));
+    return { ok: true, rows };
   }
 
   if (scope === "hospital-save") {

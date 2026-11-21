@@ -71,6 +71,7 @@ export const updateActiveMobileNav = (): void => {
 
   if (role === "hospital_admin") {
     const isHome = hash === "#/staff" || hash === "#/staff/home" || hash === "#/staff/hospital";
+    const isDashboard = sub === "dashboard";
     const isDoctors = sub === "doctors";
     const isFind = sub === "find";
     const isEdit = sub === "admin" || sub === "edit";
@@ -79,6 +80,10 @@ export const updateActiveMobileNav = (): void => {
       <a class="mobile-nav-item${isHome ? " is-active" : ""}" href="#/staff" data-mobile-route="hsp-home">
         <span class="mobile-nav-icon-wrap">${icons.hospital}</span>
         <span class="mobile-nav-label">Hospital</span>
+      </a>
+      <a class="mobile-nav-item${isDashboard ? " is-active" : ""}" href="#/staff/dashboard" data-mobile-route="hsp-dashboard">
+        <span class="mobile-nav-icon-wrap">${icons.clock}</span>
+        <span class="mobile-nav-label">Dashboard</span>
       </a>
       <a class="mobile-nav-item${isDoctors ? " is-active" : ""}" href="#/staff/doctors" data-mobile-route="hsp-doctors">
         <span class="mobile-nav-icon-wrap">${icons.stethoscope}</span>

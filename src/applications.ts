@@ -233,6 +233,17 @@ export const hospitalDoctorSave = (form: DoctorProfileForm, id: string): Promise
   post("/api/staff/profile", { scope: "hospital-doctor-save", ...form, id }, true);
 export const hospitalDoctorRemove = (id: string): Promise<unknown> => post("/api/staff/profile", { scope: "hospital-doctor-remove", id }, true);
 
+export interface HospitalPatientRow extends QueueRow {
+  doctorId: string;
+  doctorName: string;
+  specialty?: string;
+  clinicId?: string;
+  patientPhone?: string;
+}
+
+export const hospitalPatientsLoad = (): Promise<{ ok: true; rows: HospitalPatientRow[] }> =>
+  post("/api/staff/profile", { scope: "hospital-patients" }, true);
+
 // ---------- Doctors joining a hospital (invitation, then the doctor's answer) ----------
 
 export interface SentInvite { doctorId: string; doctorName: string; createdAt: number }
