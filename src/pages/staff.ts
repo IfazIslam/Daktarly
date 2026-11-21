@@ -398,14 +398,24 @@ export const initStaff = (): (() => void) => {
     repaint = (): void => {
       root.querySelector("#stf-counts")!.innerHTML = counts();
       const top = rows.filter(isActive).slice(0, 5);
-      root.querySelector("#stf-body")!.innerHTML = bar(
-        "Top queue",
-        "The next five patients, in the order they will be seen.",
-        `${top.length ? `<ul class="dash-list">${top.map((r, i) => waitingRow(r, i === 0)).join("")}</ul>` : nobody(rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet.")}
-         <div class="svc-actions"><a class="ulink" href="#/staff/queue"><span>Open the full queue</span></a></div>`,
-        "",
-        true,
-      );
+      root.querySelector("#stf-body")!.innerHTML = `
+        <section class="profile-card-block" style="margin-top:1.5rem;">
+          <div class="pcb-head" style="margin-bottom:1.5rem;">
+            <p class="tag">Live Queue</p>
+            <h2>Top Queue</h2>
+            <p class="doc-note">The next five patients, in the order they will be seen.</p>
+          </div>
+          ${
+            top.length
+              ? `<ul class="dash-list">${top.map((r, i) => waitingRow(r, i === 0)).join("")}</ul>`
+              : nobody(rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet.")
+          }
+          <div class="svc-actions" style="margin-top:1.75rem; justify-content:flex-start;">
+            <a class="btn btn--solid btn--plain" href="#/staff/queue">
+              <span class="btn-inner"><span class="btn-text">Open Full Queue &rarr;</span></span>
+            </a>
+          </div>
+        </section>`;
     };
     listenToday(p.id);
     repaint();
@@ -423,28 +433,43 @@ export const initStaff = (): (() => void) => {
       const next = active.slice(1);
       const finished = rows.filter((r) => !isActive(r));
 
-      const firstBody = !first
-        ? nobody(rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet.")
-        : `<div class="stf-first">
-             <h3>Token ${first.token} · ${esc(first.name)}</h3>
-             <p class="stf-meta">${esc(sessionName(first.session))} · ${
-               first.visit === "checked-in" ? `With the doctor since ${hhmm(first.checkedInAt)}` : "Waiting to be checked in"
-             }</p>
-             ${
-               first.visit === "checked-in"
-                 ? `<p class="stf-clock" data-since="${first.checkedInAt}">${clock(first.checkedInAt)}</p>
-                    <p class="stf-meta">${[typeText(first.patientType), first.feeCharged ? `fee ${taka(first.feeCharged)}` : ""].filter(Boolean).join(" · ")}</p>
-                    <div class="stf-acts">
-                      <button class="btn btn--solid btn--plain" type="button" data-id="${esc(first.id)}" data-visit="done"><span class="btn-inner"><span class="btn-text">Check out</span></span></button>
-                      <button class="link-btn" type="button" data-id="${esc(first.id)}" data-visit="waiting">Back to waiting</button>
-                    </div>`
-                 : `<div class="stf-acts">
-                      <button class="btn btn--solid btn--plain" type="button" data-id="${esc(first.id)}" data-visit="checked-in"><span class="btn-inner"><span class="btn-text">Check in</span></span></button>
-                      <button class="link-btn" type="button" data-id="${esc(first.id)}" data-visit="no-show">Not arrived</button>
-                      <button class="link-btn" type="button" data-id="${esc(first.id)}" data-visit="rejected">Reject</button>
-                    </div>`
-             }
-           </div>`;
+      const firstCard = !first
+        ? `
+        <section class="profile-card-block" style="margin-bottom:2rem;">
+          <div class="pcb-head" style="margin-bottom:1rem;">
+            <p class="tag">Consultation Queue</p>
+            <h2>First in Line</h2>
+          </div>
+          ${nobody(rows.length ? "Everyone booked for today has been dealt with." : "No patients have booked for today yet.")}
+        </section>`
+        : `
+        <section class="profile-card-block" style="margin-bottom:2rem;">
+          <div class="pcb-head" style="margin-bottom:1.25rem;">
+            <p class="tag">${first.visit === "checked-in" ? "With Doctor In Room" : "First In Line · Up Now"}</p>
+            <h2>Token #${first.token} · ${esc(first.name)}</h2>
+            <p class="doc-note">The patient who is up now. The next one unlocks when this one is finished.</p>
+          </div>
+          <div class="stf-first">
+            <h3 style="margin-bottom:0.65rem;">Token ${first.token} · ${esc(first.name)}</h3>
+            <p class="stf-meta" style="margin-bottom:1rem;">${esc(sessionName(first.session))} · ${
+              first.visit === "checked-in" ? `With the doctor since ${hhmm(first.checkedInAt)}` : "Waiting to be checked in"
+            }</p>
+            ${
+              first.visit === "checked-in"
+                ? `<p class="stf-clock" data-since="${first.checkedInAt}">${clock(first.checkedInAt)}</p>
+                   <p class="stf-meta" style="margin:0.75rem 0 1.25rem;">${[typeText(first.patientType), first.feeCharged ? `fee ${taka(first.feeCharged)}` : ""].filter(Boolean).join(" · ")}</p>
+                   <div class="stf-acts">
+                     <button class="btn btn--solid btn--plain" type="button" data-id="${esc(first.id)}" data-visit="done"><span class="btn-inner"><span class="btn-text">Check out · Seen</span></span></button>
+                     <button class="link-btn" type="button" data-id="${esc(first.id)}" data-visit="waiting">Back to waiting</button>
+                   </div>`
+                : `<div class="stf-acts">
+                     <button class="btn btn--solid btn--plain" type="button" data-id="${esc(first.id)}" data-visit="checked-in"><span class="btn-inner"><span class="btn-text">Check in · With doctor</span></span></button>
+                     <button class="link-btn" type="button" data-id="${esc(first.id)}" data-visit="no-show">Not arrived</button>
+                     <button class="link-btn" type="button" data-id="${esc(first.id)}" data-visit="rejected">Reject</button>
+                   </div>`
+            }
+          </div>
+        </section>`;
 
       const doneRow = (r: QueueRow): string => `
         <li>
@@ -452,10 +477,45 @@ export const initStaff = (): (() => void) => {
           <div class="dash-meta"><span>${r.visit === "done" ? typeText(r.patientType) || "Fee" : ""}</span><span class="dash-token">${r.visit === "done" ? taka(r.feeCharged) : "-"}</span></div>
         </li>`;
 
-      root.querySelector("#stf-body")!.innerHTML =
-        bar("First in line", "The patient who is up now. The next one unlocks when this one is finished.", firstBody) +
-        bar("Next in the queue", "Waiting for their turn. They cannot be updated yet.", next.length ? `<ul class="dash-list">${next.map((r) => waitingRow(r)).join("")}</ul>` : `<p class="dr-empty">Nobody else is waiting.</p>`) +
-        bar("Finished today", new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), finished.length ? `<ul class="dash-list">${finished.map(doneRow).join("")}</ul>` : `<p class="dr-empty">Nobody has been seen yet today.</p>`, "", true);
+      const nextCard = next.length
+        ? `
+        <section class="profile-card-block" style="margin-bottom:2rem;">
+          <div class="pcb-head" style="margin-bottom:1.25rem;">
+            <p class="tag">Upcoming Queue</p>
+            <h2>Next in the Queue (${next.length})</h2>
+            <p class="doc-note">Waiting for their turn. They will be called in this order when the current patient finishes.</p>
+          </div>
+          <ul class="dash-list">${next.map((r) => waitingRow(r)).join("")}</ul>
+        </section>`
+        : `
+        <section class="profile-card-block" style="margin-bottom:2rem;">
+          <div class="pcb-head" style="margin-bottom:1rem;">
+            <p class="tag">Upcoming Queue</p>
+            <h2>Next in the Queue</h2>
+          </div>
+          <p class="dr-empty">Nobody else is waiting in queue.</p>
+        </section>`;
+
+      const finishedCard = finished.length
+        ? `
+        <section class="profile-card-block">
+          <div class="pcb-head" style="margin-bottom:1.25rem;">
+            <p class="tag">Completed Today</p>
+            <h2>Finished Today (${finished.length})</h2>
+            <p class="doc-note">${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
+          </div>
+          <ul class="dash-list">${finished.map(doneRow).join("")}</ul>
+        </section>`
+        : `
+        <section class="profile-card-block">
+          <div class="pcb-head" style="margin-bottom:1rem;">
+            <p class="tag">Completed Today</p>
+            <h2>Finished Today</h2>
+          </div>
+          <p class="dr-empty">Nobody has been seen yet today.</p>
+        </section>`;
+
+      root.querySelector("#stf-body")!.innerHTML = `${firstCard}${nextCard}${finishedCard}`;
     };
     listenToday(p.id);
     repaint();
@@ -471,44 +531,78 @@ export const initStaff = (): (() => void) => {
 
     const empty = (): void => {
       shownId = "";
-      body.innerHTML = bar("Patient in the room", "", `<p class="dr-empty">No patient is checked in right now. When the first in line is checked in, their profile appears here.</p><div class="svc-actions"><a class="ulink" href="#/staff/queue"><span>Go to the queue</span></a></div>`, "", true);
+      body.innerHTML = `
+        <section class="profile-card-block" style="margin-top:1.5rem; text-align:center; padding:3.5rem 1.75rem;">
+          <div class="pcb-head" style="margin-bottom:1rem; text-align:center;">
+            <p class="tag">Consultation Room</p>
+            <h2>Patient in the Room</h2>
+          </div>
+          <p class="dr-empty" style="max-width:34rem; margin:0 auto 1.75rem; line-height:1.65;">
+            No patient is checked in right now. When the next patient in line is checked in from the Queue, their medical summary, allergies, and history appear here.
+          </p>
+          <div class="svc-actions" style="justify-content:center;">
+            <a class="btn btn--solid btn--plain" href="#/staff/queue">
+              <span class="btn-inner"><span class="btn-text">Go to Live Queue &rarr;</span></span>
+            </a>
+          </div>
+        </section>`;
     };
 
     const paint = (c: CurrentPatient): void => {
       const h = c.health;
       const pic = c.photo ? `<img src="${esc(c.photo)}" alt="${esc(c.name)}" />` : avatar;
-      body.innerHTML =
-        bar(
-          "Patient in the room",
-          "Only this patient is shown. Nothing about other doctors is ever shown.",
-          `<div class="stf-me">
-             <div class="avatar avatar--lg">${pic}</div>
-             ${facts([
-               ["Name", c.name],
-               ["Token", String(c.token)],
-               ["Age", c.age === null ? "-" : `${c.age} years`],
-               ["Sex", c.sex || "-"],
-               ["Visit", typeText(c.patientType) || "-"],
-               ["Fee", c.feeCharged ? taka(c.feeCharged) : "-"],
-             ])}
-           </div>
-           <p class="stf-clock" data-since="${c.checkedInAt}">${clock(c.checkedInAt)}</p>
-           <p class="stf-meta">Time with the doctor, since ${hhmm(c.checkedInAt)}</p>`,
-        ) +
-        bar(
-          "Health",
-          "What the patient told us in their own profile.",
-          facts([
+      body.innerHTML = `
+        <section class="profile-card-block" style="margin-top:1.5rem; margin-bottom:2rem;">
+          <div class="pcb-head" style="margin-bottom:1.5rem;">
+            <p class="tag">Active Consultation</p>
+            <h2>Patient in the Room · Token #${c.token}</h2>
+            <p class="doc-note">Private consultation room summary. Displays vital details for the patient currently being attended.</p>
+          </div>
+          <div class="stf-me" style="display:flex; gap:1.75rem; align-items:flex-start; flex-wrap:wrap; margin-bottom:1.75rem;">
+            <div class="avatar avatar--lg" style="width:96px; height:96px; border-radius:50%; overflow:hidden; border:2px solid rgba(63,90,75,0.2); flex-shrink:0;">
+              ${pic}
+            </div>
+            <div style="flex:1; min-width:260px;">
+              ${facts([
+                ["Name", c.name],
+                ["Token", `#${c.token}`],
+                ["Age", c.age === null ? "-" : `${c.age} years`],
+                ["Sex", c.sex || "-"],
+                ["Visit Type", typeText(c.patientType) || "-"],
+                ["Fee", c.feeCharged ? taka(c.feeCharged) : "-"],
+              ])}
+            </div>
+          </div>
+          <div style="padding:1.25rem 1.5rem; background:rgba(63,90,75,0.06); border-radius:18px; border:1px solid rgba(63,90,75,0.14); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+            <div>
+              <p class="stf-clock" data-since="${c.checkedInAt}" style="margin:0; font-size:2.4rem; font-weight:750; color:var(--accent-deep, #273b30); line-height:1;">
+                ${clock(c.checkedInAt)}
+              </p>
+              <p class="stf-meta" style="margin:0.35rem 0 0; font-size:0.86rem; color:rgba(33,42,38,0.7);">
+                Time in consultation room (checked in at ${hhmm(c.checkedInAt)})
+              </p>
+            </div>
+            <a class="btn btn--solid btn--plain" href="#/staff/queue">
+              <span class="btn-inner"><span class="btn-text">Manage in Queue &rarr;</span></span>
+            </a>
+          </div>
+        </section>
+
+        <section class="profile-card-block">
+          <div class="pcb-head" style="margin-bottom:1.5rem;">
+            <p class="tag">Clinical Summary</p>
+            <h2>Health Profile &amp; Medical History</h2>
+            <p class="doc-note">Information shared by the patient in their Daktarly health profile.</p>
+          </div>
+          ${facts([
             ["Allergies", healthList("allergies", h.allergies)],
-            ["Smoking or tobacco", h.tobacco ? healthLabel("tobacco", h.tobacco) : "Not answered"],
-            ["Long-term conditions", healthList("conditions", h.conditions)],
-            ["Usually gets sick with", healthList("problems", h.problems)],
-            ["How often sick", h.frequency ? healthLabel("frequency", h.frequency) : "Not answered"],
-            ["Medicines", h.medicines || "None told"],
-          ]),
-          "",
-          true,
-        );
+            ["Smoking or Tobacco", h.tobacco ? healthLabel("tobacco", h.tobacco) : "Not answered"],
+            ["Long-term Conditions", healthList("conditions", h.conditions)],
+            ["Usually Gets Sick With", healthList("problems", h.problems)],
+            ["Illness Frequency", h.frequency ? healthLabel("frequency", h.frequency) : "Not answered"],
+            ["Current Medicines", h.medicines || "None reported"],
+          ])}
+        </section>`;
     };
 
     repaint = (): void => {
@@ -517,7 +611,10 @@ export const initStaff = (): (() => void) => {
       if (now.id === shownId) return; // already on screen; the timer keeps itself going
       shownId = now.id;
       if (patientShown?.id === now.id) return paint(patientShown.patient); // seen before: no waiting
-      body.innerHTML = bar("Patient in the room", "", `<p class="dr-empty">Loading the patient's profile…</p>`, "", true);
+      body.innerHTML = `
+        <section class="profile-card-block" style="margin-top:1.5rem; text-align:center; padding:3rem;">
+          <p class="dr-empty">Loading the patient's profile…</p>
+        </section>`;
       void fetchCurrentPatient()
         .then((c) => {
           if (!alive || shownId !== now.id) return;
@@ -527,7 +624,12 @@ export const initStaff = (): (() => void) => {
           } else empty();
         })
         .catch(() => {
-          if (alive) body.innerHTML = bar("Patient in the room", "", `<p class="auth-msg" role="alert">Could not load the patient's profile. Please try again.</p>`, "", true);
+          if (alive) {
+            body.innerHTML = `
+              <section class="profile-card-block" style="margin-top:1.5rem;">
+                <p class="auth-msg" role="alert">Could not load the patient's profile. Please try again.</p>
+              </section>`;
+          }
           shownId = "";
         });
     };
@@ -758,7 +860,9 @@ export const initStaff = (): (() => void) => {
     // Wire Cover Photo Changes
     const coverFileInput = root.querySelector<HTMLInputElement>("#doctor-cover-file");
     const coverPenBtn = root.querySelector<HTMLButtonElement>("#doctor-cover-pen-btn");
+    const coverBtn = root.querySelector<HTMLElement>("#doctor-cover-btn");
     coverPenBtn?.addEventListener("click", () => coverFileInput?.click());
+    coverBtn?.addEventListener("click", () => coverFileInput?.click());
     coverFileInput?.addEventListener("change", async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {

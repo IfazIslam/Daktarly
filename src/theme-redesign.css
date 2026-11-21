@@ -5936,7 +5936,7 @@ button[data-go="forgot"]:hover {
   background-size: cover !important;
   background-position: center !important;
   box-shadow: var(--shadow-card);
-  margin-bottom: -50px;
+  margin-bottom: 2.25rem !important;
 }
 
 .dcb-overlay {
@@ -5983,7 +5983,7 @@ button[data-go="forgot"]:hover {
   .doctor-cover-banner {
     height: 195px !important;
     border-radius: 20px !important;
-    margin-bottom: -55px !important;
+    margin-bottom: 1.75rem !important;
     background-size: cover !important;
     background-position: center !important;
   }
@@ -9325,5 +9325,297 @@ button[data-go="forgot"]:hover {
   body:has(.hospital-admin-wrap) .site-header .nav,
   body:has(.hospital-admin-wrap) .navbar .nav {
     display: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   MOBILE TOP HEADER & DOCTOR ADMIN REFINEMENTS
+   ========================================================================== */
+
+/* 1. Remove textarea resize gripper marks completely across all pages */
+textarea,
+.field textarea,
+.stf-form textarea,
+#stf-about,
+#stf-bio {
+  resize: none !important;
+}
+
+/* 2. Doctor Cover Banner Buttons (Desktop vs Mobile) */
+@media (min-width: 769px) {
+  .dcb-pen-btn,
+  #doctor-cover-pen-btn {
+    display: none !important;
+  }
+  .dcb-edit-btn--desktop,
+  #doctor-cover-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .dcb-edit-btn--desktop,
+  #doctor-cover-btn,
+  .doctor-cover-banner .dcb-edit-btn {
+    display: none !important;
+  }
+  .dcb-pen-btn,
+  #doctor-cover-pen-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.95) !important;
+    color: var(--ink, #212a26) !important;
+    border: 1px solid rgba(0, 0, 0, 0.12) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18) !important;
+    cursor: pointer !important;
+  }
+}
+
+/* 3. Mobile Top Navigation Bar: Uniform Circular Buttons & Elimination of Leaking Rectangles */
+@media (max-width: 768px) {
+  /* Fix header container geometry and centering */
+  .site-header {
+    height: 58px !important;
+    min-height: 58px !important;
+    max-height: 58px !important;
+    padding: 0 1rem !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1000 !important;
+    background: #ffffff !important;
+    border-bottom: 1px solid rgba(33, 42, 38, 0.08) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Eliminate any leaking invisible/visible rectangle in top navigation bar */
+  .site-header .nav,
+  .site-header .navbar .nav,
+  .navbar .nav {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  .site-header .navbar {
+    order: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: 100% !important;
+    flex: 1 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .site-header .navbar .logo {
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 100% !important;
+    font-size: 1.35rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+    color: var(--ink, #212a26) !important;
+    text-decoration: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+  }
+
+  .site-header .navbar .nav-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 0.5rem !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 100% !important;
+  }
+
+  .site-header .topbar {
+    order: 2 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 0 0 0.5rem !important;
+    padding: 0 !important;
+    height: 100% !important;
+    background: transparent !important;
+    border: none !important;
+  }
+
+  .site-header .topbar .contact {
+    display: none !important;
+  }
+
+  .site-header .topbar .account {
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: relative !important;
+  }
+
+  /* All 3 mobile top bar buttons: perfect uniform circles */
+  .site-header .install-pill-btn,
+  .site-header .navbar .install-pill-btn,
+  .site-header .search-bar-trigger,
+  .site-header .navbar .search-bar-trigger,
+  .site-header .account-btn,
+  .site-header .topbar .account-btn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
+    background: rgba(63, 90, 75, 0.08) !important;
+    border: 1px solid rgba(63, 90, 75, 0.16) !important;
+    color: var(--accent-deep, #273b30) !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  .site-header .install-pill-btn:hover,
+  .site-header .search-bar-trigger:hover,
+  .site-header .account-btn:hover {
+    background: rgba(63, 90, 75, 0.14) !important;
+    transform: scale(1.04) !important;
+  }
+
+  /* Hide inner text, badges and pseudo-elements */
+  .site-header .install-pill-btn span,
+  .site-header .install-pill-btn::before,
+  .site-header .search-bar-trigger .sbt-label,
+  .site-header .search-bar-trigger .sbt-kbd,
+  .site-header .search-bar-trigger .sbt-water,
+  .site-header .account-btn .account-label,
+  .site-header .account-btn .account-desktop-chevron {
+    display: none !important;
+    content: none !important;
+  }
+
+  /* Perfectly center the search icon horizontally and vertically */
+  .site-header .search-bar-trigger .sbt-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    line-height: 1 !important;
+  }
+
+  /* Standardized icon dimensions across all 3 buttons */
+  .site-header .install-pill-btn svg,
+  .site-header .search-bar-trigger svg,
+  .site-header .search-bar-trigger .sbt-icon svg,
+  .site-header .account-btn svg,
+  .site-header .account-btn .account-desktop-icon svg {
+    width: 18px !important;
+    height: 18px !important;
+    max-width: 18px !important;
+    max-height: 18px !important;
+    margin: auto !important;
+    padding: 0 !important;
+    display: block !important;
+    stroke: currentColor !important;
+  }
+
+  /* Profile avatar image rendering in circular button */
+  .site-header .account-btn.has-avatar .account-mobile-avatar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+  }
+
+  .site-header .account-btn.has-avatar .account-mobile-avatar img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+  }
+}
+
+/* 4. Queue and Patient Spacing Polish */
+.dash-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1rem !important;
+}
+
+.dash-list li {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 1.5rem !important;
+  padding: 1.2rem 1.45rem !important;
+}
+
+.dash-list strong {
+  display: block !important;
+  font-weight: 750 !important;
+  font-size: 1.02rem !important;
+  margin-bottom: 0.35rem !important;
+}
+
+.dash-list span {
+  display: block !important;
+  font-size: 0.88rem !important;
+  line-height: 1.45 !important;
+}
+
+.stf-first h3 {
+  margin: 0 0 0.55rem !important;
+}
+
+.stf-first .stf-meta {
+  margin: 0 0 0.95rem !important;
+  line-height: 1.5 !important;
+}
+
+@media (max-width: 600px) {
+  .dash-list {
+    gap: 0.85rem !important;
+  }
+  .dash-list li {
+    padding: 1.05rem 1.25rem !important;
+    gap: 1rem !important;
   }
 }
