@@ -7535,7 +7535,7 @@ button[data-go="forgot"]:hover {
   color: var(--accent, #3f5a4b) !important;
 }
 
-.dash-list span {
+.dash-list span:not(.dash-stack-count):not(.dash-token):not(.dash-meta-label) {
   font-size: 0.84rem !important;
   color: rgba(33, 42, 38, 0.72) !important;
   margin-top: 0.15rem !important;
@@ -7637,20 +7637,28 @@ button[data-go="forgot"]:hover {
   transform: translateY(-1px) !important;
 }
 
-.dash-stack-count {
+.dash-stack-count,
+.dash-list .dash-stack-count,
+.dash-stack-open .dash-stack-count,
+.dash-stack-card .dash-stack-count {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   width: 1.5rem !important;
   height: 1.5rem !important;
+  min-width: 1.5rem !important;
   border-radius: 50% !important;
   background: var(--accent, #3f5a4b) !important;
   color: #ffffff !important;
   font-size: 0.74rem !important;
   font-weight: 750 !important;
+  margin-top: 0 !important;
+  line-height: 1 !important;
 }
 
-.dash-stack-open:hover .dash-stack-count {
+.dash-stack-open:hover .dash-stack-count,
+.dash-list .dash-stack-open:hover .dash-stack-count,
+.dash-stack-card .dash-stack-open:hover .dash-stack-count {
   background: #ffffff !important;
   color: var(--accent, #3f5a4b) !important;
 }
