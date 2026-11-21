@@ -16,6 +16,8 @@ import { initDoctorReports } from "../components/doctorReports";
 import { dropHub, inOrder, isActive, keepLive, newHub } from "../staffLive";
 import { openCropper } from "../components/cropper";
 import { syncAccountMenu } from "../ui";
+import { icons } from "../icons";
+import { showTopToast } from "../components/toast";
 
 // The home of an approved doctor or hospital admin.
 // A doctor has three tabs, each a page of horizontal bars like the rest of the site:
@@ -68,7 +70,7 @@ export const renderStaff = (): string => {
   <header class="doc-hero">
     <h1 id="stf-title">Home</h1>
     <p class="lead" id="stf-lead">Welcome, ${esc(displayName(s))}.</p>
-    <nav class="chips stf-nav" id="stf-nav" aria-label="Doctor panel" hidden></nav>
+    <nav class="chips stf-nav" id="stf-nav" aria-label="Doctor panel" hidden style="display:none !important;"></nav>
   </header>
 </div>
 <div class="wrap">
@@ -206,14 +208,8 @@ export const initStaff = (): (() => void) => {
   };
 
   const showNav = (): void => {
-    nav.hidden = view === "admin" || view === "dashboard"; // those two are opened from the profile menu
-    nav.innerHTML = [
-      ["home", "Home", "#/staff"],
-      ["queue", "Queue", "#/staff/queue"],
-      ["patient", "Patient view", "#/staff/patient"],
-    ]
-      .map(([v, label, href]) => `<a class="chip${view === v ? " is-here" : ""}" href="${href}">${label}</a>`)
-      .join("");
+    nav.hidden = true;
+    nav.style.display = "none";
   };
 
   // Reports never alter the doctor's working navigation. The profile indicator is managed in the account menu.
@@ -339,10 +335,10 @@ export const initStaff = (): (() => void) => {
   const counts = (): string => {
     const active = rows.filter(isActive);
     return `
-      <div><dt>Booked today</dt><dd>${rows.length}</dd></div>
-      <div><dt>Waiting</dt><dd>${active.filter((r) => r.visit === "waiting").length}</dd></div>
-      <div><dt>With the doctor</dt><dd>${active.filter((r) => r.visit === "checked-in").length}</dd></div>
-      <div><dt>Seen</dt><dd>${rows.filter((r) => r.visit === "done").length}</dd></div>`;
+      <div class="dash-stat-card"><dt>Booked today</dt><dd>${rows.length}</dd></div>
+      <div class="dash-stat-card"><dt>Waiting</dt><dd>${active.filter((r) => r.visit === "waiting").length}</dd></div>
+      <div class="dash-stat-card"><dt>With the doctor</dt><dd>${active.filter((r) => r.visit === "checked-in").length}</dd></div>
+      <div class="dash-stat-card"><dt>Seen</dt><dd>${rows.filter((r) => r.visit === "done").length}</dd></div>`;
   };
 
   // ----- Invitations from hospitals: the doctor decides. Nothing changes until they approve. -----
@@ -559,11 +555,11 @@ export const initStaff = (): (() => void) => {
 
         root.innerHTML = `
         <dl class="dash-stats">
-          <div><dt>Patients seen</dt><dd>${done.length}</dd></div>
-          <div><dt>Bookings</dt><dd>${all.length}</dd></div>
-          <div><dt>Did not come</dt><dd>${all.filter((r) => r.visit === "no-show").length}</dd></div>
-          <div><dt>Average time</dt><dd>${Math.round(avg / 60)}<small> min</small></dd></div>
-          <div><dt>Fees collected</dt><dd>${taka(earned)}</dd></div>
+          <div class="dash-stat-card"><dt>Patients seen</dt><dd>${done.length}</dd></div>
+          <div class="dash-stat-card"><dt>Bookings</dt><dd>${all.length}</dd></div>
+          <div class="dash-stat-card"><dt>Did not come</dt><dd>${all.filter((r) => r.visit === "no-show").length}</dd></div>
+          <div class="dash-stat-card"><dt>Average time</dt><dd>${Math.round(avg / 60)}<small> min</small></dd></div>
+          <div class="dash-stat-card dash-stat-card--fees"><dt>Total Fees Collected</dt><dd>${taka(earned)}</dd></div>
         </dl>
         ${bar(
           "New and follow-up",
@@ -604,6 +600,19 @@ export const initStaff = (): (() => void) => {
     stops.push(() => history.subs.delete(paintAll));
   };
 
+  const getDoctorCover = (doctorId: string): string => {
+    try {
+      return localStorage.getItem(`daktarly_cover_${doctorId}`) || "";
+    } catch {
+      return "";
+    }
+  };
+  const setDoctorCover = (doctorId: string, url: string): void => {
+    try {
+      localStorage.setItem(`daktarly_cover_${doctorId}`, url);
+    } catch {}
+  };
+
   // ----- Admin panel (and first-time setup): the public profile and the account -----
   // `existing` is null the first time (the four steps); otherwise everything is on one page to edit.
   const showProfile = (existing: Saved | null, username: string, saved = ""): void => {
@@ -613,6 +622,10 @@ export const initStaff = (): (() => void) => {
     let blob: Blob | null = null; // a new photo chosen in this visit, uploaded when the profile is saved
     let preview = p.photo;
     let noPhoto = !p.photo;
+
+    const defaultCover = new URL("../image/7.jpg", import.meta.url).href;
+    const doctorId = existing?.id || session.uid;
+    const activeCover = getDoctorCover(doctorId) || defaultCover;
 
     if (setup) {
       heading("Set up your profile", "A few short steps. When you save, patients will be able to find and book you.");
@@ -627,81 +640,147 @@ export const initStaff = (): (() => void) => {
       : "";
 
     root.innerHTML = `
-    ${saved ? `<p class="auth-msg is-ok" role="status">${esc(saved)}</p>` : ""}
+    ${saved ? `<p class="auth-msg is-ok" role="status" style="margin-bottom:1.5rem;">${esc(saved)}</p>` : ""}
     ${stepsBar}
+    ${
+      setup
+        ? ""
+        : `
+      <!-- Doctor Cover Photo Banner -->
+      <div class="doctor-cover-banner" id="doctor-admin-cover-banner" style="background-image: url('${activeCover}')">
+        <div class="dcb-overlay"></div>
+        <div class="dcb-edit-wrap">
+          <label class="btn btn--solid dcb-edit-btn dcb-edit-btn--desktop" for="doctor-cover-file" id="doctor-cover-btn">
+            <span class="btn-inner">
+              <span class="btn-icon">${icons.pen}</span>
+              <span class="btn-text">Change Cover Photo</span>
+            </span>
+          </label>
+          <button class="dcb-pen-btn" type="button" id="doctor-cover-pen-btn" aria-label="Change Cover Photo">
+            ${icons.pen}
+          </button>
+          <input type="file" id="doctor-cover-file" accept="image/*" style="display:none;" />
+        </div>
+        <div class="dcb-status-badge">
+          <span class="topbar-pulse"></span>
+          <span>BMDC Verified Specialist Admin Panel</span>
+        </div>
+      </div>
+    `
+    }
     ${setup ? "" : `<div id="stf-report-panel"></div>`}
     <form class="stf-form" id="stf-form" novalidate>
-      ${bar(
-        "Your photo",
-        "Optional. Some doctors prefer not to show a photo, and that is completely fine: your profile will show a neutral picture instead.",
-        `<div class="stf-photo">
-           <div class="avatar avatar--lg" id="stf-avatar"></div>
-           <div class="stf-photo-actions">
-             <button class="nav-pill" type="button" id="stf-pick">Choose a photo</button>
-             <label class="check"><input type="checkbox" id="stf-nophoto" /><span>I would rather not add a photo</span></label>
-           </div>
-           <input id="stf-file" type="file" accept="image/*" hidden />
-         </div>`,
-        'data-step="0"',
-      )}
-      ${bar(
-        "About you",
-        "What patients read on your page.",
-        `<div class="apply-grid">
-           ${field("Full name", "name", p.name, 'autocomplete="name"')}
-           ${field("Specialty", "specialty", p.specialty, 'placeholder="for example Cardiology"')}
-           ${field("Degrees", "degrees", p.degrees, 'placeholder="for example MBBS, FCPS (Medicine)"')}
-           <div class="field"><label class="field-label" for="stf-experience">Years of experience</label><input class="stf-number" id="stf-experience" name="experience" type="number" min="0" max="70" step="1" value="${esc(String(p.experience || ""))}" inputmode="numeric" /></div>
-         </div>
-         ${area("Short description (shown on your card)", "about", p.about, 2, 'maxlength="240"')}
-         ${area("In your own words (optional)", "bio", p.bio, 5, 'maxlength="1500"')}
-         ${field("What you treat (separate with commas)", "treats", p.treats.join(", "), 'placeholder="for example Chest pain, Blood pressure"')}`,
-        'data-step="1"',
-      )}
-      ${bar(
-        "Where and when",
-        "Where you see patients, your sessions and your fees.",
-        `<div class="apply-grid">
-           ${field("Hospital or chamber", "hospital", p.hospital, existing?.clinicId ? "readonly" : "")}
-           <div class="field combo combo--select" data-combo="stf-area">
-             <label class="field-label" for="stf-area">Area</label>
-             <input id="stf-area" name="area" type="text" readonly autocomplete="off" value="${esc(p.area)}" placeholder="Select your area" role="combobox" aria-expanded="false" aria-controls="list-stf-area" />
-             <ul class="combo-list" id="list-stf-area" role="listbox"></ul>
-           </div>
-           ${field("Fee for a new patient (৳)", "fee", p.fee || "", 'inputmode="numeric"')}
-           ${field("Fee for a follow-up patient (৳)", "feeFollowUp", p.feeFollowUp || "", 'inputmode="numeric" placeholder="leave empty for the same fee"')}
-           ${field("Follow-up period (days)", "followUpDays", p.followUpDays, 'inputmode="numeric"')}
-           ${field("Patients per session", "capacity", p.capacity, 'inputmode="numeric"')}
-         </div>
-         ${existing?.clinicId ? `<p class="doc-note">You are listed under ${esc(p.hospital)}, so the hospital and area are set by the hospital. If you have left, press <button class="link-btn" type="button" id="stf-leave">Leave this hospital</button>.</p>` : ""}
-         <p class="doc-note">A patient who finished a visit with you within the follow-up period is marked as a follow-up patient when checked in, and pays the follow-up fee.</p>
-         <p class="field-label">Days you see patients</p>
-         ${checks("days", DAYS.map((d, i) => ({ value: String(i), label: d })), p.days.map(String))}
-         <p class="field-label">Sessions</p>
-         ${checks("slots", SLOT_KEYS.map((s) => ({ value: s, label: slotLabels[s] ?? s })), p.slots)}`,
-        'data-step="2"',
-      )}
+      <!-- Identity & Photo -->
+      <section class="profile-card-block" data-step="0">
+        <div class="pcb-head">
+          <p class="tag">Specialist Identity</p>
+          <h2>Doctor Profile &amp; Photo</h2>
+          <p class="doc-note">Patients see your photo and clinical credentials when searching for doctors.</p>
+        </div>
+        <div class="stf-photo" style="margin-bottom:1.5rem;">
+          <div class="avatar avatar--lg" id="stf-avatar" style="width:100px; height:100px; border-radius:50%; overflow:hidden; border:2px solid rgba(63,90,75,0.2);"></div>
+          <div class="stf-photo-actions">
+            <button class="nav-pill" type="button" id="stf-pick">Choose a photo</button>
+            <label class="check"><input type="checkbox" id="stf-nophoto" /><span>I would rather not add a photo</span></label>
+          </div>
+          <input id="stf-file" type="file" accept="image/*" hidden />
+        </div>
+        <div class="apply-grid">
+          ${field("Full name", "name", p.name, 'autocomplete="name"')}
+          ${field("Specialty", "specialty", p.specialty, 'placeholder="for example Cardiology"')}
+          ${field("Degrees", "degrees", p.degrees, 'placeholder="for example MBBS, FCPS (Medicine)"')}
+          <div class="field"><label class="field-label" for="stf-experience">Years of experience</label><input class="stf-number" id="stf-experience" name="experience" type="number" min="0" max="70" step="1" value="${esc(String(p.experience || ""))}" inputmode="numeric" /></div>
+        </div>
+      </section>
+
+      <!-- About & Clinical Focus -->
+      <section class="profile-card-block" data-step="1">
+        <div class="pcb-head">
+          <p class="tag">Clinical Practice</p>
+          <h2>About &amp; Clinical Focus</h2>
+          <p class="doc-note">Describe your medical expertise, chamber approach, and conditions you treat.</p>
+        </div>
+        ${area("Short description (shown on your specialist card)", "about", p.about, 2, 'maxlength="240"')}
+        ${area("In your own words (detailed bio, optional)", "bio", p.bio, 5, 'maxlength="1500"')}
+        ${field("Conditions and treatments (separate with commas)", "treats", p.treats.join(", "), 'placeholder="for example Chest pain, Hypertension, Arrhythmia"')}
+      </section>
+
+      <!-- Chamber, Schedule & Fees -->
+      <section class="profile-card-block" data-step="2">
+        <div class="pcb-head">
+          <p class="tag">Schedule &amp; Chamber</p>
+          <h2>Chamber Affiliation, Fees &amp; Slots</h2>
+          <p class="doc-note">Where and when you consult patients, patient capacity per session, and consultation fees.</p>
+        </div>
+        <div class="apply-grid">
+          ${field("Hospital or chamber", "hospital", p.hospital, existing?.clinicId ? "readonly" : "")}
+          <div class="field combo combo--select" data-combo="stf-area">
+            <label class="field-label" for="stf-area">Area</label>
+            <input id="stf-area" name="area" type="text" readonly autocomplete="off" value="${esc(p.area)}" placeholder="Select your area" role="combobox" aria-expanded="false" aria-controls="list-stf-area" />
+            <ul class="combo-list" id="list-stf-area" role="listbox"></ul>
+          </div>
+          ${field("Fee for a new patient (৳)", "fee", p.fee || "", 'inputmode="numeric"')}
+          ${field("Fee for a follow-up patient (৳)", "feeFollowUp", p.feeFollowUp || "", 'inputmode="numeric" placeholder="leave empty for the same fee"')}
+          ${field("Follow-up period (days)", "followUpDays", p.followUpDays, 'inputmode="numeric"')}
+          ${field("Patients per session", "capacity", p.capacity, 'inputmode="numeric"')}
+        </div>
+        ${existing?.clinicId ? `<p class="doc-note">You are listed under ${esc(p.hospital)}, so the hospital and area are set by the hospital. If you have left, press <button class="link-btn" type="button" id="stf-leave">Leave this hospital</button>.</p>` : ""}
+        <p class="doc-note" style="margin-top:0.5rem;">A patient who finished a visit with you within the follow-up period is automatically marked as follow-up when checked in, and pays the follow-up fee.</p>
+        <p class="field-label" style="margin-top:1rem;">Days you see patients</p>
+        ${checks("days", DAYS.map((d, i) => ({ value: String(i), label: d })), p.days.map(String))}
+        <p class="field-label" style="margin-top:1rem;">Sessions</p>
+        ${checks("slots", SLOT_KEYS.map((s) => ({ value: s, label: slotLabels[s] ?? s })), p.slots)}
+      </section>
+
       ${setup ? bar("Review", "Saving publishes this profile for patients. You can edit it any time from the Admin panel.", `<div id="stf-review"></div>`, 'data-step="3" hidden') : ""}
-      <div class="svc svc--last"><div class="svc-row svc-row--stack">
-        <p class="auth-msg" id="stf-msg" role="alert"></p>
-        <div class="svc-actions">
+      <div class="profile-card-block" style="padding:1.5rem; text-align:right;">
+        <p class="auth-msg" id="stf-msg" role="alert" style="margin-bottom:1rem;"></p>
+        <div class="svc-actions" style="justify-content: flex-end;">
           <button class="link-btn" type="button" id="stf-back" hidden>Back</button>
           <button class="btn btn--solid btn--plain" type="submit" id="stf-next"><span class="btn-inner"><span class="btn-text">${setup ? "Next" : "Save changes"}</span></span></button>
         </div>
-      </div></div>
+      </div>
     </form>
     ${
       setup || !existing
         ? ""
-        : bar(
-            "Your account",
-            "",
-            `${facts([["Account type", "Doctor admin"], ["Login username", username || "-"], ["Email on file", session.email]])}
-             <div class="svc-actions"><a class="ulink" href="#/doctor/${esc(existing.id)}"><span>See my public page</span></a></div>`,
-            "",
-            true,
-          )
+        : `
+        <section class="profile-card-block" style="margin-top:2rem;">
+          <div class="pcb-head">
+            <p class="tag">Administrative Info</p>
+            <h2>Your Daktarly Account</h2>
+          </div>
+          ${facts([["Account type", "Doctor Admin"], ["Login username", username || "-"], ["Email on file", session.email]])}
+          <div class="svc-actions" style="margin-top:1.5rem;"><a class="btn btn--solid btn--plain" href="#/doctor/${esc(existing.id)}"><span class="btn-inner"><span class="btn-text">Preview My Public Page</span></span></a></div>
+        </section>`
     }`;
+
+    // Wire Cover Photo Changes
+    const coverFileInput = root.querySelector<HTMLInputElement>("#doctor-cover-file");
+    const coverPenBtn = root.querySelector<HTMLButtonElement>("#doctor-cover-pen-btn");
+    coverPenBtn?.addEventListener("click", () => coverFileInput?.click());
+    coverFileInput?.addEventListener("change", async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        try {
+          const cropped = await openCropper({
+            file,
+            aspectRatio: 16 / 9,
+            title: "Crop Doctor Cover Banner",
+            shape: "rect",
+          });
+          if (cropped) {
+            setDoctorCover(doctorId, cropped);
+            const banner = root.querySelector<HTMLElement>("#doctor-admin-cover-banner");
+            if (banner) banner.style.backgroundImage = `url('${cropped}')`;
+            showTopToast("Doctor cover photo updated successfully");
+          }
+        } catch (err) {
+          console.error("Doctor cover crop failed:", err);
+        }
+      }
+      if (coverFileInput) coverFileInput.value = "";
+    });
 
     const reportPanel = root.querySelector<HTMLElement>("#stf-report-panel");
     if (stopReportPanel) stopReportPanel();

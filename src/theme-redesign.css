@@ -7380,6 +7380,34 @@ button[data-go="forgot"]:hover {
   letter-spacing: normal !important;
   color: rgba(33, 42, 38, 0.6) !important;
 }
+/* Doctor dashboard fee card brand contrast overhaul */
+.dash-stats div.dash-stat-card--fees,
+.dash-stat-card--fees {
+  background: linear-gradient(135deg, #3f5a4b 0%, #273b30 100%) !important;
+  border: 1px solid rgba(63, 90, 75, 0.45) !important;
+  box-shadow: 0 10px 28px -4px rgba(39, 59, 48, 0.38) !important;
+  color: #ffffff !important;
+}
+
+.dash-stats div.dash-stat-card--fees dt,
+.dash-stat-card--fees dt {
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-weight: 750 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+}
+
+.dash-stats div.dash-stat-card--fees dd,
+.dash-stat-card--fees dd {
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+}
+
+.dash-stats div.dash-stat-card--fees dd small,
+.dash-stat-card--fees dd small {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
 
 .dash-list {
   display: flex !important;
@@ -9175,8 +9203,10 @@ button[data-go="forgot"]:hover {
   }
 }
 
-/* Hide duplicate in-page hospital navigation tabs as navigation is integrated into top header & mobile bottom bar */
-.hsp-nav {
+/* Hide duplicate in-page navigation tabs as navigation is integrated into top header & mobile bottom bar */
+.hsp-nav,
+#stf-nav,
+.stf-nav {
   display: none !important;
 }
 
