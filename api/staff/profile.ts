@@ -48,6 +48,20 @@ export default route(
     if (typeof body.scope === "string" && body.scope.startsWith("hospital-")) return hospitalAction(body, req.headers.authorization, siteUrl(req));
     // Patients reporting doctors, the doctor reading their reports, the administrator acting on them (see reports.ts).
     if (typeof body.scope === "string" && body.scope.startsWith("report-")) return reportAction(body, req.headers.authorization, siteUrl(req));
+    if (typeof body.scope === "string" && body.scope === "doctor-cover-save") {
+      const { uid, staff } = await requireDoctor(req.headers.authorization);
+      const hour = Math.floor(Date.now() / 3_600_000);
+      await getDeps().limit(`staffprofile-${uid}-${hour}`, 60, "Too many saves. Please try again later.");
+      const cover = typeof body.cover === "string" ? body.cover.trim() : "";
+      const cloud = process.env.VITE_CLOUDINARY_CLOUD_NAME;
+      if (cover && (cover.length > 500 || !/^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/[^\s"'<>]+$/.test(cover) || (cloud && !cover.startsWith(`https://res.cloudinary.com/${cloud}/image/upload/`)))) {
+        throw bad("That cover photo could not be accepted.");
+      }
+      if (staff.doctorId) {
+        await db().collection("doctors").doc(String(staff.doctorId)).set({ cover, updatedAt: Timestamp.now() }, { merge: true });
+      }
+      return { ok: true, cover };
+    }
     // A doctor answering a hospital's invitation, or leaving a hospital (see doctorLink.ts).
     if (typeof body.scope === "string" && body.scope.startsWith("doctor-")) return doctorLinkAction(body, req.headers.authorization);
     const { uid, staff } = await requireDoctor(req.headers.authorization);
@@ -95,6 +109,10 @@ export default route(
       throw bad("That photo could not be accepted. Please choose it again.");
     }
 
+    const cover = typeof body.cover === "string" ? body.cover.trim() : "";
+    if (cover && (cover.length > 500 || !/^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/[^\s"'<>]+$/.test(cover) || (cloud && !cover.startsWith(`https://res.cloudinary.com/${cloud}/image/upload/`)))) {
+      throw bad("That cover photo could not be accepted. Please choose it again.");
+    }
 
     const keywords = [...new Set([specialty, ...treats, name, hospital, area].map((k) => k.toLowerCase()))];
     const data: Record<string, unknown> = {
@@ -119,6 +137,7 @@ export default route(
       staffUid: uid,
       updatedAt: Timestamp.now(),
     };
+    if (cover) data.cover = cover;
     if (!existing.exists) Object.assign(data, { rating: 0, reviews: 0, createdAt: Timestamp.now() });
     await ref.set(data, { merge: true });
     await store.collection("staff").doc(uid).update({ doctorId, profileDone: true, profileUpdatedAt: Timestamp.now() });

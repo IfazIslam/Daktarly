@@ -108,6 +108,7 @@ export interface DoctorProfileForm {
   slots: string[];
   capacity: number;
   photo: string; // a Cloudinary link, or "" for no photo
+  cover?: string;
 }
 
 // Saves the doctor's own profile and publishes it to patients. The server ties it to the signed-in doctor.
@@ -222,6 +223,7 @@ export interface HospitalForm {
   advancements: string[];
   limitations: string[];
   photo: string;
+  cover?: string;
 }
 export interface HospitalDoctor extends DoctorProfileForm { id: string; linked?: boolean; rating?: number; reviews?: number } // linked: joined by invitation
 
@@ -229,6 +231,10 @@ export const hospitalLoad = (): Promise<{ ok: true; defaultName: string; default
   post("/api/staff/profile", { scope: "hospital-load" }, true);
 export const hospitalSave = (form: HospitalForm): Promise<{ ok: true; clinicId: string }> =>
   post("/api/staff/profile", { scope: "hospital-save", ...form }, true);
+export const hospitalCoverSave = (cover: string): Promise<{ ok: true; cover: string }> =>
+  post("/api/staff/profile", { scope: "hospital-cover-save", cover }, true);
+export const doctorCoverSave = (cover: string): Promise<{ ok: true; cover: string }> =>
+  post("/api/staff/profile", { scope: "doctor-cover-save", cover }, true);
 export const hospitalDoctorSave = (form: DoctorProfileForm, id: string): Promise<{ ok: true; doctorId: string }> =>
   post("/api/staff/profile", { scope: "hospital-doctor-save", ...form, id }, true);
 export const hospitalDoctorRemove = (id: string): Promise<unknown> => post("/api/staff/profile", { scope: "hospital-doctor-remove", id }, true);

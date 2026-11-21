@@ -1,7 +1,7 @@
 import { doc, getDoc } from "firebase/firestore";
 import { displayName, getSession, isStaff } from "../auth";
 import { db } from "../firebase";
-import { ApplyError, doctorInviteDecide, doctorInvites, doctorLeave, fetchCurrentPatient, saveDoctorProfile, setVisit, syncTreated } from "../applications";
+import { ApplyError, doctorCoverSave, doctorInviteDecide, doctorInvites, doctorLeave, fetchCurrentPatient, saveDoctorProfile, setVisit, syncTreated } from "../applications";
 import type { CurrentPatient, DoctorProfileForm, QueueRow, Visit } from "../applications";
 import { formatDuration } from "../booking";
 import { elapsedSince, serverNow } from "../clock";
@@ -145,6 +145,7 @@ const fromDoc = (id: string, d: Record<string, unknown>): Saved => ({
   slots: strs(d.slots),
   capacity: num(d.capacity) || 20,
   photo: str(d.photo),
+  cover: str(d.cover),
   rating: num(d.rating),
   reviews: num(d.reviews),
 });
@@ -265,6 +266,9 @@ export const initStaff = (): (() => void) => {
         localStorage.setItem(`daktarly_doctor_photo_${session.uid}`, profile.photo);
       } catch {}
       syncAccountMenu();
+    }
+    if (profile?.cover) {
+      setDoctorCover(doctorId, profile.cover);
     }
     return { profile, username };
   };
@@ -987,12 +991,14 @@ export const initStaff = (): (() => void) => {
     stops.push(() => history.subs.delete(paintAll));
   };
 
-  const getDoctorCover = (doctorId: string): string => {
+  const getDoctorCover = (doctorId: string, fallback?: string): string => {
     try {
-      return localStorage.getItem(`daktarly_cover_${doctorId}`) || "";
+      const val = localStorage.getItem(`daktarly_cover_${doctorId}`);
+      if (val) return val;
     } catch {
       return "";
     }
+    return fallback || "";
   };
   const setDoctorCover = (doctorId: string, url: string): void => {
     try {
@@ -1012,7 +1018,7 @@ export const initStaff = (): (() => void) => {
 
     const defaultCover = new URL("../image/7.jpg", import.meta.url).href;
     const doctorId = existing?.id || session.uid;
-    const activeCover = getDoctorCover(doctorId) || defaultCover;
+    const activeCover = getDoctorCover(doctorId, p.cover) || defaultCover;
 
     if (setup) {
       heading("Set up your profile", "A few short steps. When you save, patients will be able to find and book you.");
@@ -1159,13 +1165,31 @@ export const initStaff = (): (() => void) => {
             shape: "rect",
           });
           if (cropped) {
+            // 1. Immediate optimistic preview
             setDoctorCover(doctorId, cropped);
             const banner = root.querySelector<HTMLElement>("#doctor-admin-cover-banner");
             if (banner) banner.style.backgroundImage = `url('${cropped}')`;
-            showTopToast("Doctor cover photo updated successfully");
+            showTopToast("Uploading cover photo to Cloudinary…");
+
+            // 2. Convert cropped base64 data URL to Blob
+            const res = await fetch(cropped);
+            const blob = await res.blob();
+
+            // 3. Upload to Cloudinary using same preset/cloud
+            const uploaded = await uploadImage(blob);
+            setDoctorCover(doctorId, uploaded.url);
+            p.cover = uploaded.url;
+            if (banner) banner.style.backgroundImage = `url('${uploaded.url}')`;
+
+            // 4. Save to Firestore
+            await doctorCoverSave(uploaded.url).catch((err) => {
+              console.warn("doctorCoverSave sync failed:", err);
+            });
+            showTopToast("Doctor cover photo uploaded successfully!");
           }
         } catch (err) {
-          console.error("Doctor cover crop failed:", err);
+          console.error("Doctor cover crop or upload failed:", err);
+          showTopToast(err instanceof UploadNetworkError ? "Network error uploading photo. Please check your connection." : "Failed to upload cover photo. Please try again.");
         }
       }
       if (coverFileInput) coverFileInput.value = "";

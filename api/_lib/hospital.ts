@@ -101,6 +101,7 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
             advancements: arr(clinic.advancements),
             limitations: arr(clinic.limitations),
             photo: typeof clinic.photo === "string" ? clinic.photo : "",
+            cover: typeof clinic.cover === "string" ? clinic.cover : "",
           }
         : null,
       doctors: docs.docs
@@ -155,6 +156,13 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
     return { ok: true, rows };
   }
 
+  if (scope === "hospital-cover-save") {
+    const coverUrl = photoOf(body.cover);
+    if (!clinicId) throw bad("Hospital record not found.");
+    await store.collection("clinics").doc(clinicId).set({ cover: coverUrl, updatedAt: Timestamp.now() }, { merge: true });
+    return { ok: true, cover: coverUrl };
+  }
+
   if (scope === "hospital-save") {
     const name = text(body.name, 120);
     const area = text(body.area, 60);
@@ -180,6 +188,7 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
       advancements: list(body.advancements, 80, 24),
       limitations: list(body.limitations, 120, 12),
       photo: photoOf(body.photo),
+      cover: photoOf(body.cover),
       staffUid: uid,
       updatedAt: Timestamp.now(),
     };

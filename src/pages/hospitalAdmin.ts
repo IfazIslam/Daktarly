@@ -8,6 +8,7 @@ import {
   hospitalLoad,
   hospitalSave,
   hospitalPatientsLoad,
+  hospitalCoverSave,
 } from "../applications";
 import type {
   DoctorProfileForm,
@@ -50,12 +51,14 @@ const hhmm = (ms: number): string => new Date(ms).toLocaleTimeString("en-GB", { 
 const dayLabel = (d: string): string => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const todayStr = (): string => new Date().toISOString().slice(0, 10);
 
-const getClinicCover = (id: string): string => {
+const getClinicCover = (id: string, fallback?: string): string => {
   try {
-    return localStorage.getItem(`clinic_cover_${id}`) || "";
+    const val = localStorage.getItem(`clinic_cover_${id}`);
+    if (val) return val;
   } catch {
     return "";
   }
+  return fallback || "";
 };
 
 const setClinicCover = (id: string, url: string): void => {
@@ -179,7 +182,7 @@ export const initHospital = (): (() => void) => {
 
   const updateBannerAndHeader = (): void => {
     if (!clinic) return;
-    const cover = getClinicCover(clinic.id);
+    const cover = getClinicCover(clinic.id, clinic.cover);
     const banner = document.querySelector<HTMLElement>("#hsp-cover-banner");
     const bg = document.querySelector<HTMLElement>("#hsp-cover-bg");
     if (banner) {
@@ -238,12 +241,30 @@ export const initHospital = (): (() => void) => {
           shape: "rect",
         });
         if (cropped) {
+          // 1. Immediate optimistic preview
           setClinicCover(clinic.id, cropped);
           updateBannerAndHeader();
-          showTopToast("Hospital cover photo updated successfully");
+          showTopToast("Uploading cover photo to Cloudinary…");
+
+          // 2. Convert base64 data URL to Blob
+          const res = await fetch(cropped);
+          const blob = await res.blob();
+
+          // 3. Upload to Cloudinary using same preset/cloud
+          const uploaded = await uploadImage(blob);
+          setClinicCover(clinic.id, uploaded.url);
+          clinic.cover = uploaded.url;
+          updateBannerAndHeader();
+
+          // 4. Save to Firestore
+          await hospitalCoverSave(uploaded.url).catch((err) => {
+            console.warn("hospitalCoverSave backend sync failed:", err);
+          });
+          showTopToast("Hospital cover photo uploaded successfully!");
         }
       } catch (err) {
-        console.error("Cover crop failed:", err);
+        console.error("Cover crop or upload failed:", err);
+        showTopToast(err instanceof UploadNetworkError ? "Network error uploading photo. Please check your connection." : "Failed to upload cover photo. Please try again.");
       }
     }
     if (coverFileInput) coverFileInput.value = "";
@@ -280,6 +301,9 @@ export const initHospital = (): (() => void) => {
         localStorage.setItem(`daktarly_clinic_photo_${session.uid}`, clinic.photo);
       } catch {}
       syncAccountMenu();
+    }
+    if (clinic?.cover) {
+      setClinicCover(clinic.id, clinic.cover);
     }
     updateBannerAndHeader();
     syncNav();
