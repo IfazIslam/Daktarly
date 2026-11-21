@@ -104,13 +104,15 @@ export const initDatePicker = (root: HTMLElement, opts: Options = {}): DatePicke
     }
     draw(true);
     root.classList.add("is-open");
-    root.closest(".auth-step, [data-step], .field-pair, .field, form")?.classList.add("has-open-picker");
+    root.closest(".auth-panel, .auth-modal-grid, .auth-inner, .auth-step, [data-step], .field-pair, .field, form")?.classList.add("has-open-picker");
+    root.closest(".auth-panel")?.classList.add("has-open-picker");
     input.setAttribute("aria-expanded", "true");
   };
 
   function close(): void {
     root.classList.remove("is-open");
-    root.closest(".auth-step, [data-step], .field-pair, .field, form")?.classList.remove("has-open-picker");
+    root.closest(".auth-panel, .auth-modal-grid, .auth-inner, .auth-step, [data-step], .field-pair, .field, form")?.classList.remove("has-open-picker");
+    root.closest(".auth-panel")?.classList.remove("has-open-picker");
     input.setAttribute("aria-expanded", "false");
   }
 

@@ -2155,10 +2155,6 @@ button:focus-visible {
 }
 
 .auth-layer.is-open .auth-panel {
-  clip-path: inset(0);
-}
-
-.auth-layer.is-open .auth-panel.is-settled {
   clip-path: none;
 }
 

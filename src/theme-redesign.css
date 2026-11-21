@@ -3346,11 +3346,14 @@ body.has-mega-open .mega-backdrop {
   left: auto !important;
   right: auto !important;
   margin: auto !important;
-  margin-top: clamp(2rem, 6vh, 4rem) !important;
+  margin-top: clamp(1.5rem, 4vh, 3rem) !important;
+  margin-bottom: clamp(1.5rem, 4vh, 3rem) !important;
   width: 100% !important;
   max-width: 960px !important;
-  max-height: calc(100vh - 4.5rem) !important;
-  overflow-y: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  overflow-y: visible !important;
+  overflow-x: visible !important;
   background: #ffffff !important;
   border: 1px solid rgba(63, 90, 75, 0.18) !important;
   border-radius: 28px !important;
@@ -3364,10 +3367,23 @@ body.has-mega-open .mega-backdrop {
   will-change: transform, opacity !important;
 }
 
+.auth-panel.is-tall {
+  max-height: calc(100vh - 4.5rem) !important;
+  overflow-y: auto !important;
+}
+
+.auth-panel.has-open-picker {
+  max-height: none !important;
+  overflow: visible !important;
+  overflow-y: visible !important;
+  overflow-x: visible !important;
+}
+
 .auth-layer.is-open .auth-panel {
   transform: translateY(0) scale(1) !important;
   opacity: 1 !important;
   pointer-events: auto !important;
+  clip-path: none !important;
 }
 
 /* Custom App Themed Scrollbar for Auth Layer, Modal Panel & Mobile Views */
@@ -3424,12 +3440,16 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
   min-height: 520px !important;
   width: 100% !important;
   background: #ffffff !important;
+  border-radius: 28px !important;
+  overflow: visible !important;
 }
 
 .auth-art-column {
   position: relative !important;
   background: linear-gradient(155deg, #edf4f0 0%, #dfede5 50%, #d5e5dc 100%) !important;
   border-right: 1px solid rgba(63, 90, 75, 0.14) !important;
+  border-top-left-radius: 27px !important;
+  border-bottom-left-radius: 27px !important;
   padding: 2.5rem 1.85rem !important;
   display: flex !important;
   flex-direction: column !important;
@@ -3640,6 +3660,9 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
   width: 100% !important;
   min-width: 0 !important;
   background: #ffffff !important;
+  border-top-right-radius: 27px !important;
+  border-bottom-right-radius: 27px !important;
+  overflow: visible !important;
 }
 
 .auth-view,
@@ -4708,7 +4731,7 @@ input:autofill:focus {
   }
   100% {
     opacity: 1;
-    transform: translateX(0);
+    transform: none;
   }
 }
 
@@ -11953,15 +11976,34 @@ textarea,
 
 .datepick.is-open .cal {
   position: absolute !important;
-  z-index: 10000 !important;
+  z-index: 100000 !important;
   visibility: visible !important;
-  clip-path: inset(0) !important;
+  clip-path: none !important;
   box-shadow: 0 20px 50px rgba(33, 42, 38, 0.22) !important;
+}
+
+/* Ensure auth modal box NEVER scrolls or clips calendar dropdown beyond its boundaries */
+.auth-panel:not(.is-tall),
+.auth-panel.has-open-picker,
+.auth-panel:not(.is-tall) .auth-modal-grid,
+.auth-panel:not(.is-tall) .auth-inner,
+.auth-panel:not(.is-tall) .auth-view,
+.auth-panel:not(.is-tall) [data-step="1"],
+.auth-panel:not(.is-tall) .auth-grid,
+.auth-panel:not(.is-tall) .auth-grid--4,
+.auth-panel:not(.is-tall) .field,
+.auth-panel:not(.is-tall) .datepick {
+  overflow: visible !important;
+  overflow-y: visible !important;
+  overflow-x: visible !important;
+  max-height: none !important;
+  clip-path: none !important;
 }
 
 .auth-view {
   position: relative;
   z-index: 10;
+  overflow: visible !important;
 }
 
 .auth-view [data-step="1"],
@@ -11973,8 +12015,10 @@ textarea,
 }
 
 .auth-view [data-step="1"].has-open-picker,
-.auth-view [data-step="1"]:has(.datepick.is-open) {
+.auth-view [data-step="1"]:has(.datepick.is-open),
+.auth-panel.has-open-picker {
   z-index: 500 !important;
+  overflow: visible !important;
 }
 
 .auth-actions {
