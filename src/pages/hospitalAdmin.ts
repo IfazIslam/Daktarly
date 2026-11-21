@@ -360,7 +360,7 @@ export const initHospital = (): (() => void) => {
           <div class="hsp-dash-cta-info">
             <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.35rem; flex-wrap:wrap;">
               <span class="dash-badge dash-badge--verified">${icons.shield} Live Facility Management</span>
-              <span class="dash-badge dash-badge--token"><span class="topbar-pulse"></span> Real-time Sync</span>
+              <span class="dash-badge dash-badge--token"><span class="topbar-pulse"></span> <span>Real-time Sync</span></span>
             </div>
             <h3 style="margin:0 0 0.35rem; font-size:1.15rem; color:var(--ink, #212a26);">Hospital Live Dashboard &amp; Patient Queue</h3>
             <p style="margin:0; font-size:0.88rem; color:rgba(33,42,38,0.7);">Monitor which doctor is seeing which patient in real time, check today's queue, and search facility patient records.</p>
@@ -696,7 +696,7 @@ export const initHospital = (): (() => void) => {
                 <p class="doc-note">Real-time status of all patients booked across departments today.</p>
               </div>
               <span class="dash-badge dash-badge--verified" id="hsp-today-queue-badge" style="font-size:0.8rem; padding:0.35rem 0.85rem;">
-                <span class="topbar-pulse"></span> Live Sync
+                <span class="topbar-pulse"></span> <span>Live Sync</span>
               </span>
             </div>
           </div>
@@ -772,7 +772,7 @@ export const initHospital = (): (() => void) => {
             <div class="depc-title-group">
               <div class="depc-badge-row">
                 <span class="dash-badge ${isDone ? "dash-badge--verified" : isInRoom ? "dash-badge--status is-in-room" : "dash-badge--type"}">
-                  ${isInRoom ? `<span class="topbar-pulse"></span> In Room Now` : isDone ? `${icons.check} Visited Patient` : "Booked Appointment"}
+                  ${isInRoom ? `<span class="topbar-pulse"></span> <span>In Room Now</span>` : isDone ? `${icons.check} Visited Patient` : "Booked Appointment"}
                 </span>
                 <span class="dash-badge dash-badge--token">Token #${r.token}</span>
                 ${r.doctorName ? `<span class="dash-badge dash-badge--type">Dr. ${esc(r.doctorName)}</span>` : ""}
@@ -1112,7 +1112,7 @@ export const initHospital = (): (() => void) => {
                   <div class="hsp-live-pulse-badge ${activeDocPatient ? "is-active" : "is-idle"}">
                     ${
                       activeDocPatient
-                        ? `<span class="topbar-pulse"></span> In Room: <strong>${esc(activeDocPatient.name)}</strong> (#${activeDocPatient.token})`
+                        ? `<span class="topbar-pulse"></span> <span>In Room: <strong>${esc(activeDocPatient.name)}</strong> (#${activeDocPatient.token})</span>`
                         : "⚪ Chamber Idle / Available"
                     }
                   </div>

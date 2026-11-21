@@ -595,6 +595,11 @@ export const initAuth = (): void => {
   };
 
   const sendCode = async (): Promise<boolean> => {
+    const submitBtn = forgotForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const submitLabel = forgotForm.querySelector<HTMLElement>("[data-forgot-submit]");
+    const originalText = submitLabel?.textContent || "Send code";
+    if (submitBtn) submitBtn.classList.add("is-loading");
+    if (submitLabel) submitLabel.innerHTML = `<span class="btn-spinner"></span> Sending code…`;
     setBusy(forgotForm, true);
     message(forgotForm, "");
     try {
@@ -606,8 +611,10 @@ export const initAuth = (): void => {
       return true;
     } catch (err) {
       message(forgotForm, err instanceof ResetError ? err.message : friendlyError(err));
+      if (submitLabel) submitLabel.textContent = originalText;
       return false;
     } finally {
+      if (submitBtn) submitBtn.classList.remove("is-loading");
       setBusy(forgotForm, false);
       showResend(); // setBusy turns every button back on: the new-code button keeps waiting
     }
@@ -630,6 +637,10 @@ export const initAuth = (): void => {
     const weak = passwordProblem(password);
     if (weak) return message(forgotForm, weak);
 
+    const submitBtn = forgotForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const submitLabel = forgotForm.querySelector<HTMLElement>("[data-forgot-submit]");
+    if (submitBtn) submitBtn.classList.add("is-loading");
+    if (submitLabel) submitLabel.innerHTML = `<span class="btn-spinner"></span> Resetting…`;
     setBusy(forgotForm, true);
     try {
       await confirmPasswordReset(resetEmail, code, password);
@@ -642,7 +653,9 @@ export const initAuth = (): void => {
       loginForm.querySelector<HTMLInputElement>('input[name="password"]')?.focus({ preventScroll: true });
     } catch (err) {
       message(forgotForm, err instanceof ResetError ? err.message : friendlyError(err));
+      if (submitLabel) submitLabel.textContent = "Reset password";
     } finally {
+      if (submitBtn) submitBtn.classList.remove("is-loading");
       setBusy(forgotForm, false);
       showResend();
     }

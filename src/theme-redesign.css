@@ -2086,9 +2086,13 @@ body.has-mega-open .mega-backdrop {
 }
 
 @media (max-width: 768px) {
-  /* Make room at bottom for mobile navigation bar */
+  /* Make room at bottom for mobile navigation bar across all pages and footer */
   .page {
     padding-bottom: calc(76px + env(safe-area-inset-bottom, 12px)) !important;
+  }
+
+  .site-footer {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 16px)) !important;
   }
 
   /* Fixed Bottom Navigation Bar - always fixed, highly responsive, zero jank */
@@ -3159,6 +3163,9 @@ body.has-mega-open .mega-backdrop {
   background: #34a853;
   animation: pulseDot 1.8s ease-in-out infinite;
   box-shadow: 0 0 8px rgba(52, 168, 83, 0.6);
+  display: inline-block !important;
+  flex-shrink: 0 !important;
+  margin-right: 0.35rem !important;
 }
 
 .topbar-ai-pill {
@@ -3860,25 +3867,41 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
   min-width: 0 !important;
 }
 
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  display: none;
+}
+
 .search-clear-btn {
-  background: rgba(63, 90, 75, 0.1) !important;
+  background: transparent !important;
   border: none !important;
   border-radius: 50% !important;
-  width: 24px !important;
-  height: 24px !important;
+  width: 28px !important;
+  height: 28px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  color: var(--ink, #212a26) !important;
+  color: rgba(33, 42, 38, 0.45) !important;
   cursor: pointer !important;
   padding: 0 !important;
-  transition: background 0.2s ease, transform 0.2s var(--spring) !important;
+  flex-shrink: 0 !important;
+  transition: color 0.2s ease, background 0.2s ease !important;
+}
+
+.search-clear-btn svg {
+  width: 14px !important;
+  height: 14px !important;
+  stroke-width: 2.2px !important;
+  display: block !important;
 }
 
 .search-clear-btn:hover {
-  background: var(--accent, #3f5a4b) !important;
-  color: #fff !important;
-  transform: scale(1.1) !important;
+  background: rgba(63, 90, 75, 0.08) !important;
+  color: var(--accent-deep, #273b30) !important;
+  transform: none !important;
 }
 
 .search-close-btn {
@@ -8355,11 +8378,12 @@ button[data-go="forgot"]:hover {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: clamp(0.75rem, 1.8vw, 1.75rem) !important;
-  padding: 0.85rem 0 !important;
+  gap: clamp(0.75rem, 1.6vw, 1.75rem) !important;
+  padding: 0.85rem 1.5rem !important;
   width: 100% !important;
-  max-width: var(--max, 1280px) !important;
+  max-width: 1440px !important;
   margin: 0 auto !important;
+  box-sizing: border-box !important;
 }
 
 .site-header .navbar .logo {
@@ -8369,7 +8393,7 @@ button[data-go="forgot"]:hover {
 .site-header .navbar .nav {
   display: flex !important;
   align-items: center !important;
-  gap: clamp(0.35rem, 1vw, 1.15rem) !important;
+  gap: clamp(0.35rem, 0.9vw, 1.15rem) !important;
   flex-shrink: 1 !important;
   min-width: 0 !important;
 }
@@ -8377,11 +8401,11 @@ button[data-go="forgot"]:hover {
 .site-header .navbar .nav-actions {
   display: flex !important;
   align-items: center !important;
-  gap: clamp(0.4rem, 1vw, 0.85rem) !important;
+  gap: clamp(0.4rem, 0.9vw, 0.85rem) !important;
   flex-shrink: 0 !important;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1380px) {
   .site-header .sbt-label {
     display: none !important;
   }
@@ -8393,9 +8417,17 @@ button[data-go="forgot"]:hover {
     padding: 0.55rem 0.95rem !important;
     font-size: 0.86rem !important;
   }
+  .site-header .navbar .nav {
+    gap: clamp(0.25rem, 0.75vw, 0.9rem) !important;
+  }
+  .site-header .nav-link {
+    font-size: 0.88rem !important;
+    padding: 0.35rem 0.2rem !important;
+    white-space: nowrap !important;
+  }
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1140px) {
   .site-header .install-pill-btn span {
     display: none !important;
   }
@@ -9237,7 +9269,7 @@ button[data-go="forgot"]:hover {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 0.65rem !important;
+  gap: 0.45rem !important;
   position: relative !important;
   z-index: 2 !important;
 }
@@ -9247,12 +9279,14 @@ button[data-go="forgot"]:hover {
   align-items: center !important;
   justify-content: center !important;
   color: #212a26 !important;
+  margin: 0 !important;
+  padding: 0 !important;
   transition: color 0.25s ease, stroke 0.25s ease !important;
 }
 
 .dcb-edit-btn .btn-icon svg {
-  width: 16px !important;
-  height: 16px !important;
+  width: 15px !important;
+  height: 15px !important;
   display: block !important;
   stroke: currentColor !important;
 }
@@ -9262,6 +9296,9 @@ button[data-go="forgot"]:hover {
   font-weight: 700 !important;
   letter-spacing: 0.01em !important;
   line-height: 1 !important;
+  transform: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
   transition: color 0.25s ease !important;
 }
 
@@ -9690,7 +9727,8 @@ textarea,
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 0.25rem 0.7rem !important;
+  gap: 0.45rem !important;
+  padding: 0.3rem 0.75rem !important;
   border-radius: 999px !important;
   font-size: 0.75rem !important;
   font-weight: 750 !important;
@@ -10373,5 +10411,39 @@ textarea,
   .hsp-active-chamber-banner {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* ==========================================================================
+   BUTTON CLICK FEEDBACK & SPINNER LOADING ANIMATION
+   ========================================================================== */
+.btn {
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97) !important;
+}
+
+.btn.is-loading {
+  pointer-events: none !important;
+  opacity: 0.85 !important;
+}
+
+.btn-spinner {
+  display: inline-block !important;
+  width: 14px !important;
+  height: 14px !important;
+  border: 2px solid rgba(255, 255, 255, 0.35) !important;
+  border-top-color: #ffffff !important;
+  border-radius: 50% !important;
+  animation: btnSpin 0.65s linear infinite !important;
+  margin-right: 0.5rem !important;
+  vertical-align: middle !important;
+}
+
+@keyframes btnSpin {
+  to {
+    transform: rotate(360deg);
   }
 }
