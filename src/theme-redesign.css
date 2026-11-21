@@ -8564,6 +8564,7 @@ button[data-go="forgot"]:hover {
   justify-content: center !important;
   padding: 1rem !important;
   animation: cropper-fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  box-sizing: border-box !important;
 }
 
 @keyframes cropper-fade-in {
@@ -8576,11 +8577,13 @@ button[data-go="forgot"]:hover {
   border-radius: 24px !important;
   width: 100% !important;
   max-width: 540px !important;
+  max-height: calc(100dvh - 2rem) !important;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28) !important;
   border: 1px solid rgba(63, 90, 75, 0.16) !important;
   overflow: hidden !important;
   display: flex !important;
   flex-direction: column !important;
+  box-sizing: border-box !important;
 }
 
 .cropper-header {
@@ -8589,12 +8592,15 @@ button[data-go="forgot"]:hover {
   justify-content: space-between !important;
   padding: 1.25rem 1.5rem !important;
   border-bottom: 1px solid rgba(63, 90, 75, 0.1) !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
 }
 
 .cropper-title-wrap {
   display: flex !important;
   align-items: center !important;
   gap: 0.85rem !important;
+  min-width: 0 !important;
 }
 
 .cropper-header-icon {
@@ -8605,6 +8611,7 @@ button[data-go="forgot"]:hover {
   color: var(--accent, #3f5a4b) !important;
   display: grid !important;
   place-items: center !important;
+  flex-shrink: 0 !important;
 }
 
 .cropper-title-wrap h3 {
@@ -8612,6 +8619,9 @@ button[data-go="forgot"]:hover {
   font-size: 1.1rem !important;
   font-weight: 700 !important;
   color: var(--ink, #212a26) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 .cropper-sub {
@@ -8631,6 +8641,7 @@ button[data-go="forgot"]:hover {
   display: grid !important;
   place-items: center !important;
   transition: all 0.2s ease !important;
+  flex-shrink: 0 !important;
 }
 
 .cropper-close-btn:hover {
@@ -8649,6 +8660,8 @@ button[data-go="forgot"]:hover {
   overflow: hidden !important;
   user-select: none !important;
   touch-action: none !important;
+  box-sizing: border-box !important;
+  flex: 1 1 auto !important;
 }
 
 .cropper-canvas {
@@ -8664,10 +8677,16 @@ button[data-go="forgot"]:hover {
 
 .cropper-mask {
   position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
   pointer-events: none !important;
   box-shadow: 0 0 0 9999px rgba(10, 16, 13, 0.65) !important;
-  border: 2px solid rgba(255, 255, 255, 0.85) !important;
-  transition: width 0.2s ease, height 0.2s ease !important;
+  border: 2px solid rgba(255, 255, 255, 0.9) !important;
+  box-sizing: border-box !important;
+  transition: width 0.15s ease, height 0.15s ease !important;
+  max-width: calc(100% - 20px) !important;
+  max-height: calc(100% - 20px) !important;
 }
 
 .cropper-mask.is-circle {
@@ -8694,6 +8713,8 @@ button[data-go="forgot"]:hover {
   background: #faf8f5 !important;
   border-top: 1px solid rgba(63, 90, 75, 0.1) !important;
   gap: 1rem !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
 }
 
 .cropper-zoom-controls {
@@ -8701,10 +8722,12 @@ button[data-go="forgot"]:hover {
   align-items: center !important;
   gap: 0.65rem !important;
   flex: 1 !important;
+  min-width: 0 !important;
 }
 
 .cropper-slider {
   flex: 1 !important;
+  min-width: 60px !important;
   accent-color: var(--accent, #3f5a4b) !important;
   cursor: pointer !important;
 }
@@ -8713,6 +8736,7 @@ button[data-go="forgot"]:hover {
   display: flex !important;
   align-items: center !important;
   gap: 0.5rem !important;
+  flex-shrink: 0 !important;
 }
 
 .cropper-tool-btn {
@@ -8726,8 +8750,23 @@ button[data-go="forgot"]:hover {
   cursor: pointer !important;
   display: inline-flex !important;
   align-items: center !important;
+  justify-content: center !important;
   gap: 0.35rem !important;
   transition: all 0.2s ease !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+.cropper-btn-round {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  font-size: 1.15rem !important;
+  line-height: 1 !important;
+  flex-shrink: 0 !important;
 }
 
 .cropper-tool-btn:hover {
@@ -8743,6 +8782,88 @@ button[data-go="forgot"]:hover {
   padding: 1.1rem 1.4rem !important;
   border-top: 1px solid rgba(63, 90, 75, 0.1) !important;
   background: #ffffff !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 600px) {
+  .cropper-modal-backdrop {
+    padding: 0.5rem !important;
+  }
+
+  .cropper-dialog {
+    max-height: calc(100dvh - 1rem) !important;
+    max-width: 100% !important;
+    border-radius: 20px !important;
+  }
+
+  .cropper-header {
+    padding: 0.75rem 1rem !important;
+  }
+
+  .cropper-header-icon {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 10px !important;
+  }
+
+  .cropper-title-wrap h3 {
+    font-size: 0.95rem !important;
+  }
+
+  .cropper-sub {
+    font-size: 0.72rem !important;
+  }
+
+  .cropper-canvas-wrap {
+    height: clamp(200px, 38vh, 280px) !important;
+  }
+
+  .cropper-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 0.75rem 1rem !important;
+    gap: 0.65rem !important;
+  }
+
+  .cropper-zoom-controls {
+    width: 100% !important;
+    gap: 0.5rem !important;
+  }
+
+  .cropper-slider {
+    flex: 1 !important;
+    min-width: 0 !important;
+  }
+
+  .cropper-tool-actions {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.5rem !important;
+  }
+
+  .cropper-tool-actions .cropper-tool-btn {
+    width: 100% !important;
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.82rem !important;
+    justify-content: center !important;
+  }
+
+  .cropper-footer {
+    padding: 0.75rem 1rem !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.65rem !important;
+  }
+
+  .cropper-footer .btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 0.6rem 0.85rem !important;
+    font-size: 0.86rem !important;
+    margin: 0 !important;
+  }
 }
 
 

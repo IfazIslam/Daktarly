@@ -57,9 +57,9 @@ export const openCropper = (opts: CropperOptions): Promise<string | null> => {
 
         <div class="cropper-toolbar">
           <div class="cropper-zoom-controls">
-            <button class="cropper-tool-btn" type="button" id="crop-zoom-out" aria-label="Zoom out">−</button>
+            <button class="cropper-tool-btn cropper-btn-round" type="button" id="crop-zoom-out" aria-label="Zoom out">−</button>
             <input class="cropper-slider" id="crop-zoom-slider" type="range" min="1" max="4" step="0.01" value="1" />
-            <button class="cropper-tool-btn" type="button" id="crop-zoom-in" aria-label="Zoom in">+</button>
+            <button class="cropper-tool-btn cropper-btn-round" type="button" id="crop-zoom-in" aria-label="Zoom in">+</button>
           </div>
           <div class="cropper-tool-actions">
             <button class="cropper-tool-btn" type="button" id="crop-rotate" aria-label="Rotate 90 degrees">
@@ -117,13 +117,15 @@ export const openCropper = (opts: CropperOptions): Promise<string | null> => {
 
     const updateMaskDimensions = () => {
       const rect = canvas.getBoundingClientRect();
-      const wrapW = rect.width || 420;
-      const wrapH = rect.height || 340;
+      const wrapEl = canvas.parentElement;
+      const wrapRect = wrapEl ? wrapEl.getBoundingClientRect() : rect;
+      const wrapW = wrapRect.width > 0 ? wrapRect.width : (rect.width > 0 ? rect.width : Math.min(window.innerWidth - 24, 420));
+      const wrapH = wrapRect.height > 0 ? wrapRect.height : (rect.height > 0 ? rect.height : 260);
 
-      // Fit mask within viewport with comfortable padding
-      const pad = 24;
-      const availW = Math.max(120, wrapW - pad * 2);
-      const availH = Math.max(120, wrapH - pad * 2);
+      // Fit mask within viewport with comfortable padding (never exceeding boundaries)
+      const pad = wrapW < 380 ? 12 : 20;
+      const availW = Math.max(80, Math.floor(wrapW - pad * 2));
+      const availH = Math.max(80, Math.floor(wrapH - pad * 2));
 
       if (availW / availH > aspectRatio) {
         maskH = availH;
@@ -131,6 +133,16 @@ export const openCropper = (opts: CropperOptions): Promise<string | null> => {
       } else {
         maskW = availW;
         maskH = Math.round(maskW / aspectRatio);
+      }
+
+      // Safeguard: never let mask dimensions exceed availW or availH
+      if (maskW > availW) {
+        maskW = availW;
+        maskH = Math.round(maskW / aspectRatio);
+      }
+      if (maskH > availH) {
+        maskH = availH;
+        maskW = Math.round(maskH * aspectRatio);
       }
 
       mask.style.width = `${maskW}px`;
@@ -158,6 +170,8 @@ export const openCropper = (opts: CropperOptions): Promise<string | null> => {
       const cw = rect.width;
       const ch = rect.height;
 
+      if (!cw || !ch) return;
+
       if (canvas.width !== cw * dpr || canvas.height !== ch * dpr) {
         canvas.width = cw * dpr;
         canvas.height = ch * dpr;
@@ -180,9 +194,11 @@ export const openCropper = (opts: CropperOptions): Promise<string | null> => {
     };
 
     img.onload = () => {
-      updateMaskDimensions();
-      fitImage();
-      draw();
+      requestAnimationFrame(() => {
+        updateMaskDimensions();
+        fitImage();
+        draw();
+      });
     };
 
     const setZoom = (val: number) => {
@@ -238,19 +254,51 @@ export const openCropper = (opts: CropperOptions): Promise<string | null> => {
     window.addEventListener("mousemove", (e) => onPointerMove(e.clientX, e.clientY));
     window.addEventListener("mouseup", onPointerUp);
 
-    canvas.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 1) {
+    let initialTouchDist = 0;
+    let initialZoomVal = 1;
+
+    const getTouchDist = (t1: Touch, t2: Touch): number => {
+      const dx = t1.clientX - t2.clientX;
+      const dy = t1.clientY - t2.clientY;
+      return Math.hypot(dx, dy);
+    };
+
+    canvas.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 1) {
+          onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        } else if (e.touches.length === 2) {
+          isDragging = false;
+          initialTouchDist = getTouchDist(e.touches[0], e.touches[1]);
+          initialZoomVal = Number(slider.value);
+        }
+      },
+      { passive: true },
+    );
+
+    window.addEventListener(
+      "touchmove",
+      (e) => {
+        if (e.touches.length === 1 && isDragging) {
+          onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        } else if (e.touches.length === 2 && initialTouchDist > 0) {
+          const dist = getTouchDist(e.touches[0], e.touches[1]);
+          const factor = dist / initialTouchDist;
+          setZoom(initialZoomVal * factor);
+        }
+      },
+      { passive: true },
+    );
+
+    window.addEventListener("touchend", (e) => {
+      if (e.touches.length === 0) {
+        isDragging = false;
+        initialTouchDist = 0;
+      } else if (e.touches.length === 1) {
         onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
       }
-    }, { passive: true });
-
-    window.addEventListener("touchmove", (e) => {
-      if (e.touches.length === 1) {
-        onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: true });
-
-    window.addEventListener("touchend", onPointerUp);
+    });
 
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -261,6 +309,7 @@ export const openCropper = (opts: CropperOptions): Promise<string | null> => {
     // Handle Resize
     const resizeObserver = new ResizeObserver(() => {
       updateMaskDimensions();
+      fitImage();
       draw();
     });
     resizeObserver.observe(canvas);
