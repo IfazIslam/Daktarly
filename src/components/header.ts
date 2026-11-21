@@ -81,6 +81,9 @@ export const syncHeaderNav = (): void => {
       <a class="nav-link${isPatient ? " is-active" : ""}" href="#/staff/patient" data-route="staff-patient"${isPatient ? ' aria-current="page"' : ""}>Patient View</a>
     `;
     navActions.style.display = "none";
+    nav.style.display = "flex";
+    document.body.classList.add("has-staff-nav");
+    document.body.classList.remove("is-focus");
   } else if (role === "hospital_admin") {
     // Hospital Navigation: Hospital space, Doctors, Find doctors, Edit details
     const isHome = hash === "#/staff" || hash === "#/staff/home" || hash === "#/staff/hospital";
@@ -95,9 +98,14 @@ export const syncHeaderNav = (): void => {
       <a class="nav-link${isEdit ? " is-active" : ""}" href="#/staff/admin" data-route="staff-admin"${isEdit ? ' aria-current="page"' : ""}>Edit details</a>
     `;
     navActions.style.display = "none";
+    nav.style.display = "flex";
+    document.body.classList.add("has-staff-nav");
+    document.body.classList.remove("is-focus");
   } else {
     // Patient / Visitor Navigation
     navActions.style.display = "";
+    nav.style.display = "";
+    document.body.classList.remove("has-staff-nav");
     const signedIn = Boolean(session);
     const path = currentRoute().path;
     const active =

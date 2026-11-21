@@ -47,8 +47,8 @@ const page = (c: Clinic, catalog: Catalog): string => {
       <div class="dcb-edit-wrap">
         <label class="btn btn--solid dcb-edit-btn dcb-edit-btn--desktop" for="clinic-cover-file">
           <span class="btn-inner">
+            <span class="btn-icon">${icons.pen}</span>
             <span class="btn-text">Change Cover Photo</span>
-            <span class="btn-icon">${icons.copy}</span>
           </span>
         </label>
         <button class="dcb-pen-btn" type="button" id="clinic-cover-pen-btn" aria-label="Change Cover Photo">

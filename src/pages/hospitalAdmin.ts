@@ -61,8 +61,8 @@ export const renderHospital = (_name: string): string => `
     <div class="dcb-edit-wrap">
       <label class="btn btn--solid dcb-edit-btn dcb-edit-btn--desktop" for="hsp-cover-file">
         <span class="btn-inner">
+          <span class="btn-icon">${icons.pen}</span>
           <span class="btn-text">Change Cover Photo</span>
-          <span class="btn-icon">${icons.copy}</span>
         </span>
       </label>
       <button class="dcb-pen-btn" type="button" id="hsp-cover-pen-btn" aria-label="Change Cover Photo">

@@ -52,8 +52,8 @@ export const renderProfile = (): string => {
     <div class="dcb-edit-wrap">
       <label class="btn btn--solid dcb-edit-btn dcb-edit-btn--desktop" for="patient-cover-file" id="patient-cover-btn">
         <span class="btn-inner">
+          <span class="btn-icon">${icons.pen}</span>
           <span class="btn-text">Change Cover Photo</span>
-          <span class="btn-icon">${icons.copy}</span>
         </span>
       </label>
       <button class="dcb-pen-btn" type="button" id="patient-cover-pen-btn" aria-label="Change Cover Photo">

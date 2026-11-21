@@ -52,7 +52,7 @@ export const patientPages = ["home", "dashboard", "profile", "appointments", "ap
 
 // Full-page views with only a Back button in the header instead of the logo and menu.
 // Doctor and hospital detail pages keep the regular header navigation for both visitors and members.
-const alwaysFocus = ["dashboard", "profile", "appointment", "reschedule", "staff", "review", "admin"];
+const alwaysFocus = ["dashboard", "profile", "appointment", "reschedule", "review"];
 const memberFocus: string[] = [];
 export const isFocusPage = (path: string, signedIn: boolean): boolean =>
   alwaysFocus.includes(path) || (signedIn && memberFocus.includes(path));

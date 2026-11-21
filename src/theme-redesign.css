@@ -9118,3 +9118,100 @@ button[data-go="forgot"]:hover {
 .hsp-nav {
   display: none !important;
 }
+
+/* ==========================================================================
+   COVER PHOTO EDIT BUTTON (SEPARATED ICON & WHITE HOVER TEXT)
+   ========================================================================== */
+.dcb-edit-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.6rem 1.3rem !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: #212a26 !important;
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  border-radius: 999px !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
+  transition: all 0.25s ease !important;
+  overflow: hidden !important;
+  position: relative !important;
+}
+
+.dcb-edit-btn .btn-inner {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.65rem !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+.dcb-edit-btn .btn-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #212a26 !important;
+  transition: color 0.25s ease, stroke 0.25s ease !important;
+}
+
+.dcb-edit-btn .btn-icon svg {
+  width: 16px !important;
+  height: 16px !important;
+  display: block !important;
+  stroke: currentColor !important;
+}
+
+.dcb-edit-btn .btn-text {
+  color: #212a26 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1 !important;
+  transition: color 0.25s ease !important;
+}
+
+/* Hover & Focus state: dark animation background with pure white text and icon */
+.dcb-edit-btn:hover,
+.dcb-edit-btn:focus-visible {
+  background: var(--accent-deep, #273b30) !important;
+  color: #ffffff !important;
+  border-color: var(--accent-deep, #273b30) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3) !important;
+  transform: translateY(-1px) !important;
+}
+
+.dcb-edit-btn:hover .btn-text,
+.dcb-edit-btn:focus-visible .btn-text {
+  color: #ffffff !important;
+}
+
+.dcb-edit-btn:hover .btn-icon,
+.dcb-edit-btn:focus-visible .btn-icon,
+.dcb-edit-btn:hover .btn-icon svg,
+.dcb-edit-btn:focus-visible .btn-icon svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+.dcb-edit-btn::before {
+  background: var(--accent-deep, #273b30) !important;
+}
+
+/* Ensure desktop navigation bar is always visible for staff & hospital admin */
+body.has-staff-nav .site-header .nav,
+body.has-staff-nav .navbar .nav,
+body:has(.hospital-admin-wrap) .site-header .nav,
+body:has(.hospital-admin-wrap) .navbar .nav {
+  display: flex !important;
+}
+
+body.has-staff-nav .site-header .back-pill,
+body.has-staff-nav #back-link,
+body:has(.hospital-admin-wrap) .site-header .back-pill,
+body:has(.hospital-admin-wrap) #back-link {
+  display: none !important;
+}
