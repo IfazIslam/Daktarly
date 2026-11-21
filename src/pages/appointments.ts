@@ -74,7 +74,7 @@ const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
           : `<span class="ap-cancelled-note">Cancelled</span>`
     }
   </div>
-  <div class="ap-confirm-box" hidden>
+  <div class="ap-confirm-box" hidden style="display: none;">
     <div class="ap-confirm-inner">
       <span>Are you sure you want to cancel this appointment token?</span>
       <div class="ap-confirm-btns">
@@ -193,9 +193,16 @@ export const initAppointments = (): (() => void) => {
     const t = e.target as Element;
     const li = t.closest<HTMLElement>(".ap-card");
     if (!li) return;
-    const confirmBox = li.querySelector<HTMLElement>(".ap-confirm-box")!;
-    if (t.closest("[data-cancel]")) confirmBox.hidden = false;
-    if (t.closest("[data-no]")) confirmBox.hidden = true;
+    const confirmBox = li.querySelector<HTMLElement>(".ap-confirm-box");
+    if (!confirmBox) return;
+    if (t.closest("[data-cancel]")) {
+      confirmBox.hidden = false;
+      confirmBox.style.display = "flex";
+    }
+    if (t.closest("[data-no]")) {
+      confirmBox.hidden = true;
+      confirmBox.style.display = "none";
+    }
     if (t.closest("[data-yes]")) {
       const msg = confirmBox.querySelector<HTMLElement>(".auth-msg")!;
       const all = await myAppointments();
@@ -204,6 +211,8 @@ export const initAppointments = (): (() => void) => {
       confirmBox.querySelectorAll("button").forEach((b) => (b.disabled = true));
       try {
         await cancelAppointment(a);
+        confirmBox.hidden = true;
+        confirmBox.style.display = "none";
         await load();
       } catch (err) {
         msg.textContent = err instanceof BookingError ? err.message : friendlyError(err);

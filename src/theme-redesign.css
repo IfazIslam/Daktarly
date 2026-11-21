@@ -6835,14 +6835,7 @@ button[data-go="forgot"]:hover {
   margin-bottom: -50px;
 }
 
-.patient-cover-save-bar {
-  position: absolute;
-  top: 1.25rem;
-  left: 1.25rem;
-  z-index: 10;
-  display: flex;
-  gap: 0.65rem;
-}
+
 
 .profile-hero-card {
   position: relative;
@@ -8534,9 +8527,6 @@ button[data-go="forgot"]:hover {
 
 @media (max-width: 768px) {
   .dcb-edit-btn--desktop {
-    display: none !important;
-  }
-  .patient-cover-save-bar {
     display: none !important;
   }
 
@@ -10959,6 +10949,10 @@ textarea,
   color: #ef4444;
 }
 
+.ap-confirm-box[hidden] {
+  display: none !important;
+}
+
 .ap-confirm-box {
   position: absolute;
   inset: 0;
@@ -10968,7 +10962,7 @@ textarea,
   align-items: center;
   justify-content: center;
   padding: 1rem 1.5rem;
-  z-index: 10;
+  z-index: 20;
   box-shadow: var(--shadow-lift);
 }
 
@@ -11035,21 +11029,101 @@ textarea,
 
 @media (max-width: 768px) {
   .ap-card {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-    padding: 1.15rem;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 1rem !important;
+    padding: 1.15rem !important;
   }
   .ap-card-left {
-    width: 100%;
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 0.85rem !important;
+    width: 100% !important;
+  }
+  .ap-token-badge {
+    width: 58px !important;
+    height: 58px !important;
+    flex-shrink: 0 !important;
+  }
+  .ap-token-lbl {
+    font-size: 0.58rem !important;
+  }
+  .ap-token-num {
+    font-size: 1.3rem !important;
+  }
+  .ap-doctor-avatar {
+    width: 48px !important;
+    height: 48px !important;
+    flex-shrink: 0 !important;
+  }
+  .ap-doctor-info {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    gap: 0.25rem !important;
+  }
+  .ap-doctor-name-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.35rem !important;
   }
   .ap-card-actions {
-    width: 100%;
-    justify-content: flex-end;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--rule);
+    width: 100% !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 0.65rem !important;
+    padding-top: 0.75rem !important;
+    border-top: 1px solid var(--rule) !important;
   }
   .ap-hero-card {
-    padding: 1.5rem;
+    padding: 1.5rem !important;
+  }
+}
+
+/* Single Appointment Detail Page & Token Presentation */
+.ap-detail {
+  display: grid !important;
+  grid-template-columns: 16rem minmax(0, 1fr) !important;
+  gap: 2.5rem !important;
+  align-items: start !important;
+}
+
+.tok {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: var(--radius-md, 16px) !important;
+  padding: 1.75rem !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.tok span {
+  font-size: 0.82rem !important;
+  font-weight: 750 !important;
+  color: var(--accent) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+}
+
+.tok strong {
+  margin: 0.35rem 0 !important;
+  font-size: clamp(3.2rem, 7vw, 4.8rem) !important;
+  font-weight: 850 !important;
+  line-height: 1 !important;
+  color: var(--ink) !important;
+}
+
+.tok p {
+  margin: 0 !important;
+  font-size: 0.85rem !important;
+  color: var(--ink-muted) !important;
+  line-height: 1.45 !important;
+}
+
+@media (max-width: 768px) {
+  .ap-detail {
+    grid-template-columns: 1fr !important;
+    gap: 1.5rem !important;
   }
 }

@@ -64,14 +64,6 @@ export const renderProfile = (): string => {
       </button>
       <input type="file" id="patient-cover-file" accept="image/*" style="display:none;" />
     </div>
-    <div class="patient-cover-save-bar" id="patient-cover-save-bar" hidden>
-      <button class="btn btn--solid btn--plain" type="button" id="patient-cover-save-btn">
-        <span class="btn-inner"><span class="btn-text">Save Cover</span></span>
-      </button>
-      <button class="btn btn--ghost btn--plain" type="button" id="patient-cover-cancel-btn">
-        <span class="btn-inner"><span class="btn-text">Cancel</span></span>
-      </button>
-    </div>
     <div class="dcb-status-badge">
       <span class="topbar-pulse"></span>
       <span>Daktarly Patient Member</span>
@@ -178,12 +170,7 @@ export const initProfile = (): (() => void) => {
   // ----- Cover Photo Logic -----
   const coverFileInput = document.querySelector<HTMLInputElement>("#patient-cover-file");
   const coverBanner = document.querySelector<HTMLElement>("#patient-cover-banner");
-  const coverSaveBar = document.querySelector<HTMLElement>("#patient-cover-save-bar");
-  const coverSaveBtn = document.querySelector<HTMLButtonElement>("#patient-cover-save-btn");
-  const coverCancelBtn = document.querySelector<HTMLButtonElement>("#patient-cover-cancel-btn");
   const coverPenBtn = document.querySelector<HTMLButtonElement>("#patient-cover-pen-btn");
-  let coverDraftUrl: string | null = null;
-  const initialCover = getPatientCover(p.uid, p.cover);
 
   coverPenBtn?.addEventListener("click", () => coverFileInput?.click());
 
@@ -200,7 +187,6 @@ export const initProfile = (): (() => void) => {
       });
       if (cropped) {
         // 1. Immediate optimistic preview
-        coverDraftUrl = cropped;
         if (coverBanner) coverBanner.style.backgroundImage = `url('${cropped}')`;
         setPatientCover(p.uid, cropped);
         showTopToast("Uploading cover photo to Cloudinary…");
@@ -213,36 +199,18 @@ export const initProfile = (): (() => void) => {
         // 3. Save Cloudinary URL to localStorage and Firestore profile
         setPatientCover(p.uid, uploaded.url);
         p.cover = uploaded.url;
-        coverDraftUrl = uploaded.url;
         if (coverBanner) coverBanner.style.backgroundImage = `url('${uploaded.url}')`;
 
         await updateProfile({ cover: uploaded.url }).catch((err) => {
           console.warn("Could not sync cover photo to profile document:", err);
         });
 
-        if (coverSaveBar) coverSaveBar.hidden = true;
-        showTopToast("Patient cover photo uploaded successfully!");
+        showTopToast("Patient cover photo updated successfully!");
       }
     } catch (err) {
       console.error("Cover crop or upload failed:", err);
       showTopToast(err instanceof UploadNetworkError ? "Network error uploading photo. Please check your connection." : "Failed to upload cover photo. Please try again.");
     }
-  });
-
-  coverSaveBtn?.addEventListener("click", () => {
-    if (!coverDraftUrl) return;
-    setPatientCover(p.uid, coverDraftUrl);
-    if (coverSaveBar) coverSaveBar.hidden = true;
-    showTopToast("Cover photo saved successfully");
-  });
-
-  coverCancelBtn?.addEventListener("click", () => {
-    coverDraftUrl = null;
-    const defaultCover = new URL("../image/88.jpg", import.meta.url).href;
-    const restore = initialCover || defaultCover;
-    if (coverBanner) coverBanner.style.backgroundImage = `url('${restore}')`;
-    if (coverSaveBar) coverSaveBar.hidden = true;
-    if (coverFileInput) coverFileInput.value = "";
   });
 
   // ----- Health & Combo Logic -----
