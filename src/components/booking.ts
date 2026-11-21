@@ -124,6 +124,7 @@ export const initBooking = (root: HTMLElement, o: BookingOptions): void => {
     min: toISO(new Date()),
     max: toISO(new Date(Date.now() + BOOK_DAYS_AHEAD * 86400000)),
     startAt: "day",
+    format: "short",
     isDisabled: (d) => !doctor || !doctor.days.includes(d.getDay()),
     onChange: (iso) => {
       date = iso;

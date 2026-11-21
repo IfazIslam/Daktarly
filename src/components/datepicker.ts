@@ -13,6 +13,7 @@ interface Options {
   min?: string;
   max?: string;
   startAt?: "day" | "year"; // view to open on when no date is chosen yet (default: year)
+  format?: "full" | "short";
   isDisabled?: (d: Date) => boolean; // days that cannot be chosen (for example days a doctor does not sit)
   onChange?: (iso: string) => void;
 }
@@ -25,6 +26,15 @@ const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 export const formatDate = (iso: string): string => {
   const d = parseISO(iso);
   return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+};
+
+export const formatDateShort = (iso: string): string => {
+  const d = parseISO(iso);
+  if (!d) return "";
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
 };
 
 export const renderDateField = (id: string, label: string, name: string, placeholder: string, cls = ""): string => `
@@ -57,7 +67,7 @@ export const initDatePicker = (root: HTMLElement, opts: Options = {}): DatePicke
 
   const set = (iso: string): void => {
     value = parseISO(iso) ? iso : "";
-    input.value = value ? formatDate(value) : "";
+    input.value = value ? (opts.format === "short" ? formatDateShort(value) : formatDate(value)) : "";
     input.dataset.iso = value;
   };
 
@@ -94,11 +104,13 @@ export const initDatePicker = (root: HTMLElement, opts: Options = {}): DatePicke
     }
     draw(true);
     root.classList.add("is-open");
+    root.closest(".auth-step, [data-step], .field-pair, .field, form")?.classList.add("has-open-picker");
     input.setAttribute("aria-expanded", "true");
   };
 
   function close(): void {
     root.classList.remove("is-open");
+    root.closest(".auth-step, [data-step], .field-pair, .field, form")?.classList.remove("has-open-picker");
     input.setAttribute("aria-expanded", "false");
   }
 

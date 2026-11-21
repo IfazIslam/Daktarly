@@ -18,9 +18,10 @@ const TOP_COUNT = 6;
 const pad = (n: number): string => String(n).padStart(2, "0");
 const iso = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = (): string => iso(new Date());
-const inOneYear = (): string => {
+const inTenDays = (): string => {
   const d = new Date();
-  return iso(new Date(d.getFullYear() + 1, d.getMonth(), d.getDate()));
+  d.setDate(d.getDate() + 10);
+  return iso(d);
 };
 
 const field = (label: string, control: string, cls = ""): string =>
@@ -147,11 +148,12 @@ export const initDoctors = (): (() => void) => {
   });
   const slotKey = (label: string): string => Object.entries(slotLabels).find(([, l]) => l === label)?.[0] ?? "any";
 
-  // Same custom calendar as the date of birth field; only today and the next year can be chosen.
+  // Same custom calendar as the date of birth field; max 10 days in advance, formatted as DD/MM/YYYY.
   const datePicker = initDatePicker(form.querySelector<HTMLElement>("[data-datepick]")!, {
     min: today(),
-    max: inOneYear(),
+    max: inTenDays(),
     startAt: "day",
+    format: "short",
   });
 
   // "Recommended for you": only for signed-in patients, based on their health answers.

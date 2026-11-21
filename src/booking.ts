@@ -11,7 +11,7 @@ import type { Doctor, Slot } from "./doctorsData";
 // A booking changes both in one transaction, so two patients can never get the same token.
 
 export const CANCEL_HOURS = 2; // a patient can cancel or reschedule up to this long before the session starts
-export const BOOK_DAYS_AHEAD = 30; // how far ahead a patient can book
+export const BOOK_DAYS_AHEAD = 10; // how far ahead a patient can book (max 10 days in advance)
 
 export const sessionWindows: Record<Slot, { name: string; time: string; hour: number }> = {
   morning: { name: "Morning", time: "9:00 am to 12:00 pm", hour: 9 },

@@ -11944,3 +11944,223 @@ textarea,
     transform: scale(1);
   }
 }
+
+/* Fix: Stacking Context & Calendar Dropdown Overlap in Signup Modal and Search */
+.datepick.is-open {
+  position: relative !important;
+  z-index: 9999 !important;
+}
+
+.datepick.is-open .cal {
+  position: absolute !important;
+  z-index: 10000 !important;
+  visibility: visible !important;
+  clip-path: inset(0) !important;
+  box-shadow: 0 20px 50px rgba(33, 42, 38, 0.22) !important;
+}
+
+.auth-view {
+  position: relative;
+  z-index: 10;
+}
+
+.auth-view [data-step="1"],
+.auth-view [data-step="2"],
+.auth-view [data-fstep="1"],
+.auth-view [data-fstep="2"] {
+  position: relative;
+  z-index: 20;
+}
+
+.auth-view [data-step="1"].has-open-picker,
+.auth-view [data-step="1"]:has(.datepick.is-open) {
+  z-index: 500 !important;
+}
+
+.auth-actions {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+@media (max-width: 640px) {
+  .auth-view .cal,
+  .field .cal {
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: min(320px, calc(100vw - 2.5rem)) !important;
+    max-width: calc(100vw - 2.5rem) !important;
+  }
+}
+
+/* Chat History Context Menu & Rename Modal */
+.cx-context-menu {
+  position: fixed;
+  z-index: 99999;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid rgba(63, 90, 75, 0.18);
+  border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(33, 42, 38, 0.2);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding: 0.35rem;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: cx-cm-pop 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cx-context-menu[hidden] {
+  display: none !important;
+}
+
+@keyframes cx-cm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cx-cm-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 550;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cx-cm-item:hover {
+  background: rgba(63, 90, 75, 0.1);
+  color: var(--accent-deep);
+}
+
+.cx-cm-item--del {
+  color: #b91c1c;
+}
+
+.cx-cm-item--del:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+.cx-cm-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+}
+
+.cx-cm-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Chat Rename Dialog Modal */
+.cx-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgba(18, 24, 21, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  animation: cx-fade-in 0.2s ease-out;
+}
+
+.cx-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+@keyframes cx-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cx-rename-dialog {
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid rgba(63, 90, 75, 0.16);
+  box-shadow: 0 24px 60px rgba(18, 24, 21, 0.22);
+  width: 100%;
+  max-width: 420px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  animation: cx-scale-up 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes cx-scale-up {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.cx-rename-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cx-rename-head h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cx-rename-close {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0.35rem;
+  border-radius: 8px;
+  color: rgba(33, 42, 38, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cx-rename-close:hover {
+  background: rgba(63, 90, 75, 0.08);
+  color: var(--ink);
+}
+
+.cx-rename-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* User-select prevention on chat items for smooth long-press */
+.cx-item {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

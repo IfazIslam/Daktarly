@@ -197,7 +197,6 @@ const chatApp = (p: Profile): string => `
         <span class="cx-top-spark">${icons.spark}</span>
         <span class="cx-title" id="cx-title">New conversation</span>
       </div>
-      <button class="link-btn cx-del" type="button" id="cx-del" hidden aria-label="Delete chat">Delete chat</button>
     </div>
     <div class="cx-scroll" id="cx-scroll"><div class="cx-thread" id="cx-thread"></div></div>
     <form class="cx-composer" id="cx-form" autocomplete="off">
@@ -205,9 +204,38 @@ const chatApp = (p: Profile): string => `
         <textarea name="msg" rows="1" placeholder="Describe symptoms or ask about doctors..." aria-label="Your message"></textarea>
         <button class="cx-send" type="submit" id="cx-send" aria-label="Send">${send}</button>
       </div>
-      <p class="cx-note">Daktarly Assistant provides health guidance, not formal diagnoses. In emergency, call 999.</p>
     </form>
   </section>
+
+  <div class="cx-context-menu" id="cx-context-menu" hidden>
+    <button type="button" class="cx-cm-item" data-action="rename">
+      <span class="cx-cm-icon">${icons.pen}</span>
+      <span>Rename</span>
+    </button>
+    <button type="button" class="cx-cm-item cx-cm-item--del" data-action="delete">
+      <span class="cx-cm-icon">${icons.trash}</span>
+      <span>Delete</span>
+    </button>
+  </div>
+
+  <div class="cx-modal-backdrop" id="cx-rename-modal" hidden>
+    <div class="cx-rename-dialog" role="dialog" aria-modal="true" aria-labelledby="cx-rename-title">
+      <div class="cx-rename-head">
+        <h3 id="cx-rename-title">Rename chat</h3>
+        <button type="button" class="cx-rename-close" id="cx-rename-close" aria-label="Close">${icons.close}</button>
+      </div>
+      <form id="cx-rename-form">
+        <div class="field">
+          <label class="field-label" for="cx-rename-input">Chat title</label>
+          <input type="text" id="cx-rename-input" required maxlength="80" autocomplete="off" />
+        </div>
+        <div class="cx-rename-actions">
+          <button type="button" class="btn btn--plain" id="cx-rename-cancel">Cancel</button>
+          <button type="submit" class="btn btn--solid btn--plain">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>`;
 
 export const renderChat = (): string => `<div id="chat-root"></div>`;
@@ -241,7 +269,12 @@ export const initChat = (): (() => void) => {
     const form = root.querySelector<HTMLFormElement>("#cx-form")!;
     const field = form.elements.namedItem("msg") as HTMLTextAreaElement;
     const sendBtn = root.querySelector<HTMLButtonElement>("#cx-send")!;
-    const del = root.querySelector<HTMLButtonElement>("#cx-del")!;
+    const contextMenu = root.querySelector<HTMLElement>("#cx-context-menu")!;
+    const renameModal = root.querySelector<HTMLElement>("#cx-rename-modal")!;
+    const renameForm = root.querySelector<HTMLFormElement>("#cx-rename-form")!;
+    const renameInput = root.querySelector<HTMLInputElement>("#cx-rename-input")!;
+    const renameCancel = root.querySelector<HTMLButtonElement>("#cx-rename-cancel")!;
+    const renameClose = root.querySelector<HTMLButtonElement>("#cx-rename-close")!;
     hideScrollbarWhenIdle(scroll);
 
     const first = session.firstName || "there";
@@ -296,7 +329,6 @@ export const initChat = (): (() => void) => {
     const drawThread = (): void => {
       const convo = active();
       title.textContent = convo?.title ?? "New chat";
-      del.hidden = !convo;
       thread.innerHTML = "";
       if (!convo || convo.messages.length === 0) {
         thread.innerHTML = `
@@ -430,7 +462,6 @@ export const initChat = (): (() => void) => {
       convo.messages.push({ who: "you", blocks: textBlocks(text), text });
       save(convo);
       drawHistory();
-      del.hidden = false;
       const el = messageEl("you");
       el.querySelector(".cx-body")!.innerHTML = blocksHtml(textBlocks(text));
       thread.querySelector(".cx-empty")?.remove();
@@ -491,8 +522,155 @@ export const initChat = (): (() => void) => {
       }
     });
 
+    let targetConvoId: string | null = null;
+
+    const hideContextMenu = (): void => {
+      contextMenu.hidden = true;
+      targetConvoId = null;
+    };
+
+    const showContextMenu = (convoId: string, clientX: number, clientY: number): void => {
+      targetConvoId = convoId;
+      contextMenu.hidden = false;
+      const width = 160;
+      const height = 90;
+      let x = clientX;
+      let y = clientY;
+      if (x + width > window.innerWidth - 8) {
+        x = Math.max(8, window.innerWidth - width - 8);
+      }
+      if (y + height > window.innerHeight - 8) {
+        y = Math.max(8, window.innerHeight - height - 8);
+      }
+      contextMenu.style.left = `${x}px`;
+      contextMenu.style.top = `${y}px`;
+    };
+
+    // Right-click context menu (Desktop)
+    history.addEventListener("contextmenu", (e) => {
+      const item = (e.target as Element).closest<HTMLElement>("[data-id]");
+      if (!item) return;
+      e.preventDefault();
+      const id = item.dataset.id;
+      if (id) {
+        showContextMenu(id, e.clientX, e.clientY);
+      }
+    });
+
+    // Mobile long-press (Hold ~450ms)
+    let touchTimer = 0;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchConvoId: string | null = null;
+
+    history.addEventListener(
+      "touchstart",
+      (e) => {
+        const item = (e.target as Element).closest<HTMLElement>("[data-id]");
+        if (!item || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+        touchConvoId = item.dataset.id ?? null;
+        window.clearTimeout(touchTimer);
+        touchTimer = window.setTimeout(() => {
+          if (touchConvoId) {
+            showContextMenu(touchConvoId, touchStartX, touchStartY);
+          }
+        }, 450);
+      },
+      { passive: true },
+    );
+
+    history.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!touchTimer) return;
+        const touch = e.touches[0];
+        if (Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY) > 10) {
+          window.clearTimeout(touchTimer);
+          touchTimer = 0;
+        }
+      },
+      { passive: true },
+    );
+
+    const cancelTouch = (): void => {
+      window.clearTimeout(touchTimer);
+      touchTimer = 0;
+    };
+    history.addEventListener("touchend", cancelTouch);
+    history.addEventListener("touchcancel", cancelTouch);
+
+    // Context menu actions: Rename and Delete
+    contextMenu.addEventListener("click", (e) => {
+      const btn = (e.target as Element).closest<HTMLButtonElement>("[data-action]");
+      if (!btn || !targetConvoId) return;
+      const action = btn.dataset.action;
+      const currentId = targetConvoId;
+      const convo = conversations.find((c) => c.id === currentId);
+      hideContextMenu();
+      if (!convo) return;
+
+      if (action === "rename") {
+        targetConvoId = convo.id;
+        renameInput.value = convo.title;
+        renameModal.hidden = false;
+        window.setTimeout(() => {
+          renameInput.focus();
+          renameInput.select();
+        }, 50);
+      } else if (action === "delete") {
+        if (!window.confirm("Delete this chat? It is removed from your account too.")) return;
+        if (streaming && activeId === convo.id) cancel?.();
+        if (uid) deleteChat(uid, convo.id);
+        conversations.splice(0, conversations.length, ...conversations.filter((c) => c.id !== convo.id));
+        if (activeId === convo.id) activeId = null;
+        drawHistory();
+        drawThread();
+      }
+    });
+
+    const closeRename = (): void => {
+      renameModal.hidden = true;
+      targetConvoId = null;
+    };
+
+    renameCancel.addEventListener("click", closeRename);
+    renameClose.addEventListener("click", closeRename);
+    renameModal.addEventListener("click", (e) => {
+      if (e.target === renameModal) closeRename();
+    });
+
+    renameForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!targetConvoId) return;
+      const convo = conversations.find((c) => c.id === targetConvoId);
+      if (!convo) return;
+      const newTitle = renameInput.value.trim();
+      if (newTitle) {
+        convo.title = newTitle;
+        save(convo);
+        drawHistory();
+        if (activeId === convo.id) {
+          title.textContent = convo.title;
+        }
+      }
+      closeRename();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!contextMenu.hidden && !(e.target as Element).closest("#cx-context-menu")) {
+        hideContextMenu();
+      }
+    });
+
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape" && side.classList.contains("is-side-open")) closeSide();
+      if (e.key === "Escape") {
+        if (!contextMenu.hidden) hideContextMenu();
+        if (!renameModal.hidden) closeRename();
+        if (side.classList.contains("is-side-open")) closeSide();
+      }
     };
     window.addEventListener("keydown", onKey);
 
@@ -513,17 +691,6 @@ export const initChat = (): (() => void) => {
       drawHistory();
       drawThread();
       closeSide();
-    });
-
-    del.addEventListener("click", () => {
-      const convo = active();
-      if (!convo || !window.confirm("Delete this chat? It is removed from your account too.")) return;
-      if (streaming) cancel?.();
-      if (uid) deleteChat(uid, convo.id);
-      conversations.splice(0, conversations.length, ...conversations.filter((c) => c.id !== convo.id));
-      activeId = null;
-      drawHistory();
-      drawThread();
     });
 
     drawHistory();
