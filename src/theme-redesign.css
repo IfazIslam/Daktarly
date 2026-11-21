@@ -10928,10 +10928,71 @@ textarea,
 }
 
 .ap-card-actions {
-  display: flex;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.75rem !important;
+  flex-shrink: 0 !important;
+}
+
+.ap-action-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  min-height: 40px !important;
+  padding: 0.55rem 1.15rem !important;
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+}
+
+.ap-action-btn .btn-inner {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  gap: 0 !important;
+}
+
+.ap-action-btn .btn-text {
+  transform: none !important;
+  text-align: center !important;
+  width: 100% !important;
+}
+
+/* Schedule trigger button on appointment card */
+.ap-schedule-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
-  flex-shrink: 0;
+  gap: 0.45rem;
+  background: transparent;
+  border: none;
+  padding: 0.2rem 0.4rem;
+  margin: -0.2rem -0.4rem;
+  border-radius: 8px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.ap-schedule-btn:hover {
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.ap-time-desktop {
+  display: inline;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ap-time-mobile {
+  display: none;
 }
 
 .ap-lock-note {
@@ -11069,10 +11130,56 @@ textarea,
   .ap-card-actions {
     width: 100% !important;
     display: flex !important;
-    justify-content: flex-end !important;
-    gap: 0.65rem !important;
-    padding-top: 0.75rem !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.75rem !important;
+    padding-top: 0.85rem !important;
+    margin-top: 0.25rem !important;
     border-top: 1px solid var(--rule) !important;
+  }
+  .ap-action-btn {
+    flex: 1 1 0 !important;
+    max-width: 175px !important;
+    min-height: 42px !important;
+    padding: 0.65rem 0.75rem !important;
+    font-size: 0.86rem !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+  .ap-time-desktop {
+    display: none !important;
+  }
+  .ap-time-mobile {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+  }
+  .ap-schedule-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(5, 150, 105, 0.06) 100%) !important;
+    border: 1px solid rgba(16, 185, 129, 0.3) !important;
+    padding: 0.35rem 0.75rem !important;
+    border-radius: 999px !important;
+    margin: 0.15rem 0 !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
+  }
+  .ap-time-mobile-text {
+    font-size: 0.78rem !important;
+    font-weight: 750 !important;
+    color: #065f46 !important;
+  }
+  .ap-time-mobile-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 0.12rem 0.45rem !important;
+    border-radius: 999px !important;
+    background: #047857 !important;
+    color: #ffffff !important;
+    font-size: 0.68rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.02em !important;
   }
   .ap-hero-card {
     padding: 1.5rem !important;
@@ -11125,5 +11232,310 @@ textarea,
   .ap-detail {
     grid-template-columns: 1fr !important;
     gap: 1.5rem !important;
+  }
+}
+
+/* ==========================================================================
+   APPOINTMENT SCHEDULE BOTTOM SHEET MODAL (MOBILE VIEW)
+   ========================================================================== */
+.ap-sheet-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ap-sheet-modal.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ap-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.ap-sheet-panel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 26px 26px 0 0;
+  padding: 1.25rem 1.5rem 2rem;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
+  transform: translateY(100%);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ap-sheet-modal.is-open .ap-sheet-panel {
+  transform: translateY(0);
+}
+
+.ap-sheet-handle-bar {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 0.75rem;
+}
+
+.ap-sheet-handle {
+  width: 44px;
+  height: 5px;
+  background: rgba(100, 116, 139, 0.3);
+  border-radius: 999px;
+}
+
+.ap-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.ap-sheet-title-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ap-sheet-tag {
+  font-size: 0.68rem;
+  font-weight: 850;
+  color: #047857;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ap-sheet-head h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0;
+}
+
+.ap-sheet-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-tint, #f1f5f9);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ap-sheet-doctor-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface-tint, #f8fafc);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  margin-bottom: 1.15rem;
+}
+
+.ap-sheet-doc-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e2e8f0;
+  border: 2px solid #ffffff;
+  flex-shrink: 0;
+}
+
+.ap-sheet-doc-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ap-sheet-doc-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ap-sheet-doc-meta strong {
+  font-size: 0.98rem;
+  font-weight: 750;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-sheet-doc-meta span {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-sheet-token-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.1) 100%);
+  border: 1.5px solid rgba(16, 185, 129, 0.35);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.ap-st-lbl {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #047857;
+  text-transform: uppercase;
+}
+
+.ap-st-num {
+  font-size: 1.25rem;
+  font-weight: 850;
+  color: #065f46;
+}
+
+.ap-sheet-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.15rem;
+}
+
+.ap-sheet-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.75rem 0.95rem;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+
+.ap-si-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--accent);
+  flex-shrink: 0;
+  font-size: 0.95rem;
+  font-weight: 750;
+}
+
+.ap-si-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.ap-si-lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ap-si-text strong {
+  font-size: 0.9rem;
+  font-weight: 750;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.ap-status-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.76rem !important;
+  font-weight: 750 !important;
+  width: fit-content;
+}
+
+.ap-sheet-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(5, 150, 105, 0.04) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  border-radius: 14px;
+  margin-bottom: 1.25rem;
+}
+
+.ap-sheet-tip p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #065f46;
+}
+
+.ap-sheet-actions {
+  display: flex;
+  width: 100%;
+}
+
+.ap-sheet-actions .btn {
+  width: 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 0.8rem 1.5rem !important;
+  font-size: 0.95rem !important;
+  font-weight: 750 !important;
+  border-radius: 999px !important;
+  background: var(--accent) !important;
+  color: #ffffff !important;
+}
+
+.ap-sheet-actions .btn-inner,
+.ap-sheet-actions .btn-text {
+  width: 100% !important;
+  text-align: center !important;
+  transform: none !important;
+}
+
+@media (min-width: 769px) {
+  .ap-sheet-modal {
+    align-items: center;
+    padding: 1.5rem;
+  }
+  .ap-sheet-panel {
+    border-radius: 24px;
+    transform: scale(0.95);
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .ap-sheet-modal.is-open .ap-sheet-panel {
+    transform: scale(1);
   }
 }

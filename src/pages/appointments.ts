@@ -1,5 +1,5 @@
 import { friendlyError, getSession } from "../auth";
-import { BookingError, CANCEL_HOURS, canChange, cancelAppointment, isUpcoming, myAppointments, whenText } from "../booking";
+import { BookingError, CANCEL_HOURS, canChange, cancelAppointment, formatDay, isUpcoming, myAppointments, sessionWindows, whenText } from "../booking";
 import type { Appointment } from "../booking";
 import { avatar, esc } from "../components/doctorCard";
 import { photoImg } from "../cloudinary";
@@ -7,6 +7,114 @@ import { getCachedCatalog, loadCatalog } from "../catalog";
 import { icons } from "../icons";
 
 type Kind = "upcoming" | "past" | "cancelled";
+
+const openScheduleSheet = (a: Appointment, photo?: string): void => {
+  const existing = document.querySelector("#ap-sheet-modal");
+  existing?.remove();
+
+  const w = sessionWindows[a.session];
+  const kind = a.status === "cancelled" ? "cancelled" : isUpcoming(a) ? "upcoming" : "past";
+  const statusLabel = kind === "upcoming" ? "Confirmed · Active" : kind === "past" ? "Completed Visit" : "Cancelled";
+
+  const modal = document.createElement("div");
+  modal.id = "ap-sheet-modal";
+  modal.className = "ap-sheet-modal is-open";
+  modal.innerHTML = `
+    <div class="ap-sheet-backdrop" data-sheet-close></div>
+    <div class="ap-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="ap-sheet-title">
+      <div class="ap-sheet-handle-bar"><span class="ap-sheet-handle"></span></div>
+
+      <div class="ap-sheet-head">
+        <div class="ap-sheet-title-col">
+          <span class="ap-sheet-tag">CONSULTATION SCHEDULE</span>
+          <h3 id="ap-sheet-title">Appointment Details</h3>
+        </div>
+        <button class="ap-sheet-close-btn" type="button" data-sheet-close aria-label="Close schedule details">${icons.close}</button>
+      </div>
+
+      <div class="ap-sheet-doctor-card">
+        <div class="ap-sheet-doc-avatar">
+          ${photo ? photoImg(photo, { w: 96, h: 96, alt: a.doctorName }) : avatar}
+        </div>
+        <div class="ap-sheet-doc-meta">
+          <strong>${esc(a.doctorName)}</strong>
+          <span>${esc(a.specialty)} · ${esc(a.hospital)}</span>
+        </div>
+        <div class="ap-sheet-token-tile">
+          <span class="ap-st-lbl">TOKEN</span>
+          <strong class="ap-st-num">#${a.token}</strong>
+        </div>
+      </div>
+
+      <div class="ap-sheet-grid">
+        <div class="ap-sheet-item">
+          <span class="ap-si-icon">${icons.calendar}</span>
+          <div class="ap-si-text">
+            <span class="ap-si-lbl">Appointment Date</span>
+            <strong>${esc(formatDay(a.date))}</strong>
+          </div>
+        </div>
+
+        <div class="ap-sheet-item">
+          <span class="ap-si-icon">${icons.clock}</span>
+          <div class="ap-si-text">
+            <span class="ap-si-lbl">Session &amp; Time Window</span>
+            <strong>${esc(w.name)} (${esc(w.time)})</strong>
+          </div>
+        </div>
+
+        <div class="ap-sheet-item">
+          <span class="ap-si-icon">${icons.shield}</span>
+          <div class="ap-si-text">
+            <span class="ap-si-lbl">Status</span>
+            <strong class="ap-status-tag ap-status--${kind}">${statusLabel}</strong>
+          </div>
+        </div>
+
+        <div class="ap-sheet-item">
+          <span class="ap-si-icon">${icons.hospital}</span>
+          <div class="ap-si-text">
+            <span class="ap-si-lbl">Hospital &amp; Area</span>
+            <strong>${esc(a.hospital)}, ${esc(a.area)}</strong>
+          </div>
+        </div>
+
+        <div class="ap-sheet-item ap-sheet-item--full">
+          <span class="ap-si-icon">৳</span>
+          <div class="ap-si-text">
+            <span class="ap-si-lbl">Consultation Fee</span>
+            <strong>৳${a.fee.toLocaleString("en")} (Payable directly at the hospital)</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="ap-sheet-tip">
+        <p>Please arrive at least 15 minutes before the session starts and present token <strong>#${a.token}</strong> to clinic reception staff.</p>
+      </div>
+
+      <div class="ap-sheet-actions">
+        <button class="btn btn--solid btn--block btn--plain" type="button" data-sheet-close>
+          <span class="btn-inner"><span class="btn-text">Done</span></span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const close = () => {
+    modal.classList.remove("is-open");
+    setTimeout(() => modal.remove(), 280);
+    document.removeEventListener("keydown", onKey);
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") close();
+  };
+  document.addEventListener("keydown", onKey);
+
+  modal.querySelectorAll("[data-sheet-close]").forEach((btn) => btn.addEventListener("click", close));
+};
 
 const getCachedAppointments = (uid: string): Appointment[] | null => {
   try {
@@ -51,8 +159,14 @@ const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
         <span class="ap-pill ap-pill--hospital">${a.clinicId ? `<a href="#/clinic/${esc(a.clinicId)}">${esc(a.hospital)}</a>` : esc(a.hospital)}</span>
       </div>
       <div class="ap-time-row">
-        <span class="ap-time-icon">${icons.clock}</span>
-        <span class="ap-time-text">${esc(whenText(a))}</span>
+        <button class="ap-schedule-btn" type="button" data-schedule-id="${esc(a.id)}" aria-label="View appointment details">
+          <span class="ap-time-icon">${icons.clock}</span>
+          <span class="ap-time-desktop">${esc(whenText(a))}</span>
+          <span class="ap-time-mobile">
+            <span class="ap-time-mobile-text">View Schedule &amp; Time</span>
+            <span class="ap-time-mobile-badge">Details ↗</span>
+          </span>
+        </button>
       </div>
     </div>
   </div>
@@ -60,15 +174,15 @@ const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
     ${
       kind === "upcoming"
         ? canChange(a)
-          ? `<a class="btn btn--solid btn--sm" href="#/reschedule/${esc(a.id)}">
+          ? `<a class="btn btn--solid btn--sm btn--plain ap-action-btn" href="#/reschedule/${esc(a.id)}">
                <span class="btn-inner"><span class="btn-text">Reschedule</span></span>
              </a>
-             <button class="btn btn--ghost btn--sm btn--danger-ghost" type="button" data-cancel>
+             <button class="btn btn--ghost btn--sm btn--plain btn--danger-ghost ap-action-btn" type="button" data-cancel>
                <span class="btn-inner"><span class="btn-text">Cancel Visit</span></span>
              </button>`
           : `<span class="ap-lock-note">${icons.shield} Changes locked (under ${CANCEL_HOURS}h)</span>`
         : kind === "past"
-          ? `<a class="btn btn--solid btn--sm" href="#/doctor/${esc(a.doctorId)}">
+          ? `<a class="btn btn--solid btn--sm btn--plain ap-action-btn" href="#/doctor/${esc(a.doctorId)}">
                <span class="btn-inner"><span class="btn-text">Book Again</span></span>
              </a>`
           : `<span class="ap-cancelled-note">Cancelled</span>`
@@ -171,6 +285,9 @@ export const renderAppointments = (): string => {
 export const initAppointments = (): (() => void) => {
   const body = document.querySelector<HTMLElement>("#ap-body")!;
   const session = getSession();
+  const cachedList = session ? getCachedAppointments(session.uid) : null;
+  let currentAppointments: Appointment[] = cachedList ?? [];
+  let currentDoctorPhotos = new Map((getCachedCatalog()?.doctors ?? []).filter((d) => d.photo).map((d) => [d.id, d.photo!]));
 
   const load = async (): Promise<void> => {
     try {
@@ -178,9 +295,10 @@ export const initAppointments = (): (() => void) => {
       if (session) {
         setCachedAppointments(session.uid, all);
       }
+      currentAppointments = all;
+      currentDoctorPhotos = new Map(catalog.doctors.filter((d) => d.photo).map((d) => [d.id, d.photo!]));
       if (!body.isConnected) return;
-      const doctorPhotos = new Map(catalog.doctors.filter((d) => d.photo).map((d) => [d.id, d.photo!]));
-      body.innerHTML = buildSections(all, doctorPhotos);
+      body.innerHTML = buildSections(all, currentDoctorPhotos);
     } catch (e) {
       console.error(e);
       if (body.isConnected) {
@@ -191,6 +309,18 @@ export const initAppointments = (): (() => void) => {
 
   body.addEventListener("click", async (e) => {
     const t = e.target as Element;
+
+    // Schedule details sheet trigger (especially on mobile)
+    const scheduleBtn = t.closest<HTMLElement>("[data-schedule-id]");
+    if (scheduleBtn) {
+      const id = scheduleBtn.dataset.scheduleId;
+      const a = currentAppointments.find((x) => x.id === id);
+      if (a) {
+        openScheduleSheet(a, currentDoctorPhotos.get(a.doctorId));
+        return;
+      }
+    }
+
     const li = t.closest<HTMLElement>(".ap-card");
     if (!li) return;
     const confirmBox = li.querySelector<HTMLElement>(".ap-confirm-box");
