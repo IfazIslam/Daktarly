@@ -9619,3 +9619,239 @@ textarea,
     gap: 1rem !important;
   }
 }
+
+
+/* ==========================================================================
+   DOCTOR DASHBOARD & PATIENT LIST OVERHAUL (HIGH CONTRAST & MOBILE-PERFECT)
+   ========================================================================== */
+
+.dash-day-item,
+.dash-patient-item {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.85rem !important;
+  padding: 1.35rem 1.6rem !important;
+  border-radius: 20px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(63, 90, 75, 0.12) !important;
+  box-shadow: 0 4px 16px -2px rgba(18, 28, 22, 0.04) !important;
+  transition: transform 0.25s var(--spring), box-shadow 0.25s ease !important;
+}
+
+.dash-day-item:hover,
+.dash-patient-item:hover {
+  transform: translateY(-2px) !important;
+  border-color: rgba(63, 90, 75, 0.25) !important;
+  box-shadow: 0 8px 24px -3px rgba(18, 28, 22, 0.08) !important;
+}
+
+.dash-day-item {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.dash-patient-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 1.25rem !important;
+  width: 100% !important;
+}
+
+.dash-patient-main {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.5rem !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+
+.dash-patient-name,
+.dash-day-title {
+  display: block !important;
+  font-size: 1.1rem !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--ink, #212a26) !important;
+  margin: 0 !important;
+  line-height: 1.3 !important;
+  word-break: break-word !important;
+}
+
+.dash-patient-tags {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 0.5rem !important;
+}
+
+.dash-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.25rem 0.7rem !important;
+  border-radius: 999px !important;
+  font-size: 0.75rem !important;
+  font-weight: 750 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.02em !important;
+  background: rgba(63, 90, 75, 0.08) !important;
+  color: var(--accent-deep, #273b30) !important;
+  border: 1px solid rgba(63, 90, 75, 0.16) !important;
+  white-space: nowrap !important;
+}
+
+.dash-badge--token {
+  background: rgba(63, 90, 75, 0.12) !important;
+  color: #273b30 !important;
+  font-weight: 800 !important;
+}
+
+.dash-badge--type {
+  background: #e8f4ed !important;
+  color: #1a5633 !important;
+  border: 1px solid #b5dec6 !important;
+  font-weight: 750 !important;
+}
+
+.dash-badge--status.is-done {
+  background: #edf7f0 !important;
+  color: #1e6939 !important;
+  border-color: #c0e5cc !important;
+}
+
+.dash-badge--status.is-noshow {
+  background: #fdf2f2 !important;
+  color: #a83232 !important;
+  border-color: #f3c7c7 !important;
+}
+
+.dash-badge--status.is-first {
+  background: #fef7e9 !important;
+  color: #8c5b08 !important;
+  border-color: #f7dfa5 !important;
+}
+
+.dash-patient-footer,
+.dash-day-sub {
+  display: block !important;
+  font-size: 0.84rem !important;
+  color: rgba(33, 42, 38, 0.65) !important;
+  line-height: 1.45 !important;
+}
+
+.dash-patient-footer {
+  padding-top: 0.45rem !important;
+  border-top: 1px dashed rgba(63, 90, 75, 0.15) !important;
+}
+
+.dash-meta {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 0.28rem !important;
+  flex-shrink: 0 !important;
+  text-align: right !important;
+}
+
+.dash-meta-label,
+.dash-meta > span:first-child {
+  font-size: 0.72rem !important;
+  font-weight: 750 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: var(--accent, #3f5a4b) !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+/* Vibrant Green Fee Pill with pure white centered text */
+.dash-token,
+.dash-token--fee,
+.dash-list .dash-token {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  min-width: 4.4rem !important;
+  height: 2.3rem !important;
+  padding: 0 1rem !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #3f5a4b 0%, #2f4a3b 100%) !important;
+  color: #ffffff !important;
+  font-size: 0.95rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  box-shadow: 0 3px 12px rgba(63, 90, 75, 0.3) !important;
+  border: 1px solid rgba(63, 90, 75, 0.45) !important;
+  box-sizing: border-box !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22) !important;
+}
+
+.dash-token span,
+.dash-token--fee span,
+.dash-list .dash-token span {
+  color: #ffffff !important;
+  text-align: center !important;
+}
+
+/* Mobile responsive refinements for doctor dashboard */
+@media (max-width: 650px) {
+  .dash-patient-item {
+    padding: 1.15rem 1.25rem !important;
+    gap: 0.65rem !important;
+  }
+
+  .dash-patient-header {
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 0.85rem !important;
+  }
+
+  .dash-patient-main {
+    gap: 0.45rem !important;
+  }
+
+  .dash-patient-name {
+    font-size: 1.04rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .dash-patient-tags {
+    gap: 0.35rem !important;
+  }
+
+  .dash-badge {
+    font-size: 0.72rem !important;
+    padding: 0.2rem 0.58rem !important;
+  }
+
+  .dash-meta {
+    align-items: flex-end !important;
+    flex-shrink: 0 !important;
+  }
+
+  .dash-token,
+  .dash-token--fee,
+  .dash-list .dash-token {
+    min-width: 3.9rem !important;
+    height: 2.15rem !important;
+    padding: 0 0.85rem !important;
+    font-size: 0.88rem !important;
+  }
+
+  .dash-day-item {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 1.15rem 1.25rem !important;
+    gap: 0.85rem !important;
+  }
+
+  .dash-day-title {
+    font-size: 1rem !important;
+    margin-bottom: 0.25rem !important;
+  }
+}

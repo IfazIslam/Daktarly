@@ -327,9 +327,24 @@ export const initStaff = (): (() => void) => {
 
   const sessionName = (s: string): string => slotLabels[s] ?? s;
   const waitingRow = (r: QueueRow, first = false): string => `
-    <li>
-      <div><strong>Token ${r.token} · ${esc(r.name)}</strong><span>${esc(sessionName(r.session))} · ${first ? "First in line" : stateText[r.visit]}</span></div>
-      <div class="dash-meta"><span>${r.visit === "checked-in" ? `<span data-since="${r.checkedInAt}">${clock(r.checkedInAt)}</span>` : "Token"}</span>${r.visit === "checked-in" ? "" : `<span class="dash-token">${r.token}</span>`}</div>
+    <li class="dash-patient-item">
+      <div class="dash-patient-header">
+        <div class="dash-patient-main">
+          <strong class="dash-patient-name">${esc(r.name)}</strong>
+          <div class="dash-patient-tags">
+            <span class="dash-badge dash-badge--token">Token #${r.token}</span>
+            <span class="dash-badge dash-badge--status ${first ? "is-first" : ""}">${first ? "First in line" : stateText[r.visit]}</span>
+            ${r.patientType ? `<span class="dash-badge dash-badge--type">${esc(typeText(r.patientType))}</span>` : ""}
+          </div>
+        </div>
+        <div class="dash-meta">
+          <span class="dash-meta-label">${r.visit === "checked-in" ? "In Room" : "Token"}</span>
+          <span class="dash-token dash-token--fee">${r.visit === "checked-in" ? `<span data-since="${r.checkedInAt}">${clock(r.checkedInAt)}</span>` : `#${r.token}`}</span>
+        </div>
+      </div>
+      <div class="dash-patient-footer">
+        <span class="dash-patient-detail">${esc(sessionName(r.session))} Session</span>
+      </div>
     </li>`;
 
   const counts = (): string => {
@@ -472,9 +487,24 @@ export const initStaff = (): (() => void) => {
         </section>`;
 
       const doneRow = (r: QueueRow): string => `
-        <li>
-          <div><strong>Token ${r.token} · ${esc(r.name)}</strong><span>${esc(sessionName(r.session))} · ${stateText[r.visit]}${r.visit === "done" ? ` · ${formatDuration(r.durationSec)}` : ""}</span></div>
-          <div class="dash-meta"><span>${r.visit === "done" ? typeText(r.patientType) || "Fee" : ""}</span><span class="dash-token">${r.visit === "done" ? taka(r.feeCharged) : "-"}</span></div>
+        <li class="dash-patient-item">
+          <div class="dash-patient-header">
+            <div class="dash-patient-main">
+              <strong class="dash-patient-name">${esc(r.name)}</strong>
+              <div class="dash-patient-tags">
+                <span class="dash-badge dash-badge--token">Token #${r.token}</span>
+                ${r.visit === "done" && typeText(r.patientType) ? `<span class="dash-badge dash-badge--type">${esc(typeText(r.patientType))}</span>` : ""}
+                <span class="dash-badge dash-badge--status ${r.visit === "done" ? "is-done" : r.visit === "no-show" ? "is-noshow" : ""}">${stateText[r.visit]}${r.visit === "done" ? ` · ${formatDuration(r.durationSec)}` : ""}</span>
+              </div>
+            </div>
+            <div class="dash-meta">
+              <span class="dash-meta-label">Fee Charged</span>
+              <span class="dash-token dash-token--fee">${r.visit === "done" ? taka(r.feeCharged) : "-"}</span>
+            </div>
+          </div>
+          <div class="dash-patient-footer">
+            <span class="dash-patient-detail">${esc(sessionName(r.session))} Slot</span>
+          </div>
         </li>`;
 
       const nextCard = next.length
@@ -645,17 +675,17 @@ export const initStaff = (): (() => void) => {
     keepLive(history, `${session.uid}|${p.id}|all`, p.id, null);
     const paintAll = (all: QueueRow[]): void => {
       if (!alive) return;
-        const done = all.filter((r) => r.visit === "done");
-        const earned = done.reduce((t, r) => t + r.feeCharged, 0);
-        const avg = done.length ? done.reduce((t, r) => t + r.durationSec, 0) / done.length : 0;
-        const dayLabel = (d: string): string => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      const done = all.filter((r) => r.visit === "done");
+      const earned = done.reduce((t, r) => t + r.feeCharged, 0);
+      const avg = done.length ? done.reduce((t, r) => t + r.durationSec, 0) / done.length : 0;
+      const dayLabel = (d: string): string => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-        const byDay = new Map<string, QueueRow[]>();
-        for (const r of all) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r]);
-        const days = [...byDay.keys()].sort().reverse();
-        const history = [...all].sort((a, b) => (a.date === b.date ? inOrder(b, a) : a.date < b.date ? 1 : -1)).slice(0, 200);
+      const byDay = new Map<string, QueueRow[]>();
+      for (const r of all) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r]);
+      const days = [...byDay.keys()].sort().reverse();
+      const historyRows = [...all].sort((a, b) => (a.date === b.date ? inOrder(b, a) : a.date < b.date ? 1 : -1)).slice(0, 200);
 
-        root.innerHTML = `
+      root.innerHTML = `
         <dl class="dash-stats">
           <div class="dash-stat-card"><dt>Patients seen</dt><dd>${done.length}</dd></div>
           <div class="dash-stat-card"><dt>Bookings</dt><dd>${all.length}</dd></div>
@@ -663,39 +693,85 @@ export const initStaff = (): (() => void) => {
           <div class="dash-stat-card"><dt>Average time</dt><dd>${Math.round(avg / 60)}<small> min</small></dd></div>
           <div class="dash-stat-card dash-stat-card--fees"><dt>Total Fees Collected</dt><dd>${taka(earned)}</dd></div>
         </dl>
-        ${bar(
-          "New and follow-up",
-          "Of the patients you have seen.",
-          facts([["New patients", String(done.filter((r) => r.patientType !== "follow-up").length)], ["Follow-up visits", String(done.filter((r) => r.patientType === "follow-up").length)]]),
-        )}
-        ${bar(
-          "Day by day",
-          "Newest first.",
-          days.length
-            ? `<ul class="dash-list">${days
-                .slice(0, 30)
-                .map((d) => {
-                  const list = byDay.get(d) ?? [];
-                  const seen = list.filter((r) => r.visit === "done");
-                  return `<li><div><strong>${esc(dayLabel(d))}</strong><span>${list.length} booked · ${seen.length} seen</span></div><div class="dash-meta"><span>Fees</span><span class="dash-token">${taka(seen.reduce((t, r) => t + r.feeCharged, 0))}</span></div></li>`;
-                })
-                .join("")}</ul>`
-            : `<p class="dr-empty">No bookings yet.</p>`,
-        )}
-        ${bar(
-          "All patients",
-          "Every booking made with you, newest first.",
-          history.length
-            ? `<ul class="dash-list">${history
-                .map(
-                  (r) =>
-                    `<li><div><strong>${esc(r.name)}</strong><span>${esc(dayLabel(r.date))} · ${esc(sessionName(r.session))} · token ${r.token}</span><span>${stateText[r.visit]}${r.visit === "done" ? ` · ${formatDuration(r.durationSec)}` : ""}</span></div><div class="dash-meta"><span>${r.visit === "done" ? typeText(r.patientType) || "Fee" : ""}</span><span class="dash-token">${r.visit === "done" ? taka(r.feeCharged) : "-"}</span></div></li>`,
-                )
-                .join("")}</ul>`
-            : `<p class="dr-empty">Nobody has booked with you yet.</p>`,
-          "",
-          true,
-        )}`;
+
+        <section class="profile-card-block" style="margin-bottom:2rem;">
+          <div class="pcb-head" style="margin-bottom:1.5rem;">
+            <p class="tag">Patient Metrics</p>
+            <h2>New and Follow-Up Breakdown</h2>
+            <p class="doc-note">Distribution of new versus returning consultations you have seen.</p>
+          </div>
+          ${facts([
+            ["New Patients Consulted", String(done.filter((r) => r.patientType !== "follow-up").length)],
+            ["Follow-Up Visits", String(done.filter((r) => r.patientType === "follow-up").length)],
+          ])}
+        </section>
+
+        <section class="profile-card-block" style="margin-bottom:2rem;">
+          <div class="pcb-head" style="margin-bottom:1.5rem;">
+            <p class="tag">Daily Chamber Activity</p>
+            <h2>Day By Day Breakdown</h2>
+            <p class="doc-note">Daily consultation counts, bookings and total chamber revenue (newest first).</p>
+          </div>
+          ${
+            days.length
+              ? `<ul class="dash-list">${days
+                  .slice(0, 30)
+                  .map((d) => {
+                    const list = byDay.get(d) ?? [];
+                    const seen = list.filter((r) => r.visit === "done");
+                    const dayEarned = seen.reduce((t, r) => t + r.feeCharged, 0);
+                    return `
+                      <li class="dash-day-item">
+                        <div class="dash-day-info">
+                          <strong class="dash-day-title">${esc(dayLabel(d))}</strong>
+                          <span class="dash-day-sub">${list.length} booked · ${seen.length} seen</span>
+                        </div>
+                        <div class="dash-meta">
+                          <span class="dash-meta-label">Total Fees</span>
+                          <span class="dash-token dash-token--fee">${taka(dayEarned)}</span>
+                        </div>
+                      </li>`;
+                  })
+                  .join("")}</ul>`
+              : `<p class="dr-empty">No chamber bookings recorded yet.</p>`
+          }
+        </section>
+
+        <section class="profile-card-block">
+          <div class="pcb-head" style="margin-bottom:1.5rem;">
+            <p class="tag">Complete Patient History</p>
+            <h2>All Patients &amp; Booking Log</h2>
+            <p class="doc-note">Comprehensive log of every consultation across your chambers, newest first.</p>
+          </div>
+          ${
+            historyRows.length
+              ? `<ul class="dash-list">${historyRows
+                  .map(
+                    (r) => `
+                      <li class="dash-patient-item">
+                        <div class="dash-patient-header">
+                          <div class="dash-patient-main">
+                            <strong class="dash-patient-name">${esc(r.name)}</strong>
+                            <div class="dash-patient-tags">
+                              <span class="dash-badge dash-badge--token">Token #${r.token}</span>
+                              ${r.visit === "done" && typeText(r.patientType) ? `<span class="dash-badge dash-badge--type">${esc(typeText(r.patientType))}</span>` : ""}
+                              <span class="dash-badge dash-badge--status ${r.visit === "done" ? "is-done" : r.visit === "no-show" ? "is-noshow" : ""}">${stateText[r.visit]}${r.visit === "done" ? ` · ${formatDuration(r.durationSec)}` : ""}</span>
+                            </div>
+                          </div>
+                          <div class="dash-meta">
+                            <span class="dash-meta-label">Fee Charged</span>
+                            <span class="dash-token dash-token--fee">${r.visit === "done" ? taka(r.feeCharged) : "-"}</span>
+                          </div>
+                        </div>
+                        <div class="dash-patient-footer">
+                          <span class="dash-patient-detail">${esc(dayLabel(r.date))} · ${esc(sessionName(r.session))} Slot</span>
+                        </div>
+                      </li>`,
+                  )
+                  .join("")}</ul>`
+              : `<p class="dr-empty">Nobody has booked with you yet.</p>`
+          }
+        </section>`;
     };
     if (history.ready) paintAll(history.rows);
     history.subs.add(paintAll);
