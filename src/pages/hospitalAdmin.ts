@@ -22,6 +22,8 @@ import { loadClinicSummaries } from "../reviews";
 import { openCropper } from "../components/cropper";
 import { icons } from "../icons";
 import { showTopToast } from "../components/toast";
+import { syncHeaderNav } from "../components/header";
+import { updateActiveMobileNav } from "../components/mobileNav";
 
 export const esc = (s: unknown): string =>
   String(s ?? "")
@@ -93,7 +95,6 @@ export const renderHospital = (_name: string): string => `
         </div>
       </div>
     </div>
-    <nav class="hsp-nav" id="hsp-nav" hidden></nav>
   </header>
 
   <div id="hsp-root"><p class="dr-empty">Loading your hospital workspace…</p></div>
@@ -141,10 +142,9 @@ const blankDoctor = (): HospitalDoctor => ({
 
 export const initHospital = (): (() => void) => {
   const root = document.querySelector<HTMLElement>("#hsp-root");
-  const nav = document.querySelector<HTMLElement>("#hsp-nav");
   const title = document.querySelector<HTMLElement>("#hsp-title");
   const lead = document.querySelector<HTMLElement>("#hsp-lead");
-  if (!root || !nav || !title || !lead) return () => undefined;
+  if (!root || !title || !lead) return () => undefined;
 
   let alive = true;
   let clinic: (HospitalForm & { id: string }) | null = null;
@@ -239,23 +239,9 @@ export const initHospital = (): (() => void) => {
     lead.textContent = l;
   };
 
-  const showNav = (here: "doctors" | "find" | "hospital" | "editor" | "none"): void => {
-    nav.hidden = here === "none";
-    nav.innerHTML = `
-      <button class="nav-pill${here === "hospital" ? " is-here" : ""}" type="button" data-go="hospital">Hospital space</button>
-      <button class="nav-pill${here === "doctors" ? " is-here" : ""}" type="button" data-go="doctors">Doctors (${doctors.length})</button>
-      <button class="nav-pill${here === "find" ? " is-here" : ""}" type="button" data-go="find">Find doctors${invites.length ? ` (${invites.length})` : ""}</button>
-      <button class="nav-pill${here === "editor" ? " is-here" : ""}" type="button" data-go="editor">Edit details</button>
-    `;
-    nav.querySelectorAll<HTMLElement>("[data-go]").forEach((b) =>
-      b.addEventListener("click", () => {
-        notice = "";
-        if (b.dataset.go === "doctors") showDoctors();
-        else if (b.dataset.go === "find") showFind();
-        else if (b.dataset.go === "editor") showHospitalEditor();
-        else showHospitalPreview();
-      }),
-    );
+  const syncNav = (): void => {
+    syncHeaderNav();
+    updateActiveMobileNav();
   };
 
   const load = async (): Promise<void> => {
@@ -273,6 +259,7 @@ export const initHospital = (): (() => void) => {
       if (accountWho) accountWho.textContent = `Signed in as ${clinic.name}`;
     }
     updateBannerAndHeader();
+    syncNav();
   };
 
   // Reusable doctor card item renderer
@@ -305,7 +292,7 @@ export const initHospital = (): (() => void) => {
   const showHospitalPreview = (): void => {
     if (!clinic) return showHospitalEditor();
     heading(clinic.name, `${clinic.kind} · ${clinic.area || "Dhaka"}`);
-    showNav("hospital");
+    syncNav();
     updateBannerAndHeader();
 
     const top = [...doctors]
@@ -356,7 +343,7 @@ export const initHospital = (): (() => void) => {
               <span class="btn-inner"><span class="btn-text">Edit Details</span><span class="btn-icon">${icons.pen}</span></span>
             </button>
           </div>
-          <p class="hsp-about-text">${esc(clinic.about || "Hospital overview and detailed information have not been provided yet. Press Edit Details to complete your facility overview.")}</p>
+          <p class="hsp-about-text">${esc(clinic.about || "Hospital overview and detailed information have not been provided yet. Click Edit Details to complete your facility overview.")}</p>
           <div class="hsp-facts-row">
             <div class="hsp-fact-item">
               <span class="hsp-fact-icon">${icons.hospital}</span>
@@ -482,8 +469,16 @@ export const initHospital = (): (() => void) => {
       </div>`;
 
     notice = "";
-    root.querySelectorAll<HTMLElement>("[data-manage]").forEach((b) => b.addEventListener("click", showHospitalEditor));
-    root.querySelectorAll<HTMLElement>("[data-more]").forEach((b) => b.addEventListener("click", showDoctors));
+    root.querySelectorAll<HTMLElement>("[data-manage]").forEach((b) =>
+      b.addEventListener("click", () => {
+        location.hash = "#/staff/admin";
+      }),
+    );
+    root.querySelectorAll<HTMLElement>("[data-more]").forEach((b) =>
+      b.addEventListener("click", () => {
+        location.hash = "#/staff/doctors";
+      }),
+    );
     root.querySelectorAll<HTMLElement>("[data-add]").forEach((b) => b.addEventListener("click", () => showDoctorForm(null)));
     root.querySelectorAll<HTMLElement>("[data-edit]").forEach((b) =>
       b.addEventListener("click", () => showDoctorForm(doctors.find((d) => d.id === b.dataset.edit) ?? null)),
@@ -527,7 +522,7 @@ export const initHospital = (): (() => void) => {
   const showDoctors = (): void => {
     if (!clinic) return showHospitalEditor();
     heading("Doctors", `The medical specialists of ${clinic.name}. Each doctor appears on your hospital page and in Our Doctors.`);
-    showNav("doctors");
+    syncNav();
     updateBannerAndHeader();
 
     root.innerHTML = `
@@ -557,7 +552,7 @@ export const initHospital = (): (() => void) => {
             <span class="hsp-ib-icon">${icons.clock}</span>
             <span><strong>${invites.length} pending invitation${invites.length === 1 ? "" : "s"}</strong> awaiting doctor response</span>
           </div>
-          <button class="nav-pill" type="button" data-find>Review Invitations</button>
+          <button class="nav-pill" type="button" data-view-invites>Review Invitations</button>
         </div>`
             : ""
         }
@@ -601,7 +596,16 @@ export const initHospital = (): (() => void) => {
 
     notice = "";
     root.querySelector("[data-add]")?.addEventListener("click", () => showDoctorForm(null));
-    root.querySelectorAll<HTMLElement>("[data-find]").forEach((b) => b.addEventListener("click", () => showFind()));
+    root.querySelectorAll<HTMLElement>("[data-find]").forEach((b) =>
+      b.addEventListener("click", () => {
+        location.hash = "#/staff/find";
+      }),
+    );
+    root.querySelectorAll<HTMLElement>("[data-view-invites]").forEach((b) =>
+      b.addEventListener("click", () => {
+        location.hash = "#/staff/find";
+      }),
+    );
     root.querySelectorAll<HTMLElement>("[data-edit]").forEach((b) =>
       b.addEventListener("click", () => showDoctorForm(doctors.find((d) => d.id === b.dataset.edit) ?? null)),
     );
@@ -634,7 +638,7 @@ export const initHospital = (): (() => void) => {
   const showFind = (): void => {
     if (!clinic) return showHospitalEditor();
     heading("Find doctors", "Search certified doctors on Daktarly. When you invite one, they receive an invitation to join your hospital network.");
-    showNav("find");
+    syncNav();
     updateBannerAndHeader();
 
     root.innerHTML = `
@@ -792,7 +796,7 @@ export const initHospital = (): (() => void) => {
     const p = d ?? blankDoctor();
     const editing = Boolean(d);
     heading(editing ? "Edit Doctor" : "Add a Doctor", "These details are what patients see on the doctor's booking page.");
-    showNav("none");
+    syncNav();
     let blob: Blob | null = null;
     let preview = p.photo;
 
@@ -925,7 +929,9 @@ export const initHospital = (): (() => void) => {
       }
     });
 
-    root.querySelector("#hsp-cancel")!.addEventListener("click", () => showDoctors());
+    root.querySelector("#hsp-cancel")!.addEventListener("click", () => {
+      location.hash = "#/staff/doctors";
+    });
 
     let saving = false;
     form.addEventListener("submit", async (e) => {
@@ -966,7 +972,7 @@ export const initHospital = (): (() => void) => {
         fresh();
         await load();
         showTopToast(editing ? "Doctor details updated" : `Dr. ${data.name} added successfully`);
-        if (alive) showDoctors();
+        location.hash = "#/staff/doctors";
       } catch (err) {
         say(
           err instanceof UploadNetworkError
@@ -1008,7 +1014,7 @@ export const initHospital = (): (() => void) => {
         ? "Fill in your hospital details first to begin adding your medical staff."
         : "Manage your hospital profile, contact details, services, and facility overview.",
     );
-    showNav(setup ? "none" : "editor");
+    syncNav();
     updateBannerAndHeader();
 
     let blob: Blob | null = null;
@@ -1129,7 +1135,9 @@ export const initHospital = (): (() => void) => {
       }
     });
 
-    root.querySelector("#hsp-cancel")?.addEventListener("click", () => showHospitalPreview());
+    root.querySelector("#hsp-cancel")?.addEventListener("click", () => {
+      location.hash = "#/staff";
+    });
 
     let saving = false;
     form.addEventListener("submit", async (e) => {
@@ -1162,7 +1170,7 @@ export const initHospital = (): (() => void) => {
         fresh();
         await load();
         showTopToast(setup ? "Hospital page created" : "Hospital details updated successfully");
-        if (alive) (setup ? showDoctors : showHospitalPreview)();
+        location.hash = setup ? "#/staff/doctors" : "#/staff";
       } catch (err) {
         say(
           err instanceof UploadNetworkError
@@ -1179,6 +1187,17 @@ export const initHospital = (): (() => void) => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const onHash = (): void => {
+    if (!alive || !clinic) return;
+    notice = "";
+    const sub = location.hash.split("/")[2]?.split("?")[0] || "";
+    if (sub === "doctors") showDoctors();
+    else if (sub === "find") showFind();
+    else if (sub === "admin" || sub === "edit") showHospitalEditor();
+    else showHospitalPreview();
+  };
+  window.addEventListener("hashchange", onHash);
+
   void load()
     .then(() => {
       if (!alive) return;
@@ -1186,7 +1205,7 @@ export const initHospital = (): (() => void) => {
       const sub = location.hash.split("/")[2]?.split("?")[0] || "";
       if (sub === "doctors") showDoctors();
       else if (sub === "find") showFind();
-      else if (sub === "admin") showHospitalEditor();
+      else if (sub === "admin" || sub === "edit") showHospitalEditor();
       else showHospitalPreview();
     })
     .catch((e) => {
@@ -1196,5 +1215,6 @@ export const initHospital = (): (() => void) => {
 
   return () => {
     alive = false;
+    window.removeEventListener("hashchange", onHash);
   };
 };

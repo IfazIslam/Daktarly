@@ -82,17 +82,17 @@ export const syncHeaderNav = (): void => {
     `;
     navActions.style.display = "none";
   } else if (role === "hospital_admin") {
-    // Hospital Navigation: Home, List of Doctors, Find a Doctor, Profile
-    const isHome = hash === "#/staff" || hash === "#/staff/home";
+    // Hospital Navigation: Hospital space, Doctors, Find doctors, Edit details
+    const isHome = hash === "#/staff" || hash === "#/staff/home" || hash === "#/staff/hospital";
     const isDoctors = sub === "doctors";
     const isFind = sub === "find";
-    const isProfile = sub === "admin";
+    const isEdit = sub === "admin" || sub === "edit";
 
     nav.innerHTML = `
-      <a class="nav-link${isHome ? " is-active" : ""}" href="#/staff" data-route="staff-home"${isHome ? ' aria-current="page"' : ""}>Home</a>
-      <a class="nav-link${isDoctors ? " is-active" : ""}" href="#/staff/doctors" data-route="staff-doctors"${isDoctors ? ' aria-current="page"' : ""}>List of Doctors</a>
-      <a class="nav-link${isFind ? " is-active" : ""}" href="#/staff/find" data-route="staff-find"${isFind ? ' aria-current="page"' : ""}>Find a Doctor</a>
-      <a class="nav-link${isProfile ? " is-active" : ""}" href="#/staff/admin" data-route="staff-admin"${isProfile ? ' aria-current="page"' : ""}>Profile</a>
+      <a class="nav-link${isHome ? " is-active" : ""}" href="#/staff" data-route="staff-home"${isHome ? ' aria-current="page"' : ""}>Hospital space</a>
+      <a class="nav-link${isDoctors ? " is-active" : ""}" href="#/staff/doctors" data-route="staff-doctors"${isDoctors ? ' aria-current="page"' : ""}>Doctors</a>
+      <a class="nav-link${isFind ? " is-active" : ""}" href="#/staff/find" data-route="staff-find"${isFind ? ' aria-current="page"' : ""}>Find doctors</a>
+      <a class="nav-link${isEdit ? " is-active" : ""}" href="#/staff/admin" data-route="staff-admin"${isEdit ? ' aria-current="page"' : ""}>Edit details</a>
     `;
     navActions.style.display = "none";
   } else {

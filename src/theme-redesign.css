@@ -9113,3 +9113,8 @@ button[data-go="forgot"]:hover {
     display: none;
   }
 }
+
+/* Hide duplicate in-page hospital navigation tabs as navigation is integrated into top header & mobile bottom bar */
+.hsp-nav {
+  display: none !important;
+}
