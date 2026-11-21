@@ -1,36 +1,102 @@
-import { ApplyError, hospitalDoctorRemove, hospitalDoctorSave, hospitalFindDoctors, hospitalInvite, hospitalInviteCancel, hospitalLoad, hospitalSave } from "../applications";
-import type { DoctorProfileForm, FoundDoctor, HospitalDoctor, HospitalForm, SentInvite } from "../applications";
+import {
+  ApplyError,
+  hospitalDoctorRemove,
+  hospitalDoctorSave,
+  hospitalFindDoctors,
+  hospitalInvite,
+  hospitalInviteCancel,
+  hospitalLoad,
+  hospitalSave,
+} from "../applications";
+import type {
+  DoctorProfileForm,
+  FoundDoctor,
+  HospitalDoctor,
+  HospitalForm,
+  SentInvite,
+} from "../applications";
 import { UploadNetworkError, photoImg, prepareSquare, uploadImage } from "../cloudinary";
 import { avatar } from "../components/doctorCard";
 import { places, slotLabels } from "../doctorsData";
 import { loadClinicSummaries } from "../reviews";
 import { openCropper } from "../components/cropper";
+import { icons } from "../icons";
+import { showTopToast } from "../components/toast";
 
-// The hospital or clinic admin's panel (#/staff). Plain text and lines, no boxes.
-//   Hospital page   read-only public profile preview and rating
-//   Doctors         all listed doctors grouped by specialty/treatment
-//   Find doctors    live search and invite doctors already on Daktarly
-// Doctors added here get a public page, appear under this hospital and in Our Doctors, and can be booked.
-
-const esc = (s: unknown): string =>
-  String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const esc = (s: unknown): string =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const SLOT_KEYS = ["morning", "afternoon", "evening"];
 const CATALOG_KEY = "daktarly.catalog.v1";
 
-// Preserve hospital search while opening a doctor profile and returning with Back.
-let restoreFindSearch = false;
-let restoredFindQuery = "";
+const getClinicCover = (id: string): string => {
+  try {
+    return localStorage.getItem(`clinic_cover_${id}`) || "";
+  } catch {
+    return "";
+  }
+};
+
+const setClinicCover = (id: string, url: string): void => {
+  try {
+    localStorage.setItem(`clinic_cover_${id}`, url);
+  } catch {
+    // storage quota or unavailable
+  }
+};
 
 export const renderHospital = (_name: string): string => `
-<div class="wrap">
-  <header class="doc-hero">
-    <h1 id="hsp-title">Hospital space</h1>
-    <p class="lead" id="hsp-lead">Hospital workspace</p>
+<div class="wrap hospital-admin-wrap">
+  <!-- Hospital Cover Photo Banner -->
+  <div class="hospital-cover-banner" id="hsp-cover-banner">
+    <div class="hcb-photo-bg" id="hsp-cover-bg"></div>
+    <div class="hcb-overlay"></div>
+    <div class="dcb-edit-wrap">
+      <label class="btn btn--solid dcb-edit-btn dcb-edit-btn--desktop" for="hsp-cover-file">
+        <span class="btn-inner">
+          <span class="btn-text">Change Cover Photo</span>
+          <span class="btn-icon">${icons.copy}</span>
+        </span>
+      </label>
+      <button class="dcb-pen-btn" type="button" id="hsp-cover-pen-btn" aria-label="Change Cover Photo">
+        ${icons.pen}
+      </button>
+      <input type="file" id="hsp-cover-file" accept="image/*" style="display:none;" />
+    </div>
+    <div class="hcb-badge">
+      <span class="topbar-pulse"></span>
+      <span>Verified Partner Healthcare Facility</span>
+    </div>
+  </div>
+
+  <!-- Redesigned Hero Header -->
+  <header class="doc-hero hsp-hero-redesign">
+    <div class="hsp-hero-main">
+      <div class="hsp-avatar-box" id="hsp-avatar-box">
+        <span class="hsp-avatar-inner">${icons.hospital}</span>
+      </div>
+      <div class="hsp-hero-info">
+        <div class="hsp-title-row">
+          <h1 id="hsp-title">Hospital space</h1>
+          <span class="cd-kind-pill" id="hsp-kind-badge">Hospital</span>
+        </div>
+        <p class="hsp-lead" id="hsp-lead">Hospital workspace</p>
+        <div class="hsp-meta-pills" id="hsp-meta-pills">
+          <span class="hsp-pill-item"><span class="hsp-pill-icon">${icons.shield}</span> Verified Hospital Network</span>
+          <span class="hsp-pill-item" id="hsp-phone-pill"><span class="hsp-pill-icon">${icons.phone}</span> Emergency Service</span>
+          <span class="hsp-pill-item" id="hsp-rating-pill"><span class="hsp-pill-icon">${icons.star}</span> Rating &amp; Reviews</span>
+        </div>
+      </div>
+    </div>
     <nav class="hsp-nav" id="hsp-nav" hidden></nav>
   </header>
-  <div id="hsp-root"><p class="dr-empty">Loading your panel…</p></div>
+
+  <div id="hsp-root"><p class="dr-empty">Loading your hospital workspace…</p></div>
 </div>`;
 
 const field = (label: string, name: string, value: string | number, extra = ""): string =>
@@ -41,22 +107,36 @@ const textarea = (label: string, name: string, value: string, rows = 3, extra = 
 
 const checks = (name: string, items: { value: string; label: string }[], chosen: (string | number)[]): string =>
   `<div class="stf-checks">${items
-    .map((i) => `<label class="check"><input type="checkbox" name="${name}" value="${esc(i.value)}"${chosen.map(String).includes(i.value) ? " checked" : ""} /><span>${esc(i.label)}</span></label>`)
+    .map(
+      (i) =>
+        `<label class="check"><input type="checkbox" name="${name}" value="${esc(i.value)}"${chosen.map(String).includes(i.value) ? " checked" : ""} /><span>${esc(i.label)}</span></label>`,
+    )
     .join("")}</div>`;
 
-const bar = (title: string, note: string, body: string, last = false): string => `
-<section class="svc${last ? " svc--last" : ""}">
-  <div class="svc-row">
-    <div class="svc-head"><h2>${esc(title)}</h2>${note ? `<p class="doc-note">${esc(note)}</p>` : ""}</div>
-    <div class="svc-body">${body}</div>
-  </div>
-</section>`;
-
-const lines = (v: string): string[] => v.split(/\n/).map((x) => x.trim()).filter(Boolean);
+const lines = (v: string): string[] =>
+  v
+    .split(/\n/)
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 const blankDoctor = (): HospitalDoctor => ({
-  id: "", name: "", specialty: "", degrees: "", experience: 0, about: "", bio: "", treats: [], hospital: "", area: "",
-  fee: 0, feeFollowUp: 0, followUpDays: 15, days: [], slots: [], capacity: 20, photo: "",
+  id: "",
+  name: "",
+  specialty: "",
+  degrees: "",
+  experience: 0,
+  about: "",
+  bio: "",
+  treats: [],
+  hospital: "",
+  area: "",
+  fee: 0,
+  feeFollowUp: 0,
+  followUpDays: 15,
+  days: [],
+  slots: [],
+  capacity: 20,
+  photo: "",
 });
 
 export const initHospital = (): (() => void) => {
@@ -65,6 +145,7 @@ export const initHospital = (): (() => void) => {
   const title = document.querySelector<HTMLElement>("#hsp-title");
   const lead = document.querySelector<HTMLElement>("#hsp-lead");
   if (!root || !nav || !title || !lead) return () => undefined;
+
   let alive = true;
   let clinic: (HospitalForm & { id: string }) | null = null;
   let doctors: HospitalDoctor[] = [];
@@ -75,25 +156,103 @@ export const initHospital = (): (() => void) => {
 
   const fresh = (): void => {
     try {
-      localStorage.removeItem(CATALOG_KEY); // so the public lists show the change straight away
+      localStorage.removeItem(CATALOG_KEY);
     } catch {
       /* storage unavailable */
     }
   };
+
+  const updateBannerAndHeader = (): void => {
+    if (!clinic) return;
+    const cover = getClinicCover(clinic.id);
+    const banner = document.querySelector<HTMLElement>("#hsp-cover-banner");
+    const bg = document.querySelector<HTMLElement>("#hsp-cover-bg");
+    if (banner) {
+      if (cover) {
+        banner.style.backgroundImage = `url('${cover}')`;
+        banner.style.backgroundSize = "cover";
+        banner.style.backgroundPosition = "center";
+        if (bg) bg.style.display = "none";
+      } else if (clinic.photo) {
+        banner.style.backgroundImage = `url('${clinic.photo}')`;
+        banner.style.backgroundSize = "cover";
+        banner.style.backgroundPosition = "center";
+        if (bg) bg.style.display = "none";
+      } else {
+        banner.style.background = "linear-gradient(135deg, #1b3528 0%, #3f5a4b 100%)";
+        if (bg) bg.style.display = "none";
+      }
+    }
+
+    const avatarBox = document.querySelector<HTMLElement>("#hsp-avatar-box");
+    if (avatarBox) {
+      if (clinic.photo) {
+        avatarBox.innerHTML = `<img src="${esc(clinic.photo)}" alt="${esc(clinic.name)}" class="hsp-avatar-img" />`;
+      } else {
+        avatarBox.innerHTML = `<span class="hsp-avatar-inner">${icons.hospital}</span>`;
+      }
+    }
+
+    const kindBadge = document.querySelector<HTMLElement>("#hsp-kind-badge");
+    if (kindBadge) kindBadge.textContent = clinic.kind || "Hospital";
+
+    const phonePill = document.querySelector<HTMLElement>("#hsp-phone-pill");
+    if (phonePill && clinic.phone) {
+      phonePill.innerHTML = `<span class="hsp-pill-icon">${icons.phone}</span> ${esc(clinic.phone)}`;
+    }
+
+    const ratingPill = document.querySelector<HTMLElement>("#hsp-rating-pill");
+    if (ratingPill) {
+      ratingPill.innerHTML = `<span class="hsp-pill-icon">${icons.star}</span> ${clinicRating.count ? `${clinicRating.average.toFixed(1)} (${clinicRating.count})` : "New Partner"}`;
+    }
+  };
+
+  // Wire Cover Photo Changes
+  const coverFileInput = document.querySelector<HTMLInputElement>("#hsp-cover-file");
+  const coverPenBtn = document.querySelector<HTMLButtonElement>("#hsp-cover-pen-btn");
+  coverPenBtn?.addEventListener("click", () => coverFileInput?.click());
+
+  coverFileInput?.addEventListener("change", async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file && clinic) {
+      try {
+        const cropped = await openCropper({
+          file,
+          aspectRatio: 16 / 9,
+          title: "Crop Hospital Cover Banner",
+          shape: "rect",
+        });
+        if (cropped) {
+          setClinicCover(clinic.id, cropped);
+          updateBannerAndHeader();
+          showTopToast("Hospital cover photo updated successfully");
+        }
+      } catch (err) {
+        console.error("Cover crop failed:", err);
+      }
+    }
+    if (coverFileInput) coverFileInput.value = "";
+  });
 
   const heading = (t: string, l: string): void => {
     title.textContent = t;
     lead.textContent = l;
   };
 
-  const showNav = (here: "doctors" | "find" | "hospital" | "none"): void => {
+  const showNav = (here: "doctors" | "find" | "hospital" | "editor" | "none"): void => {
     nav.hidden = here === "none";
-    nav.innerHTML = `<button class="nav-pill${here === "hospital" ? " is-here" : ""}" type="button" data-go="hospital">Hospital space</button><button class="nav-pill${here === "doctors" ? " is-here" : ""}" type="button" data-go="doctors">Doctors</button><button class="nav-pill${here === "find" ? " is-here" : ""}" type="button" data-go="find">Find doctors</button>`;
+    nav.innerHTML = `
+      <button class="nav-pill${here === "hospital" ? " is-here" : ""}" type="button" data-go="hospital">Hospital space</button>
+      <button class="nav-pill${here === "doctors" ? " is-here" : ""}" type="button" data-go="doctors">Doctors (${doctors.length})</button>
+      <button class="nav-pill${here === "find" ? " is-here" : ""}" type="button" data-go="find">Find doctors${invites.length ? ` (${invites.length})` : ""}</button>
+      <button class="nav-pill${here === "editor" ? " is-here" : ""}" type="button" data-go="editor">Edit details</button>
+    `;
     nav.querySelectorAll<HTMLElement>("[data-go]").forEach((b) =>
       b.addEventListener("click", () => {
         notice = "";
         if (b.dataset.go === "doctors") showDoctors();
         else if (b.dataset.go === "find") showFind();
+        else if (b.dataset.go === "editor") showHospitalEditor();
         else showHospitalPreview();
       }),
     );
@@ -106,43 +265,229 @@ export const initHospital = (): (() => void) => {
     doctors = r.doctors;
     invites = r.invites ?? [];
     defaults = { name: r.defaultName, phone: r.defaultPhone };
-    // Hospital accounts are identified by the organisation, not the owner's personal name.
+
     if (clinic?.name) {
       const accountLabel = document.querySelector<HTMLElement>(".account-btn span");
       const accountWho = document.querySelector<HTMLElement>(".account-who");
       if (accountLabel) accountLabel.textContent = clinic.name;
       if (accountWho) accountWho.textContent = `Signed in as ${clinic.name}`;
     }
+    updateBannerAndHeader();
   };
 
-  // ---------- Doctors ----------
+  // Reusable doctor card item renderer
+  const renderDoctorItem = (d: HospitalDoctor): string => `
+    <div class="hsp-doctor-card">
+      <div class="hsp-dc-avatar">
+        ${d.photo ? photoImg(d.photo, { w: 84, h: 84, alt: d.name }) : avatar}
+      </div>
+      <div class="hsp-dc-info">
+        <div class="hsp-dc-top">
+          <strong class="hsp-dc-name">${esc(d.name)}</strong>
+          ${d.specialty ? `<span class="doc-spec-badge">${esc(d.specialty)}</span>` : ""}
+        </div>
+        <p class="hsp-dc-deg">${esc([d.degrees, d.experience ? `${d.experience} years experience` : ""].filter(Boolean).join(" · "))}</p>
+        <div class="hsp-dc-meta">
+          ${d.fee ? `<span class="hsp-fee-pill">৳ ${esc(d.fee)}</span>` : ""}
+          ${d.rating ? `<span class="hsp-rating-pill">★ ${d.rating.toFixed(1)} (${d.reviews ?? 0})</span>` : ""}
+          ${d.linked ? `<span class="hsp-invite-tag">Joined by invitation</span>` : ""}
+        </div>
+      </div>
+      <div class="hsp-dc-actions">
+        <a class="nav-pill" href="#/doctor/${esc(d.id)}" target="_blank" rel="noopener">Public profile</a>
+        ${d.linked ? "" : `<button class="nav-pill" type="button" data-edit="${esc(d.id)}">Edit</button>`}
+        <button class="nav-pill nav-pill--danger" type="button" data-remove="${esc(d.id)}">Remove</button>
+      </div>
+    </div>`;
 
-  const showDoctors = (): void => {
+  // ---------- Read-only hospital profile preview ----------
+
+  const showHospitalPreview = (): void => {
     if (!clinic) return showHospitalEditor();
-    heading("Doctors", `The doctors of ${clinic.name}. Each one appears on your hospital page and in Our Doctors.`);
-    showNav("doctors");
-    const row = (d: HospitalDoctor): string => `
-<li class="al-row">
-  <span class="al-pic">${d.photo ? photoImg(d.photo, { w: 96, h: 96, alt: "" }) : avatar}</span>
-  <div class="al-text"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.degrees].filter(Boolean).join(" · "))}${d.linked ? " · Joined by invitation" : ""}</span></div>
-  <div class="al-actions">${d.linked ? "" : `<button class="nav-pill" type="button" data-edit="${esc(d.id)}">Edit</button>`}<button class="nav-pill" type="button" data-remove="${esc(d.id)}">Remove</button></div>
-</li>`;
+    heading(clinic.name, `${clinic.kind} · ${clinic.area || "Dhaka"}`);
+    showNav("hospital");
+    updateBannerAndHeader();
+
+    const top = [...doctors]
+      .sort(
+        (a, b) =>
+          (b.rating ?? 0) - (a.rating ?? 0) ||
+          (b.reviews ?? 0) - (a.reviews ?? 0) ||
+          a.name.localeCompare(b.name),
+      )
+      .slice(0, 5);
+
     root.innerHTML = `
-      ${notice ? `<p class="auth-msg is-ok" role="status">${esc(notice)}</p>` : ""}
-      <p class="hsp-add"><button class="btn btn--solid btn--plain" type="button" data-add><span class="btn-inner"><span class="btn-text">Add a doctor</span></span></button></p>
-      <p class="auth-msg" id="hsp-msg" role="alert"></p>
-      ${doctors.length ? (() => {
-        const groups = new Map<string, HospitalDoctor[]>();
-        for (const d of doctors) {
-          const cats = [...new Set([d.specialty, ...d.treats].map((x) => x.trim()).filter(Boolean))];
-          for (const category of (cats.length ? cats : ["Other doctors"])) groups.set(category, [...(groups.get(category) ?? []), d]);
+      <div class="hsp-preview-wrap">
+        ${notice ? `<p class="auth-msg is-ok" role="status" style="margin-bottom:1.5rem;">${esc(notice)}</p>` : ""}
+
+        <!-- Modern Stat Cards Grid -->
+        <div class="hsp-stat-grid">
+          <div class="hsp-stat-card">
+            <div class="hsp-stat-icon">${icons.stethoscope}</div>
+            <div class="hsp-stat-val">${doctors.length}</div>
+            <div class="hsp-stat-lbl">Active Doctors</div>
+          </div>
+          <div class="hsp-stat-card">
+            <div class="hsp-stat-icon">${icons.star}</div>
+            <div class="hsp-stat-val">${clinicRating.count ? clinicRating.average.toFixed(1) : "New"}</div>
+            <div class="hsp-stat-lbl">${clinicRating.count ? `${clinicRating.count} Patient Reviews` : "No Reviews Yet"}</div>
+          </div>
+          <div class="hsp-stat-card">
+            <div class="hsp-stat-icon">${icons.hospital}</div>
+            <div class="hsp-stat-val">${esc(clinic.kind)}</div>
+            <div class="hsp-stat-lbl">${esc(clinic.area || "Dhaka")}</div>
+          </div>
+          <div class="hsp-stat-card">
+            <div class="hsp-stat-icon">${icons.phone}</div>
+            <div class="hsp-stat-val">${esc(clinic.phone || "Active")}</div>
+            <div class="hsp-stat-lbl">Emergency &amp; Desk</div>
+          </div>
+        </div>
+
+        <!-- Overview Card -->
+        <section class="profile-card-block">
+          <div class="pcb-head" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+            <div>
+              <p class="tag">Overview</p>
+              <h2>About ${esc(clinic.name)}</h2>
+            </div>
+            <button class="btn btn--solid btn--plain" type="button" data-manage style="padding:0.5rem 1.15rem; font-size:0.86rem;">
+              <span class="btn-inner"><span class="btn-text">Edit Details</span><span class="btn-icon">${icons.pen}</span></span>
+            </button>
+          </div>
+          <p class="hsp-about-text">${esc(clinic.about || "Hospital overview and detailed information have not been provided yet. Press Edit Details to complete your facility overview.")}</p>
+          <div class="hsp-facts-row">
+            <div class="hsp-fact-item">
+              <span class="hsp-fact-icon">${icons.hospital}</span>
+              <div><strong>Location</strong><span>${esc([clinic.address, clinic.area].filter(Boolean).join(", ")) || "Dhaka, Bangladesh"}</span></div>
+            </div>
+            ${
+              clinic.hours.length
+                ? `
+            <div class="hsp-fact-item">
+              <span class="hsp-fact-icon">${icons.clock}</span>
+              <div><strong>Opening Hours</strong><span>${esc(clinic.hours.join(" · "))}</span></div>
+            </div>`
+                : ""
+            }
+            ${
+              clinic.phone
+                ? `
+            <div class="hsp-fact-item">
+              <span class="hsp-fact-icon">${icons.phone}</span>
+              <div><strong>Direct Hotline</strong><span>${esc(clinic.phone)}</span></div>
+            </div>`
+                : ""
+            }
+          </div>
+        </section>
+
+        <!-- Services & Capabilities Card -->
+        ${
+          clinic.services.length || clinic.treatments.length
+            ? `
+        <section class="profile-card-block">
+          <div class="pcb-head">
+            <p class="tag">Clinical Capabilities</p>
+            <h2>Services &amp; Specialties</h2>
+          </div>
+          ${
+            clinic.services.length
+              ? `
+          <div style="margin-bottom: 1.5rem;">
+            <h3 class="hsp-subhead">Departments &amp; Services</h3>
+            <div class="hsp-tags-wrap">
+              ${clinic.services.map((s) => `<span class="hsp-tag-badge">${esc(s)}</span>`).join("")}
+            </div>
+          </div>`
+              : ""
+          }
+          ${
+            clinic.treatments.length
+              ? `
+          <div>
+            <h3 class="hsp-subhead">Procedures &amp; Treatments</h3>
+            <div class="hsp-tags-wrap">
+              ${clinic.treatments.map((t) => `<span class="hsp-tag-badge hsp-tag-badge--subtle">${esc(t)}</span>`).join("")}
+            </div>
+          </div>`
+              : ""
+          }
+        </section>`
+            : ""
         }
-        return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([category, list]) => `<section class="hsp-category"><h2>${esc(category)}</h2><ul class="al-list">${list.map(row).join("")}</ul></section>`).join("");
-      })() : `<p class="dr-empty">You have no doctors yet. Press Find doctors to invite doctors who are already on Daktarly, or Add a doctor to create one yourself.</p>`}
-      ${invites.length ? `<p class="doc-note">${invites.length} invitation${invites.length === 1 ? "" : "s"} waiting for a doctor's answer. See Find doctors.</p>` : ""}`;
+
+        <!-- Equipment & Guidelines Card -->
+        ${
+          clinic.advancements.length || clinic.limitations.length
+            ? `
+        <section class="profile-card-block">
+          <div class="pcb-head">
+            <p class="tag">Facility &amp; Guidelines</p>
+            <h2>Strengths &amp; Patient Guidelines</h2>
+          </div>
+          <div class="profile-grid-2">
+            ${
+              clinic.advancements.length
+                ? `
+            <div>
+              <h3 class="hsp-subhead">Key Equipment &amp; Strengths</h3>
+              <ul class="points">
+                ${clinic.advancements.map((a) => `<li>${esc(a)}</li>`).join("")}
+              </ul>
+            </div>`
+                : ""
+            }
+            ${
+              clinic.limitations.length
+                ? `
+            <div>
+              <h3 class="hsp-subhead">Things Patients Should Know</h3>
+              <ul class="points">
+                ${clinic.limitations.map((l) => `<li>${esc(l)}</li>`).join("")}
+              </ul>
+            </div>`
+                : ""
+            }
+          </div>
+        </section>`
+            : ""
+        }
+
+        <!-- Featured Doctors Section -->
+        <section class="profile-card-block">
+          <div class="pcb-head" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <div>
+              <p class="tag">Medical Team</p>
+              <h2>Doctors at ${esc(clinic.name)}</h2>
+              <p class="doc-note">Featured practitioners on your hospital directory</p>
+            </div>
+            <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+              <button class="nav-pill" type="button" data-more>Manage Doctors (${doctors.length})</button>
+              <button class="btn btn--solid btn--plain" type="button" data-add style="padding:0.5rem 1.1rem; font-size:0.86rem;">
+                <span class="btn-inner"><span class="btn-text">+ Add Doctor</span></span>
+              </button>
+            </div>
+          </div>
+          ${
+            top.length
+              ? `
+          <div class="hsp-doc-grid">
+            ${top.map(renderDoctorItem).join("")}
+          </div>`
+              : `<p class="dr-empty">No doctors listed yet. Add doctors or invite practitioners from Daktarly to feature them here.</p>`
+          }
+        </section>
+      </div>`;
+
     notice = "";
-    root.querySelector("[data-add]")!.addEventListener("click", () => showDoctorForm(null));
-    root.querySelectorAll<HTMLElement>("[data-edit]").forEach((b) => b.addEventListener("click", () => showDoctorForm(doctors.find((d) => d.id === b.dataset.edit) ?? null)));
+    root.querySelectorAll<HTMLElement>("[data-manage]").forEach((b) => b.addEventListener("click", showHospitalEditor));
+    root.querySelectorAll<HTMLElement>("[data-more]").forEach((b) => b.addEventListener("click", showDoctors));
+    root.querySelectorAll<HTMLElement>("[data-add]").forEach((b) => b.addEventListener("click", () => showDoctorForm(null)));
+    root.querySelectorAll<HTMLElement>("[data-edit]").forEach((b) =>
+      b.addEventListener("click", () => showDoctorForm(doctors.find((d) => d.id === b.dataset.edit) ?? null)),
+    );
     root.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach((b) =>
       b.addEventListener("click", async () => {
         const d = doctors.find((x) => x.id === b.dataset.remove);
@@ -156,11 +501,129 @@ export const initHospital = (): (() => void) => {
           await hospitalDoctorRemove(d.id);
           fresh();
           await load();
-          notice = `${d.name} was removed.`;
+          showTopToast(`${d.name} was removed`);
+          if (alive) showHospitalPreview();
+        } catch (e) {
+          b.disabled = false;
+          alert(e instanceof ApplyError ? e.message : "It could not be removed. Please try again.");
+        }
+      }),
+    );
+
+    void loadClinicSummaries()
+      .then((ratings) => {
+        if (!alive || !clinic) return;
+        clinicRating = ratings.get(clinic.id) ?? { average: 0, count: 0 };
+        const ratingPill = document.querySelector<HTMLElement>("#hsp-rating-pill");
+        if (ratingPill) {
+          ratingPill.innerHTML = `<span class="hsp-pill-icon">${icons.star}</span> ${clinicRating.count ? `${clinicRating.average.toFixed(1)} (${clinicRating.count})` : "New Partner"}`;
+        }
+      })
+      .catch(() => undefined);
+  };
+
+  // ---------- Doctors Tab ----------
+
+  const showDoctors = (): void => {
+    if (!clinic) return showHospitalEditor();
+    heading("Doctors", `The medical specialists of ${clinic.name}. Each doctor appears on your hospital page and in Our Doctors.`);
+    showNav("doctors");
+    updateBannerAndHeader();
+
+    root.innerHTML = `
+      <div class="profile-card-block">
+        <div class="pcb-head" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <p class="tag">Hospital Directory</p>
+            <h2>Listed Doctors (${doctors.length})</h2>
+            <p class="doc-note">Each doctor appears on your hospital's public profile and in Our Doctors for patient booking.</p>
+          </div>
+          <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+            <button class="nav-pill" type="button" data-find><span class="btn-icon" style="margin-right:0.35rem;">${icons.search}</span>Find &amp; Invite</button>
+            <button class="btn btn--solid btn--plain" type="button" data-add>
+              <span class="btn-inner"><span class="btn-text">+ Add a Doctor</span></span>
+            </button>
+          </div>
+        </div>
+
+        ${notice ? `<p class="auth-msg is-ok" role="status" style="margin-bottom:1rem;">${esc(notice)}</p>` : ""}
+        <p class="auth-msg" id="hsp-msg" role="alert"></p>
+
+        ${
+          invites.length
+            ? `
+        <div class="hsp-invites-banner">
+          <div class="hsp-ib-text">
+            <span class="hsp-ib-icon">${icons.clock}</span>
+            <span><strong>${invites.length} pending invitation${invites.length === 1 ? "" : "s"}</strong> awaiting doctor response</span>
+          </div>
+          <button class="nav-pill" type="button" data-find>Review Invitations</button>
+        </div>`
+            : ""
+        }
+
+        ${
+          doctors.length
+            ? (() => {
+                const groups = new Map<string, HospitalDoctor[]>();
+                for (const d of doctors) {
+                  const cats = [...new Set([d.specialty, ...d.treats].map((x) => x.trim()).filter(Boolean))];
+                  for (const category of cats.length ? cats : ["Other doctors"])
+                    groups.set(category, [...(groups.get(category) ?? []), d]);
+                }
+                return [...groups.entries()]
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(
+                    ([category, list]) => `
+                  <div class="hsp-category-group">
+                    <h3 class="hsp-cat-heading">${esc(category)} <span class="hsp-cat-count">(${list.length})</span></h3>
+                    <div class="hsp-doc-grid">
+                      ${list.map(renderDoctorItem).join("")}
+                    </div>
+                  </div>
+                `,
+                  )
+                  .join("");
+              })()
+            : `
+          <div class="hsp-empty-state">
+            <div class="hsp-empty-icon">${icons.stethoscope}</div>
+            <h3>No Doctors Added Yet</h3>
+            <p>Invite doctors who are already registered on Daktarly, or add and configure a new doctor profile directly.</p>
+            <div style="display:flex; gap:0.75rem; justify-content:center; margin-top:1.25rem;">
+              <button class="btn btn--solid btn--plain" type="button" data-add><span class="btn-inner"><span class="btn-text">Add a Doctor</span></span></button>
+              <button class="nav-pill" type="button" data-find>Find &amp; Invite</button>
+            </div>
+          </div>
+        `
+        }
+      </div>`;
+
+    notice = "";
+    root.querySelector("[data-add]")?.addEventListener("click", () => showDoctorForm(null));
+    root.querySelectorAll<HTMLElement>("[data-find]").forEach((b) => b.addEventListener("click", () => showFind()));
+    root.querySelectorAll<HTMLElement>("[data-edit]").forEach((b) =>
+      b.addEventListener("click", () => showDoctorForm(doctors.find((d) => d.id === b.dataset.edit) ?? null)),
+    );
+    root.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const d = doctors.find((x) => x.id === b.dataset.remove);
+        if (!d) return;
+        const ask = d.linked
+          ? `Remove ${d.name} from your hospital? They stay on Daktarly with their own profile, but are no longer listed under your hospital.`
+          : `Remove ${d.name} from your hospital? Their page is deleted and patients can no longer book them.`;
+        if (!window.confirm(ask)) return;
+        b.disabled = true;
+        try {
+          await hospitalDoctorRemove(d.id);
+          fresh();
+          await load();
+          showTopToast(`${d.name} was removed`);
           if (alive) showDoctors();
         } catch (e) {
           b.disabled = false;
-          root.querySelector<HTMLElement>("#hsp-msg")!.textContent = e instanceof ApplyError ? e.message : "It could not be removed. Please try again.";
+          root.querySelector<HTMLElement>("#hsp-msg")!.textContent =
+            e instanceof ApplyError ? e.message : "It could not be removed. Please try again.";
         }
       }),
     );
@@ -170,106 +633,134 @@ export const initHospital = (): (() => void) => {
 
   const showFind = (): void => {
     if (!clinic) return showHospitalEditor();
-    heading("Find doctors", "Search doctors who are already on Daktarly. When you invite one, they get an email and decide for themselves.");
+    heading("Find doctors", "Search certified doctors on Daktarly. When you invite one, they receive an invitation to join your hospital network.");
     showNav("find");
-    const waitingRow = (i: SentInvite): string => `
-<li class="al-row">
-  <div class="al-text"><strong>${esc(i.doctorName)}</strong><span>Invitation sent. Waiting for the doctor's answer.</span></div>
-  <div class="al-actions"><button class="nav-pill" type="button" data-cancel="${esc(i.doctorId)}">Cancel</button></div>
-</li>`;
+    updateBannerAndHeader();
+
     root.innerHTML = `
-      ${notice ? `<p class="auth-msg is-ok" role="status">${esc(notice)}</p>` : ""}
-      <p class="hsp-add"><button class="btn btn--solid btn--plain" type="button" id="hsp-open-search"><span class="btn-inner"><span class="btn-text">Search doctors</span></span></button></p>
-      <p class="auth-msg" id="hsp-msg" role="alert"></p>
-      <div id="hsp-results"></div>
-      ${invites.length ? `<h2 class="hsp-sub">Waiting for an answer</h2><ul class="al-list">${invites.map(waitingRow).join("")}</ul>` : ""}`;
+      <div class="profile-card-block">
+        <div class="pcb-head">
+          <p class="tag">Network Expansion</p>
+          <h2>Find &amp; Invite Doctors</h2>
+          <p class="doc-note">Enter a doctor's name, specialty, or qualification to find verified practitioners.</p>
+        </div>
+
+        ${notice ? `<p class="auth-msg is-ok" role="status" style="margin-bottom:1rem;">${esc(notice)}</p>` : ""}
+        <p class="auth-msg" id="hsp-msg" role="alert"></p>
+
+        <div class="hsp-search-bar-wrap">
+          <span class="hsp-sb-icon">${icons.search}</span>
+          <input id="hsp-find-input" type="text" class="hsp-sb-input" placeholder="Search by doctor name, specialty, degrees, or area..." autocomplete="off" />
+        </div>
+
+        <div id="hsp-find-results" class="hsp-find-results"></div>
+
+        ${
+          invites.length
+            ? `
+        <div class="hsp-pending-section">
+          <h3 class="hsp-cat-heading" style="margin-top:2.5rem;">Sent Invitations Awaiting Approval (${invites.length})</h3>
+          <div class="hsp-doc-grid">
+            ${invites
+              .map(
+                (i) => `
+              <div class="hsp-doctor-card hsp-doctor-card--invite">
+                <div class="hsp-dc-avatar"><span class="hsp-avatar-inner">${icons.user}</span></div>
+                <div class="hsp-dc-info">
+                  <strong class="hsp-dc-name">${esc(i.doctorName)}</strong>
+                  <p class="hsp-dc-deg" style="color:var(--accent);">Invitation sent · Waiting for doctor's response</p>
+                </div>
+                <div class="hsp-dc-actions">
+                  <button class="nav-pill nav-pill--danger" type="button" data-cancel="${esc(i.doctorId)}">Cancel Invitation</button>
+                </div>
+              </div>
+            `,
+              )
+              .join("")}
+          </div>
+        </div>`
+            : ""
+        }
+      </div>`;
+
     notice = "";
     const msg = root.querySelector<HTMLElement>("#hsp-msg")!;
-    const out = root.querySelector<HTMLElement>("#hsp-results")!;
-    let input: HTMLInputElement | null = null;
+    const out = root.querySelector<HTMLElement>("#hsp-find-results")!;
+    const input = root.querySelector<HTMLInputElement>("#hsp-find-input")!;
     const say = (t: string): void => void (msg.textContent = t);
     let found: FoundDoctor[] = [];
 
-    const card = (d: FoundDoctor): string => `
-<li class="al-row">
-  <span class="al-pic">${d.photo ? photoImg(d.photo, { w: 96, h: 96, alt: "" }) : avatar}</span>
-  <div class="al-text"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.degrees, d.experience ? `${d.experience} years` : ""].filter(Boolean).join(" · "))}</span><span>${esc([d.hospital, d.area].filter(Boolean).join(", "))}</span></div>
-  <div class="al-actions">
-    <a class="nav-pill" href="#/doctor/${esc(d.id)}">View profile</a>
-    <button class="nav-pill" type="button" data-invite="${esc(d.id)}"${d.invited ? " disabled" : ""}>${d.invited ? "Invited" : "Invite"}</button>
-  </div>
-</li>`;
+    const foundCard = (d: FoundDoctor): string => `
+      <div class="hsp-doctor-card">
+        <div class="hsp-dc-avatar">
+          ${d.photo ? photoImg(d.photo, { w: 84, h: 84, alt: d.name }) : avatar}
+        </div>
+        <div class="hsp-dc-info">
+          <div class="hsp-dc-top">
+            <strong class="hsp-dc-name">${esc(d.name)}</strong>
+            ${d.specialty ? `<span class="doc-spec-badge">${esc(d.specialty)}</span>` : ""}
+          </div>
+          <p class="hsp-dc-deg">${esc([d.degrees, d.experience ? `${d.experience} years experience` : ""].filter(Boolean).join(" · "))}</p>
+          <p class="hsp-dc-deg" style="margin-top:0.15rem;">${esc([d.hospital, d.area].filter(Boolean).join(", "))}</p>
+        </div>
+        <div class="hsp-dc-actions">
+          <a class="nav-pill" href="#/doctor/${esc(d.id)}" target="_blank" rel="noopener">View profile</a>
+          <button class="btn btn--solid btn--plain" type="button" data-invite="${esc(d.id)}"${d.invited ? " disabled" : ""} style="padding:0.45rem 1rem; font-size:0.84rem;">
+            <span class="btn-inner"><span class="btn-text">${d.invited ? "Invited" : "Invite to Hospital"}</span></span>
+          </button>
+        </div>
+      </div>`;
+
     const paint = (): void => {
-      out.innerHTML = found.length ? `<ul class="al-list">${found.map(card).join("")}</ul>` : "";
+      out.innerHTML = found.length ? `<div class="hsp-doc-grid">${found.map(foundCard).join("")}</div>` : "";
     };
 
     let request = 0;
     const searchLive = async (): Promise<void> => {
-      if (!input) return;
       const q = input.value.trim();
       const ticket = ++request;
-      if (q.length < 2) { found = []; out.innerHTML = ""; say(q ? "Type at least two letters to search." : ""); return; }
+      if (q.length < 2) {
+        found = [];
+        out.innerHTML = "";
+        say(q ? "Type at least two letters to search doctors." : "");
+        return;
+      }
       say("");
-      out.innerHTML = `<p class="dr-empty">Searching…</p>`;
+      out.innerHTML = `<p class="dr-empty">Searching doctors across Daktarly…</p>`;
       try {
         const result = await hospitalFindDoctors(q);
         if (!alive || ticket !== request) return;
         found = result;
-        if (!found.length) out.innerHTML = `<p class="dr-empty">No doctor matched. Doctors must have joined Daktarly and saved their profile first.</p>`;
-        else paint();
+        if (!found.length) {
+          out.innerHTML = `<p class="dr-empty">No registered doctor matched "${esc(q)}". Doctors must have created their Daktarly profile first.</p>`;
+        } else {
+          paint();
+        }
       } catch (err) {
         if (ticket !== request) return;
         out.innerHTML = "";
-        say(err instanceof ApplyError ? err.message : "The search did not work. Please try again.");
+        say(err instanceof ApplyError ? err.message : "The search could not be completed. Please try again.");
       }
     };
-    const openSearch = (): void => {
-      if (root.querySelector(".hsp-search-overlay")) return;
-      const overlay = document.createElement("div");
-      overlay.className = "hsp-search-overlay";
-      overlay.innerHTML = `<div class="hsp-search-dialog" role="dialog" aria-modal="true" aria-label="Doctor search"><button class="hsp-search-close" type="button" aria-label="Close search">×</button><h2>Find a doctor</h2><p>Enter a doctor's name, specialty or degree. Results update as you type.</p><div class="field"><label class="field-label" for="hsp-q">Doctor's name, specialty or degree</label><input id="hsp-q" type="text" autocomplete="off" placeholder="For example, Rahman or Cardiology" /></div><div class="hsp-search-results"></div></div>`;
-      document.body.append(overlay);
-      const searchInput = overlay.querySelector<HTMLInputElement>("#hsp-q")!;
-      input = searchInput;
-      const results = overlay.querySelector<HTMLElement>(".hsp-search-results")!;
-      results.append(out); // keep the real result nodes so Invite and profile links keep their handlers
-      const close = (): void => { root.querySelector("#hsp-results")?.append(out); overlay.remove(); };
-      let debounce = 0;
-      searchInput.addEventListener("input", () => {
-        window.clearTimeout(debounce);
-        debounce = window.setTimeout(() => void searchLive(), 220);
-      });
-      results.addEventListener("click", (event) => { if ((event.target as HTMLElement).closest('a[href^="#/doctor/"]')) { restoredFindQuery = searchInput.value; restoreFindSearch = true; close(); } });
-      overlay.querySelector(".hsp-search-close")!.addEventListener("click", close);
-      overlay.addEventListener("click", (event) => { if (event.target === overlay) close(); });
-      searchInput.focus();
-    };
-    root.querySelector<HTMLButtonElement>("#hsp-open-search")!.addEventListener("click", openSearch);
-    if (restoreFindSearch) {
-      const query = restoredFindQuery;
-      restoreFindSearch = false;
-      openSearch();
-      const searchInput = document.querySelector<HTMLInputElement>(".hsp-search-overlay #hsp-q");
-      if (searchInput) {
-        input = searchInput;
-        searchInput.value = query;
-        if (query.trim()) void searchLive();
-      }
-    }
+
+    let debounce = 0;
+    input.addEventListener("input", () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => void searchLive(), 220);
+    });
 
     out.addEventListener("click", async (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-invite]");
       if (!b || b.disabled) return;
       const d = found.find((x) => x.id === b.dataset.invite);
       if (!d) return;
-      if (!window.confirm(`Invite ${d.name}? They will get an email and appear on your list only if they approve.`)) return;
+      if (!window.confirm(`Invite Dr. ${d.name} to join ${clinic!.name}? They will receive an email and appear on your list once approved.`)) return;
       b.disabled = true;
       say("");
       try {
         await hospitalInvite(d.id);
         await load();
-        notice = `Invitation sent to ${d.name}. They will appear on your list once they approve.`;
-        document.querySelector(".hsp-search-overlay")?.remove();
+        showTopToast(`Invitation sent to Dr. ${d.name}`);
         if (alive) showFind();
       } catch (err) {
         b.disabled = false;
@@ -283,7 +774,7 @@ export const initHospital = (): (() => void) => {
         try {
           await hospitalInviteCancel(b.dataset.cancel!);
           await load();
-          notice = "The invitation was cancelled.";
+          showTopToast("The invitation was cancelled");
           if (alive) showFind();
         } catch (err) {
           b.disabled = false;
@@ -291,64 +782,90 @@ export const initHospital = (): (() => void) => {
         }
       }),
     );
+
+    input.focus();
   };
+
+  // ---------- Doctor Editor / Creator Form ----------
 
   const showDoctorForm = (d: HospitalDoctor | null): void => {
     const p = d ?? blankDoctor();
     const editing = Boolean(d);
-    heading(editing ? "Edit doctor" : "Add a doctor", "These details are what patients see on the doctor's page.");
+    heading(editing ? "Edit Doctor" : "Add a Doctor", "These details are what patients see on the doctor's booking page.");
     showNav("none");
     let blob: Blob | null = null;
     let preview = p.photo;
+
     root.innerHTML = `
     <form class="stf-form" id="hsp-form" novalidate>
-      ${bar(
-        "Photo",
-        "Optional. Without a photo, a neutral picture is shown.",
-        `<div class="stf-photo">
-           <div class="avatar avatar--lg" id="hsp-avatar"></div>
-           <div class="stf-photo-actions">
-             <button class="nav-pill" type="button" id="hsp-pick">Choose a photo</button>
-             <button class="nav-pill" type="button" id="hsp-nophoto" hidden>Remove photo</button>
-           </div>
-           <input id="hsp-file" type="file" accept="image/*" hidden />
-         </div>`,
-      )}
-      ${bar(
-        "About the doctor",
-        "What patients read on the doctor's page.",
-        `<div class="apply-grid">
-           ${field("Full name", "name", p.name, 'autocomplete="off"')}
-           ${field("Specialty", "specialty", p.specialty, 'placeholder="for example Cardiology"')}
-           ${field("Degrees", "degrees", p.degrees, 'placeholder="for example MBBS, FCPS (Medicine)"')}
-           <div class="field"><label class="field-label" for="hsp-experience">Years of experience</label><input id="hsp-experience" name="experience" type="number" min="0" max="70" step="1" value="${esc(p.experience || "")}" inputmode="numeric" /></div>
-         </div>
-         ${textarea("Short description (shown on the doctor's card)", "about", p.about, 2, 'maxlength="240"')}
-         ${textarea("In the doctor's own words (optional)", "bio", p.bio, 5, 'maxlength="1500"')}
-         ${field("What the doctor treats", "treats", p.treats.join(", "), 'placeholder="Separate with commas, for example Asthma, Allergies"')}`,
-      )}
-      ${bar(
-        "Fees",
-        "The fee is paid at the hospital.",
-        `<div class="apply-grid">
-           <div class="field"><label class="field-label" for="hsp-fee">Consultation fee (৳)</label><input id="hsp-fee" name="fee" type="number" min="0" max="100000" step="1" value="${esc(p.fee || "")}" inputmode="numeric" /></div>
-           <div class="field"><label class="field-label" for="hsp-feeFollowUp">Follow-up fee (৳, optional)</label><input id="hsp-feeFollowUp" name="feeFollowUp" type="number" min="0" max="100000" step="1" value="${esc(p.feeFollowUp || "")}" inputmode="numeric" /></div>
-           <div class="field"><label class="field-label" for="hsp-followUpDays">Follow-up period (days)</label><input id="hsp-followUpDays" name="followUpDays" type="number" min="1" max="90" step="1" value="${esc(p.followUpDays || 15)}" inputmode="numeric" /></div>
-         </div>`,
-      )}
-      ${bar(
-        "When the doctor sees patients",
-        "Choose the days and sessions, and how many patients one session takes.",
-        `<p class="field-label">Days</p>
-         ${checks("days", DAYS.map((n, i) => ({ value: String(i), label: n })), p.days)}
-         <p class="field-label">Sessions</p>
-         ${checks("slots", SLOT_KEYS.map((k) => ({ value: k, label: slotLabels[k as keyof typeof slotLabels] ?? k })), p.slots)}
-         <div class="apply-grid"><div class="field"><label class="field-label" for="hsp-capacity">Patients per session</label><input id="hsp-capacity" name="capacity" type="number" min="1" max="100" step="1" value="${esc(p.capacity || 20)}" inputmode="numeric" /></div></div>`,
-        true,
-      )}
+      <!-- Photo Card -->
+      <section class="profile-card-block">
+        <div class="pcb-head">
+          <p class="tag">Identity</p>
+          <h2>Doctor Photo</h2>
+          <p class="doc-note">Professional portrait shown on the doctor's public profile.</p>
+        </div>
+        <div class="stf-photo">
+          <div class="avatar avatar--lg" id="hsp-avatar" style="width:100px; height:100px; border-radius:50%; overflow:hidden; border:2px solid rgba(63,90,75,0.2);"></div>
+          <div class="stf-photo-actions">
+            <button class="nav-pill" type="button" id="hsp-pick">Choose a photo</button>
+            <button class="nav-pill nav-pill--danger" type="button" id="hsp-nophoto" hidden>Remove photo</button>
+          </div>
+          <input id="hsp-file" type="file" accept="image/*" hidden />
+        </div>
+      </section>
+
+      <!-- Details Card -->
+      <section class="profile-card-block">
+        <div class="pcb-head">
+          <p class="tag">Profile Information</p>
+          <h2>About the Doctor</h2>
+        </div>
+        <div class="apply-grid">
+          ${field("Full name", "name", p.name, 'autocomplete="off" placeholder="Dr. Full Name"')}
+          ${field("Specialty", "specialty", p.specialty, 'placeholder="e.g. Cardiology, Neurology"')}
+          ${field("Degrees & Qualifications", "degrees", p.degrees, 'placeholder="e.g. MBBS, FCPS, MD"')}
+          <div class="field"><label class="field-label" for="hsp-experience">Years of Experience</label><input id="hsp-experience" name="experience" type="number" min="0" max="70" step="1" value="${esc(p.experience || "")}" inputmode="numeric" /></div>
+        </div>
+        ${textarea("Short summary (shown on the doctor's preview card)", "about", p.about, 2, 'maxlength="240"')}
+        ${textarea("Detailed biography & background (optional)", "bio", p.bio, 4, 'maxlength="1500"')}
+        ${field("Conditions and treatments", "treats", p.treats.join(", "), 'placeholder="Separate with commas, e.g. Hypertension, Heart Disease"')}
+      </section>
+
+      <!-- Fees Card -->
+      <section class="profile-card-block">
+        <div class="pcb-head">
+          <p class="tag">Pricing</p>
+          <h2>Consultation &amp; Follow-up Fees</h2>
+        </div>
+        <div class="apply-grid">
+          <div class="field"><label class="field-label" for="hsp-fee">Consultation Fee (৳)</label><input id="hsp-fee" name="fee" type="number" min="0" max="100000" step="1" value="${esc(p.fee || "")}" inputmode="numeric" /></div>
+          <div class="field"><label class="field-label" for="hsp-feeFollowUp">Follow-up Fee (৳, optional)</label><input id="hsp-feeFollowUp" name="feeFollowUp" type="number" min="0" max="100000" step="1" value="${esc(p.feeFollowUp || "")}" inputmode="numeric" /></div>
+          <div class="field"><label class="field-label" for="hsp-followUpDays">Follow-up Window (days)</label><input id="hsp-followUpDays" name="followUpDays" type="number" min="1" max="90" step="1" value="${esc(p.followUpDays || 15)}" inputmode="numeric" /></div>
+        </div>
+      </section>
+
+      <!-- Schedule Card -->
+      <section class="profile-card-block">
+        <div class="pcb-head">
+          <p class="tag">Schedule</p>
+          <h2>Visiting Days &amp; Sessions</h2>
+        </div>
+        <p class="field-label" style="font-weight:700; margin-bottom:0.6rem;">Visiting Days</p>
+        ${checks("days", DAYS.map((n, i) => ({ value: String(i), label: n })), p.days)}
+        <p class="field-label" style="font-weight:700; margin-top:1.25rem; margin-bottom:0.6rem;">Sessions</p>
+        ${checks("slots", SLOT_KEYS.map((k) => ({ value: k, label: slotLabels[k as keyof typeof slotLabels] ?? k })), p.slots)}
+        <div class="apply-grid" style="margin-top:1.25rem;">
+          <div class="field"><label class="field-label" for="hsp-capacity">Patients Per Session</label><input id="hsp-capacity" name="capacity" type="number" min="1" max="100" step="1" value="${esc(p.capacity || 20)}" inputmode="numeric" /></div>
+        </div>
+      </section>
+
       <p class="auth-msg" id="hsp-msg" role="alert"></p>
-      <div class="svc-actions">
-        <button class="btn btn--solid btn--plain" type="submit" id="hsp-save"><span class="btn-inner"><span class="btn-text">${editing ? "Save changes" : "Add doctor"}</span></span></button>
+
+      <div class="profile-actions-bar" style="display:flex; gap:0.85rem; align-items:center;">
+        <button class="btn btn--solid btn--plain" type="submit" id="hsp-save">
+          <span class="btn-inner"><span class="btn-text">${editing ? "Save Changes" : "Add Doctor"}</span></span>
+        </button>
         <button class="nav-pill" type="button" id="hsp-cancel">Cancel</button>
       </div>
     </form>`;
@@ -361,20 +878,27 @@ export const initHospital = (): (() => void) => {
     const file = root.querySelector<HTMLInputElement>("#hsp-file")!;
     const say = (t: string): void => void (msg.textContent = t);
     const val = (n: string): string => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
-    const many = (n: string): string[] => Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${n}"]:checked`)).map((i) => i.value);
+    const many = (n: string): string[] =>
+      Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${n}"]:checked`)).map((i) => i.value);
 
     const paint = (): void => {
-      box.innerHTML = preview ? (blob ? `<img src="${esc(preview)}" alt="Doctor photo" />` : photoImg(preview, { w: 144, h: 144, alt: "Doctor photo" })) : avatar;
+      box.innerHTML = preview
+        ? blob
+          ? `<img src="${esc(preview)}" alt="Doctor photo" style="width:100%;height:100%;object-fit:cover;" />`
+          : photoImg(preview, { w: 144, h: 144, alt: "Doctor photo" })
+        : avatar;
       pick.textContent = preview ? "Change photo" : "Choose a photo";
       none.hidden = !preview;
     };
     paint();
+
     pick.addEventListener("click", () => file.click());
     none.addEventListener("click", () => {
       blob = null;
       preview = "";
       paint();
     });
+
     file.addEventListener("change", async () => {
       const f = file.files?.[0];
       file.value = "";
@@ -383,8 +907,8 @@ export const initHospital = (): (() => void) => {
         const croppedUrl = await openCropper({
           file: f,
           aspectRatio: 1,
-          title: "Crop Hospital Logo / Picture",
-          shape: "rect",
+          title: "Crop Doctor Photo",
+          shape: "circle",
         });
         if (!croppedUrl) return;
         const res = await fetch(croppedUrl);
@@ -397,9 +921,10 @@ export const initHospital = (): (() => void) => {
         say("");
         paint();
       } catch (e) {
-        say(e instanceof Error ? e.message : "Could not use that picture.");
+        say(e instanceof Error ? e.message : "Could not process that picture.");
       }
     });
+
     root.querySelector("#hsp-cancel")!.addEventListener("click", () => showDoctors());
 
     let saving = false;
@@ -413,7 +938,10 @@ export const initHospital = (): (() => void) => {
         experience: Number(val("experience") || 0),
         about: val("about"),
         bio: val("bio"),
-        treats: val("treats").split(",").map((t) => t.trim()).filter(Boolean),
+        treats: val("treats")
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
         hospital: clinic?.name ?? "",
         area: clinic?.area ?? "",
         fee: Number(val("fee") || 0),
@@ -424,6 +952,10 @@ export const initHospital = (): (() => void) => {
         capacity: Number(val("capacity") || 20),
         photo: blob ? "" : preview,
       };
+
+      if (!data.name) return say("Please enter the doctor's full name.");
+      if (!data.specialty) return say("Please enter the doctor's specialty.");
+
       saving = true;
       const button = root.querySelector<HTMLButtonElement>("#hsp-save")!;
       button.disabled = true;
@@ -433,98 +965,117 @@ export const initHospital = (): (() => void) => {
         await hospitalDoctorSave(data, p.id);
         fresh();
         await load();
-        notice = editing ? "Saved. The doctor's page is updated." : `${data.name} was added. The doctor now appears on your hospital page and in Our Doctors.`;
+        showTopToast(editing ? "Doctor details updated" : `Dr. ${data.name} added successfully`);
         if (alive) showDoctors();
       } catch (err) {
-        say(err instanceof UploadNetworkError ? "The photo could not be uploaded. Check your connection and try again." : err instanceof ApplyError || err instanceof Error ? err.message : "Something went wrong. Please try again.");
+        say(
+          err instanceof UploadNetworkError
+            ? "The photo could not be uploaded. Check your connection and try again."
+            : err instanceof ApplyError || err instanceof Error
+              ? err.message
+              : "Something went wrong. Please try again.",
+        );
         button.disabled = false;
       } finally {
         saving = false;
       }
     });
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // ---------- Read-only hospital profile preview ----------
-
-  const showHospitalPreview = (): void => {
-    if (!clinic) return showHospitalEditor();
-    heading(clinic.name, `${clinic.kind} · ${clinic.area || "Dhaka"}`);
-    showNav("hospital");
-    const top = [...doctors].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviews ?? 0) - (a.reviews ?? 0) || a.name.localeCompare(b.name)).slice(0, 5);
-    const doctorRow = (d: HospitalDoctor): string => `<li class="al-row"><span class="al-pic">${d.photo ? photoImg(d.photo, { w: 96, h: 96, alt: "" }) : avatar}</span><div class="al-text"><strong>${esc(d.name)}</strong><span>${esc([d.specialty, d.degrees].filter(Boolean).join(" · "))}</span><span>${d.rating ? `★ ${d.rating.toFixed(1)} · ${d.reviews ?? 0} reviews` : "No ratings yet"}</span></div><a class="nav-pill" href="#/doctor/${esc(d.id)}">View profile</a></li>`;
-    root.innerHTML = `
-      <section class="hsp-profile-hero">
-        <div class="hsp-profile-photo">${clinic.photo ? photoImg(clinic.photo, { w: 720, h: 480, alt: `${clinic.name} building` }) : avatar}</div>
-        <div class="hsp-profile-copy"><p class="cl-kind">${esc(clinic.kind)}</p><h2>${esc(clinic.name)}</h2><p>${esc([clinic.address, clinic.area].filter(Boolean).join(" · "))}</p><div class="hsp-rating"><strong>${clinicRating.count ? clinicRating.average.toFixed(1) : "New"}</strong><span>${clinicRating.count ? `${clinicRating.count} patient ${clinicRating.count === 1 ? "review" : "reviews"}` : "No patient ratings yet"}</span></div><button class="nav-pill" type="button" data-manage>Manage hospital profile</button></div>
-      </section>
-      <section class="hsp-preview-section"><h2>About the hospital</h2><p>${esc(clinic.about || "Hospital information has not been added yet.")}</p><div class="hsp-preview-facts">${clinic.phone ? `<p><strong>Phone</strong> ${esc(clinic.phone)}</p>` : ""}${clinic.hours.map((h) => `<p><strong>Hours</strong> ${esc(h)}</p>`).join("")}</div></section>
-      ${clinic.services.length ? `<section class="hsp-preview-section"><h2>Services</h2><ul class="points">${clinic.services.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
-      ${clinic.treatments.length ? `<section class="hsp-preview-section"><h2>Treatments</h2><ul class="points">${clinic.treatments.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
-      ${clinic.advancements.length ? `<section class="hsp-preview-section"><h2>Equipment and strengths</h2><ul class="points">${clinic.advancements.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
-      ${clinic.limitations.length ? `<section class="hsp-preview-section"><h2>Things patients should know</h2><ul class="points">${clinic.limitations.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
-      <section class="hsp-preview-section"><div class="hsp-preview-heading"><div><h2>Top 5 doctors at ${esc(clinic.name)}</h2><p>Highly rated doctors listed by your hospital</p></div><button class="nav-pill" type="button" data-more>See all doctors</button></div>${top.length ? `<ul class="al-list">${top.map(doctorRow).join("")}</ul>` : `<p class="dr-empty">No doctors are listed yet. Add doctors to feature them here.</p>`}</section>
-      ${doctors.length > 5 ? `<section class="hsp-preview-section"><h2>Other doctors</h2><ul class="al-list">${doctors.filter((d) => !top.some((t) => t.id === d.id)).map(doctorRow).join("")}</ul></section>` : ""}
-      <section class="hsp-preview-section"><h2>More about our doctors</h2><p>Browse the complete list of doctors by specialty and treatment category in the Doctors space.</p><button class="nav-pill" type="button" data-more>Explore doctors</button></section>`;
-    root.querySelectorAll<HTMLElement>("[data-manage]").forEach((b) => b.addEventListener("click", showHospitalEditor));
-    root.querySelectorAll<HTMLElement>("[data-more]").forEach((b) => b.addEventListener("click", showDoctors));
-    void loadClinicSummaries().then((ratings) => { if (!alive) return; clinicRating = ratings.get(clinic!.id) ?? { average: 0, count: 0 }; const rating = root.querySelector<HTMLElement>(".hsp-rating"); if (rating) rating.innerHTML = `<strong>${clinicRating.count ? clinicRating.average.toFixed(1) : "New"}</strong><span>${clinicRating.count ? `${clinicRating.count} patient ${clinicRating.count === 1 ? "review" : "reviews"}` : "No patient ratings yet"}</span>`; }).catch(() => undefined);
-  };
-
-  // ---------- The hospital's own editable admin panel ----------
+  // ---------- Hospital Editor Form ----------
 
   const showHospitalEditor = (): void => {
     const setup = !clinic;
     const c: HospitalForm = clinic ?? {
-      name: defaults.name, kind: "Hospital", area: "", address: "", phone: defaults.phone, hours: [], about: "",
-      services: [], treatments: [], advancements: [], limitations: [], photo: "",
+      name: defaults.name,
+      kind: "Hospital",
+      area: "",
+      address: "",
+      phone: defaults.phone,
+      hours: [],
+      about: "",
+      services: [],
+      treatments: [],
+      advancements: [],
+      limitations: [],
+      photo: "",
     };
-    heading(setup ? "Set up your hospital" : "Hospital admin panel", setup ? "Fill in your details first. Then you can add your doctors." : "Manage the public hospital profile and its details.");
-    showNav(setup ? "none" : "hospital");
+
+    heading(
+      setup ? "Set up your hospital" : "Edit Hospital Details",
+      setup
+        ? "Fill in your hospital details first to begin adding your medical staff."
+        : "Manage your hospital profile, contact details, services, and facility overview.",
+    );
+    showNav(setup ? "none" : "editor");
+    updateBannerAndHeader();
+
     let blob: Blob | null = null;
     let preview = c.photo;
-    root.innerHTML = `
-    ${notice ? `<p class="auth-msg is-ok" role="status">${esc(notice)}</p>` : ""}
-    <form class="stf-form" id="hsp-form" novalidate>
-      ${bar(
-        "Picture",
-        "Optional. A photo of the building.",
-        `<div class="stf-photo">
-           <div class="avatar avatar--lg" id="hsp-avatar"></div>
-           <div class="stf-photo-actions">
-             <button class="nav-pill" type="button" id="hsp-pick">Choose a picture</button>
-             <button class="nav-pill" type="button" id="hsp-nophoto" hidden>Remove picture</button>
-           </div>
-           <input id="hsp-file" type="file" accept="image/*" hidden />
-         </div>`,
-      )}
-      ${bar(
-        "Details",
-        "Patients use these to find and reach you.",
-        `<div class="apply-grid">
-           ${field("Name", "name", c.name)}
-           <div class="field"><label class="field-label" for="hsp-kind">Type</label><select id="hsp-kind" name="kind"><option${c.kind === "Hospital" ? " selected" : ""}>Hospital</option><option${c.kind === "Clinic" ? " selected" : ""}>Clinic</option></select></div>
-           <div class="field"><label class="field-label" for="hsp-area">Area</label><select id="hsp-area" name="area"><option value="">Select your area</option>${places.map((a) => `<option${a === c.area ? " selected" : ""}>${esc(a)}</option>`).join("")}</select></div>
-           ${field("Phone", "phone", c.phone, 'autocomplete="tel"')}
-         </div>
-         ${field("Address", "address", c.address)}
-         ${textarea("Opening hours (one line each, for example Saturday to Thursday: 9 am to 9 pm)", "hours", c.hours.join("\n"), 3)}
-         ${textarea("About the hospital", "about", c.about, 5, 'maxlength="1500"')}`,
-      )}
-      ${bar(
-        "Services and strengths",
-        "One item on each line. All optional.",
-        `${textarea("Services", "services", c.services.join("\n"), 4)}
-         ${textarea("Treatments and procedures", "treatments", c.treatments.join("\n"), 4)}
-         ${textarea("Modern equipment and strengths", "advancements", c.advancements.join("\n"), 4)}
-         ${textarea("Things patients should know", "limitations", c.limitations.join("\n"), 3)}`,
-        true,
-      )}
-      <p class="auth-msg" id="hsp-msg" role="alert"></p>
-      <div class="svc-actions"><button class="btn btn--solid btn--plain" type="submit" id="hsp-save"><span class="btn-inner"><span class="btn-text">${setup ? "Save and continue" : "Save changes"}</span></span></button></div>
-    </form>`;
-    notice = "";
 
+    root.innerHTML = `
+    ${notice ? `<p class="auth-msg is-ok" role="status" style="margin-bottom:1rem;">${esc(notice)}</p>` : ""}
+    <form class="stf-form" id="hsp-form" novalidate>
+      <!-- Identity & Logo Card -->
+      <section class="profile-card-block">
+        <div class="pcb-head">
+          <p class="tag">Hospital Identity</p>
+          <h2>Facility Details &amp; Logo</h2>
+          <p class="doc-note">Patients use this information to reach and locate your hospital.</p>
+        </div>
+        <div class="stf-photo" style="margin-bottom:1.5rem;">
+          <div class="avatar avatar--lg" id="hsp-avatar" style="width:100px; height:100px; border-radius:24px; overflow:hidden; border:2px solid rgba(63,90,75,0.2);"></div>
+          <div class="stf-photo-actions">
+            <button class="nav-pill" type="button" id="hsp-pick">Choose a picture</button>
+            <button class="nav-pill nav-pill--danger" type="button" id="hsp-nophoto" hidden>Remove picture</button>
+          </div>
+          <input id="hsp-file" type="file" accept="image/*" hidden />
+        </div>
+
+        <div class="apply-grid">
+          ${field("Hospital Name", "name", c.name)}
+          <div class="field"><label class="field-label" for="hsp-kind">Facility Type</label><select id="hsp-kind" name="kind"><option${c.kind === "Hospital" ? " selected" : ""}>Hospital</option><option${c.kind === "Clinic" ? " selected" : ""}>Clinic</option></select></div>
+          <div class="field"><label class="field-label" for="hsp-area">Area (Location)</label><select id="hsp-area" name="area"><option value="">Select your area</option>${places.map((a) => `<option${a === c.area ? " selected" : ""}>${esc(a)}</option>`).join("")}</select></div>
+          ${field("Emergency / Hotline Phone", "phone", c.phone, 'autocomplete="tel"')}
+        </div>
+        ${field("Street Address", "address", c.address, 'placeholder="e.g. House 12, Road 4, Dhanmondi"')}
+      </section>
+
+      <!-- Operations & Bio Card -->
+      <section class="profile-card-block">
+        <div class="pcb-head">
+          <p class="tag">Operating Information</p>
+          <h2>Hours &amp; Overview</h2>
+        </div>
+        ${textarea("Opening Hours (one line each, e.g. Saturday to Thursday: 9 am to 9 pm)", "hours", c.hours.join("\n"), 3)}
+        ${textarea("About the hospital / Clinic Overview", "about", c.about, 4, 'maxlength="1500" placeholder="Describe your hospital facility, history, and patient commitments..."')}
+      </section>
+
+      <!-- Services & Strengths Card -->
+      <section class="profile-card-block">
+        <div class="pcb-head">
+          <p class="tag">Clinical Capabilities</p>
+          <h2>Services, Equipment &amp; Notes</h2>
+          <p class="doc-note">Enter one item per line. All sections are optional.</p>
+        </div>
+        ${textarea("Departments & Services (one line each)", "services", c.services.join("\n"), 4)}
+        ${textarea("Treatments & Procedures (one line each)", "treatments", c.treatments.join("\n"), 4)}
+        ${textarea("Modern Equipment & Strengths (one line each)", "advancements", c.advancements.join("\n"), 4)}
+        ${textarea("Important Notes for Patients (one line each)", "limitations", c.limitations.join("\n"), 3)}
+      </section>
+
+      <p class="auth-msg" id="hsp-msg" role="alert"></p>
+
+      <div class="profile-actions-bar" style="display:flex; gap:0.85rem; align-items:center;">
+        <button class="btn btn--solid btn--plain" type="submit" id="hsp-save">
+          <span class="btn-inner"><span class="btn-text">${setup ? "Save and Continue" : "Save Changes"}</span></span>
+        </button>
+        ${setup ? "" : `<button class="nav-pill" type="button" id="hsp-cancel">Cancel</button>`}
+      </div>
+    </form>`;
+
+    notice = "";
     const form = root.querySelector<HTMLFormElement>("#hsp-form")!;
     const msg = root.querySelector<HTMLElement>("#hsp-msg")!;
     const box = root.querySelector<HTMLElement>("#hsp-avatar")!;
@@ -535,17 +1086,23 @@ export const initHospital = (): (() => void) => {
     const val = (n: string): string => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
 
     const paint = (): void => {
-      box.innerHTML = preview ? (blob ? `<img src="${esc(preview)}" alt="Hospital picture" />` : photoImg(preview, { w: 144, h: 144, alt: "Hospital picture" })) : avatar;
+      box.innerHTML = preview
+        ? blob
+          ? `<img src="${esc(preview)}" alt="Hospital picture" style="width:100%;height:100%;object-fit:cover;" />`
+          : photoImg(preview, { w: 144, h: 144, alt: "Hospital picture" })
+        : avatar;
       pick.textContent = preview ? "Change picture" : "Choose a picture";
       none.hidden = !preview;
     };
     paint();
+
     pick.addEventListener("click", () => file.click());
     none.addEventListener("click", () => {
       blob = null;
       preview = "";
       paint();
     });
+
     file.addEventListener("change", async () => {
       const f = file.files?.[0];
       file.value = "";
@@ -560,7 +1117,7 @@ export const initHospital = (): (() => void) => {
         if (!croppedUrl) return;
         const res = await fetch(croppedUrl);
         const croppedBlob = await res.blob();
-        const croppedFile = new File([croppedBlob], "doctor.jpg", { type: "image/jpeg" });
+        const croppedFile = new File([croppedBlob], "hospital.jpg", { type: "image/jpeg" });
         const prepared = await prepareSquare(croppedFile);
         blob = prepared.blob;
         if (preview.startsWith("blob:")) URL.revokeObjectURL(preview);
@@ -571,6 +1128,8 @@ export const initHospital = (): (() => void) => {
         say(e instanceof Error ? e.message : "Could not use that picture.");
       }
     });
+
+    root.querySelector("#hsp-cancel")?.addEventListener("click", () => showHospitalPreview());
 
     let saving = false;
     form.addEventListener("submit", async (e) => {
@@ -590,6 +1149,9 @@ export const initHospital = (): (() => void) => {
         limitations: lines(val("limitations")),
         photo: blob ? "" : preview,
       };
+
+      if (!data.name) return say("Please enter the hospital name.");
+
       saving = true;
       const button = root.querySelector<HTMLButtonElement>("#hsp-save")!;
       button.disabled = true;
@@ -599,16 +1161,22 @@ export const initHospital = (): (() => void) => {
         await hospitalSave(data);
         fresh();
         await load();
-        notice = setup ? "Your hospital page is saved. Now add your doctors." : "Saved. Patients see the new details now.";
+        showTopToast(setup ? "Hospital page created" : "Hospital details updated successfully");
         if (alive) (setup ? showDoctors : showHospitalPreview)();
       } catch (err) {
-        say(err instanceof UploadNetworkError ? "The picture could not be uploaded. Check your connection and try again." : err instanceof ApplyError || err instanceof Error ? err.message : "Something went wrong. Please try again.");
+        say(
+          err instanceof UploadNetworkError
+            ? "The picture could not be uploaded. Check your connection and try again."
+            : err instanceof ApplyError || err instanceof Error
+              ? err.message
+              : "Something went wrong. Please try again.",
+        );
         button.disabled = false;
       } finally {
         saving = false;
       }
     });
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   void load()
@@ -622,7 +1190,8 @@ export const initHospital = (): (() => void) => {
       else showHospitalPreview();
     })
     .catch((e) => {
-      if (alive) root.innerHTML = `<p class="dr-empty">${esc(e instanceof ApplyError ? e.message : "Your panel could not be loaded. Please try again.")}</p>`;
+      if (alive)
+        root.innerHTML = `<p class="dr-empty">${esc(e instanceof ApplyError ? e.message : "Your panel could not be loaded. Please try again.")}</p>`;
     });
 
   return () => {
