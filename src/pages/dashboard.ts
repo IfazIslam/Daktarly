@@ -92,9 +92,8 @@ const upcomingRow = (a: Appointment, docPhoto?: string): string => {
         <span class="dash-ait-tag">AI Queue Timer</span>
         <strong class="dash-ait-val">${esc(est.badge)}</strong>
       </div>
-      <div class="dash-token-badge">
-        <span class="dash-token-lbl">TOKEN</span>
-        <strong class="dash-token-num"><span class="dash-token-hash">#</span>${a.token}</strong>
+      <div class="dash-token-badge" title="Token #${a.token}">
+        <span class="dash-token-num">#${a.token}</span>
       </div>
       <a class="nav-pill" href="#/appointment/${esc(a.id)}">Details ↗</a>
     </div>

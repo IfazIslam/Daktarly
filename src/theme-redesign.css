@@ -8346,44 +8346,30 @@ button[data-go="forgot"]:hover {
 
 .dash-token-badge {
   display: inline-flex !important;
-  flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  min-width: 58px !important;
+  min-width: 48px !important;
   width: auto !important;
-  height: 50px !important;
-  padding: 0.3rem 0.65rem !important;
+  height: 34px !important;
+  padding: 0 0.65rem !important;
   background: rgba(63, 90, 75, 0.08) !important;
   border: 1.5px solid rgba(63, 90, 75, 0.22) !important;
-  border-radius: 12px !important;
+  border-radius: 9px !important;
   flex-shrink: 0 !important;
   box-sizing: border-box !important;
-}
-
-.dash-token-lbl {
-  font-size: 0.54rem !important;
-  font-weight: 750 !important;
-  letter-spacing: 0.08em !important;
-  color: #047857 !important;
-  text-transform: uppercase !important;
-  line-height: 1 !important;
-  margin-bottom: 2px !important;
+  white-space: nowrap !important;
 }
 
 .dash-token-num {
-  font-size: 0.98rem !important;
-  font-weight: 800 !important;
+  font-size: 0.88rem !important;
+  font-weight: 750 !important;
   color: var(--accent-deep, #273b30) !important;
-  line-height: 1.1 !important;
-  display: inline-flex !important;
-  align-items: baseline !important;
-  gap: 1px !important;
-}
-
-.dash-token-hash {
-  font-size: 0.82em !important;
-  font-weight: 600 !important;
-  opacity: 0.75 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  letter-spacing: 0.01em !important;
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 /* ---------- Admin Doctor List & Banning / Removing ---------- */
