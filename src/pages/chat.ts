@@ -514,6 +514,7 @@ export const initChat = (): (() => void) => {
     });
 
     field.addEventListener("input", resize);
+    resize();
     field.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
