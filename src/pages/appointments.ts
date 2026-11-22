@@ -54,7 +54,7 @@ const openScheduleSheet = (a: Appointment, photo?: string): void => {
       <div class="ap-sheet-ai-timer ap-sat--${est.status}">
         <div class="ap-sat-top">
           <div class="ap-sat-badge">
-            <span>AI QUEUE ESTIMATE</span>
+            <span>AIQ</span>
           </div>
           <span class="ap-sat-pace">~${est.paceMin}m / patient</span>
         </div>
@@ -196,7 +196,7 @@ const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => {
       kind !== "cancelled"
         ? `
     <div class="ap-ai-timer ap-ait--${est.status}" aria-label="AI Estimated Consultation Time">
-      <span class="ap-ait-tag">AI Queue ETA</span>
+      <span class="ap-ait-tag">AIQ</span>
       <span class="ap-ait-time">${esc(est.badge)}</span>
       <span class="ap-ait-note">${esc(est.note)}</span>
     </div>`

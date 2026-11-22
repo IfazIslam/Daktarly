@@ -10,7 +10,7 @@ import type { Catalog } from "../catalog";
 import { getSession } from "../auth";
 import { loadClinicSummaries } from "../reviews";
 import type { Summary } from "../reviews";
-import { byRating, filterDoctors, hospitals, places, slotLabels } from "../doctorsData";
+import { byRating, filterDoctors, places, slotLabels } from "../doctorsData";
 import type { Doctor } from "../doctorsData";
 
 const TOP_COUNT = 6;
@@ -141,10 +141,25 @@ export const initDoctors = (): (() => void) => {
   const queryInput = form.querySelector<HTMLInputElement>('input[name="q"]');
   if (queryInput && initialQuery) queryInput.value = initialQuery;
 
+  const getCatalogHospitals = (cat: Catalog | null): string[] => {
+    if (!cat) return [];
+    return Array.from(
+      new Set([
+        ...cat.clinics.map((c) => c.name.trim()),
+        ...cat.doctors.map((d) => d.hospital.trim()),
+      ]),
+    )
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  };
+
+  const cached = getCachedCatalog();
+  const hospitalOptions: string[] = getCatalogHospitals(cached);
+
   // Place and hospital accept typing; "Any time" is a fixed list, so it is read-only like the other dropdowns.
   form.querySelectorAll<HTMLElement>("[data-combo]").forEach((el) => {
     if (el.dataset.combo === "slot") initCombo(el, Object.values(slotLabels), { readonly: true });
-    else initCombo(el, el.dataset.combo === "place" ? places : hospitals);
+    else initCombo(el, el.dataset.combo === "place" ? places : hospitalOptions);
   });
   const slotKey = (label: string): string => Object.entries(slotLabels).find(([, l]) => l === label)?.[0] ?? "any";
 
@@ -158,7 +173,6 @@ export const initDoctors = (): (() => void) => {
 
   // "Recommended for you": only for signed-in patients, based on their health answers.
   const reco = document.querySelector<HTMLElement>("#dr-reco")!;
-  const cached = getCachedCatalog();
   let catalog: Catalog | null = cached;
   let ratings = new Map<string, Summary>();
 
@@ -225,6 +239,9 @@ export const initDoctors = (): (() => void) => {
     if (!grid.isConnected) return; // the person already left this page
     catalog = loadedCatalog;
     all = loadedCatalog.doctors;
+    const realHospitals = getCatalogHospitals(loadedCatalog);
+    hospitalOptions.length = 0;
+    hospitalOptions.push(...realHospitals);
     loaded = true;
     run();
     paintReco();

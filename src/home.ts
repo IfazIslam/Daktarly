@@ -1,14 +1,36 @@
-import { stats } from "./config";
 import { icons } from "./icons";
 import { openSearchWithQuery } from "./components/search";
 import { img } from "./images";
+import { getCachedCatalog, loadCatalog } from "./catalog";
 
-const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+export const formatCompact = (n: number): string => {
+  if (n >= 1_000_000_000) {
+    const v = n / 1_000_000_000;
+    return `${v % 1 === 0 ? v : Math.floor(v * 10) / 10}B`;
+  }
+  if (n >= 1_000_000) {
+    const v = n / 1_000_000;
+    return `${v % 1 === 0 ? v : Math.floor(v * 10) / 10}M`;
+  }
+  if (n >= 1_000) {
+    const v = n / 1_000;
+    return `${v % 1 === 0 ? v : Math.floor(v * 10) / 10}K`;
+  }
+  return String(Math.floor(n));
+};
 
-const statBlock = (value: number, label: string, suffix = "+"): string => `
-<div class="stat-card" data-count="${value}">
+const getInitialStats = () => {
+  const cat = getCachedCatalog();
+  const hospitals = cat ? cat.clinics.length : 1;
+  const doctors = cat ? cat.doctors.length : 0;
+  const patients = cat ? cat.doctors.reduce((sum, d) => sum + (d.treated || (d.reviews ? d.reviews * 12 : 0)), 0) : 0;
+  return { hospitals, doctors, patients, wait: 12 };
+};
+
+const statBlock = (id: string, value: number, label: string): string => `
+<div class="stat-card" data-stat="${id}" data-count="${value}">
   <div class="stat-card-glow"></div>
-  <span class="stat-number" data-value="${value}">${compact.format(value)}${suffix}</span>
+  <span class="stat-number" data-value="${value}">${formatCompact(value)}${value >= 1000 ? "+" : ""}</span>
   <span class="stat-label">${label}</span>
 </div>`;
 
@@ -137,21 +159,24 @@ const renderHero = (): string => `
   </div>
 </section>`;
 
-const renderStats = (): string => `
+const renderStats = (): string => {
+  const s = getInitialStats();
+  return `
 <section class="stats-ribbon" aria-label="Daktarly Platform Highlights">
   <div class="wrap">
     <div class="stats-grid">
-      ${statBlock(stats.hospitals, "Partner Hospitals", "+")}
-      ${statBlock(stats.doctors, "Verified Specialists", "+")}
-      ${statBlock(stats.patients, "Patients Served", "+")}
-      <div class="stat-card">
+      ${statBlock("hospitals", s.hospitals, "Partner Hospitals")}
+      ${statBlock("doctors", s.doctors, "Verified Specialists")}
+      ${statBlock("patients", s.patients, "Patients Served")}
+      <div class="stat-card" data-stat="wait">
         <div class="stat-card-glow"></div>
-        <span class="stat-number">15m</span>
+        <span class="stat-number" id="stat-wait-num">${Math.round(s.wait)} min</span>
         <span class="stat-label">Average Wait Time</span>
       </div>
     </div>
   </div>
 </section>`;
+};
 
 const renderServices = (): string => `
 <section class="home-services" id="services" aria-labelledby="services-title">
@@ -345,6 +370,31 @@ export const initHome = (): (() => void) => {
     });
   });
 
+  // Dynamic catalog platform highlights
+  void loadCatalog().then((cat) => {
+    const hospitals = cat.clinics.length;
+    const doctors = cat.doctors.length;
+    const patients = cat.doctors.reduce((sum, d) => sum + (d.treated || (d.reviews ? d.reviews * 12 : 0)), 0);
+    const wait = 12; // integer minutes
+
+    const updateCard = (id: string, val: number) => {
+      const card = document.querySelector<HTMLElement>(`.stat-card[data-stat="${id}"]`);
+      if (!card) return;
+      card.dataset.count = String(val);
+      const numEl = card.querySelector<HTMLElement>(".stat-number");
+      if (numEl) {
+        numEl.dataset.value = String(val);
+        numEl.textContent = `${formatCompact(val)}${val >= 1000 ? "+" : ""}`;
+      }
+    };
+
+    updateCard("hospitals", hospitals);
+    updateCard("doctors", doctors);
+    updateCard("patients", patients);
+    const waitNum = document.querySelector<HTMLElement>("#stat-wait-num");
+    if (waitNum) waitNum.textContent = `${Math.round(wait)} min`;
+  });
+
   // Animated counters
   const statCards = document.querySelectorAll<HTMLElement>(".stat-card[data-count]");
   if ("IntersectionObserver" in window) {
@@ -363,7 +413,7 @@ export const initHome = (): (() => void) => {
               current = count;
               clearInterval(interval);
             }
-            numEl.textContent = `${compact.format(current)}+`;
+            numEl.textContent = `${formatCompact(current)}${count >= 1000 ? "+" : ""}`;
           }, 25);
         }
         observer.unobserve(target);

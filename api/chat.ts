@@ -9,12 +9,13 @@ import { HttpError, route } from "./_lib/http.js";
 export const config = { maxDuration: 60 };
 
 // Ultra-fast lightweight models verified for high-speed live medical triage assistance
-const MODEL = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const FALLBACK_MODELS = [
-  "gemini-flash-lite-latest",
-  "gemini-3.1-flash-lite",
-  "gemini-3.5-flash-lite",
-  "gemini-3-flash-preview",
+  "gemini-flash-latest",
+  "gemini-3.5-flash",
+  "gemini-3.6-flash",
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
 ];
 
 const MAX_MESSAGES = 16;
@@ -147,12 +148,13 @@ const askGemini = async (turns: Turn[], context: string, doctors: string): Promi
         }
       } else {
         const errJson = (await response.json().catch(() => null)) as GeminiResponse | null;
-        console.warn(`Gemini model ${model} failed: ${response.status} - ${errJson?.error?.message}`);
-        // If 404 (model deprecated / unavailable), move immediately to the next candidate model
-        if (response.status === 404) continue;
+        console.warn(`Gemini model ${model} failed (${response.status}): ${errJson?.error?.message}`);
+        // Immediately try next fallback model on 503 (high demand), 429 (quota), 404 (unavailable), etc.
+        continue;
       }
     } catch (err) {
       console.warn(`Gemini request to ${model} timed out or failed:`, err);
+      continue;
     }
   }
 

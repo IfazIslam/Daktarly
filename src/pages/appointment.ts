@@ -58,7 +58,7 @@ const page = (a: Appointment, flag: string): string => {
       <div class="ap-sheet-ai-timer ap-sat--${est.status}" style="margin-bottom: 1.5rem;">
         <div class="ap-sat-top">
           <div class="ap-sat-badge">
-            <span>AI QUEUE ESTIMATE</span>
+            <span>AIQ</span>
           </div>
           <span class="ap-sat-pace">~${est.paceMin}m / patient</span>
         </div>
