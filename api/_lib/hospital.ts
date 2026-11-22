@@ -110,6 +110,7 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
           return {
             id: d.id,
             name: text(x.name, 120),
+            phone: typeof x.phone === "string" ? x.phone : "",
             specialty: text(x.specialty, 80),
             degrees: text(x.degrees, 200),
             experience: typeof x.experience === "number" ? x.experience : 0,
@@ -301,6 +302,7 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
 
   if (scope === "hospital-doctor-save") {
     const name = text(body.name, 120);
+    const phone = typeof body.phone === "string" ? text(body.phone, 30) : undefined;
     const specialty = text(body.specialty, 80);
     const degrees = text(body.degrees, 200);
     if (!name) throw bad("Please enter the doctor's name.");
@@ -357,6 +359,7 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
       addedBy: uid,
       updatedAt: Timestamp.now(),
     };
+    if (phone !== undefined) data.phone = phone;
     if (!given) Object.assign(data, { rating: 0, reviews: 0, treated: 0, createdAt: Timestamp.now() });
     await store.collection("doctors").doc(id).set(data, { merge: true });
     return { ok: true, doctorId: id };

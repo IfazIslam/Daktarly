@@ -156,25 +156,43 @@ export default route(
     if (body.action === "whoami") return { ok: true, admin: true };
 
     if (body.action === "list") {
-      const [d, c, r] = await Promise.all([db().collection("doctors").get(), db().collection("clinics").get(), db().collection("reportStats").get()]);
+      const [d, c, r, staffSnap] = await Promise.all([
+        db().collection("doctors").get(),
+        db().collection("clinics").get(),
+        db().collection("reportStats").get(),
+        db().collection("staff").get(),
+      ]);
       const reported = new Map(r.docs.map((x) => [x.id, Number(x.data().count) || 0]));
+      const staffPhoneMap = new Map(staffSnap.docs.map((s) => [s.id, typeof s.data().phone === "string" ? (s.data().phone as string) : ""]));
       return {
         ok: true,
-        doctors: d.docs.map((x) => ({
-          id: x.id,
-          name: str(x.data().name),
-          specialty: str(x.data().specialty),
-          hospital: str(x.data().hospital),
-          area: str(x.data().area),
-          photo: str(x.data().photo),
-          reports: reported.get(x.id) ?? 0,
-        })),
-        clinics: c.docs.map((x) => ({
-          id: x.id,
-          name: str(x.data().name),
-          kind: str(x.data().kind),
-          area: str(x.data().area),
-        })),
+        doctors: d.docs.map((x) => {
+          const docData = x.data();
+          const staffUid = str(docData.staffUid);
+          const p = str(docData.phone) || (staffUid ? staffPhoneMap.get(staffUid) : "") || "";
+          return {
+            id: x.id,
+            name: str(docData.name),
+            phone: p,
+            specialty: str(docData.specialty),
+            hospital: str(docData.hospital),
+            area: str(docData.area),
+            photo: str(docData.photo),
+            reports: reported.get(x.id) ?? 0,
+          };
+        }),
+        clinics: c.docs.map((x) => {
+          const clinicData = x.data();
+          const addedBy = str(clinicData.addedBy);
+          const p = str(clinicData.phone) || (addedBy ? staffPhoneMap.get(addedBy) : "") || "";
+          return {
+            id: x.id,
+            name: str(clinicData.name),
+            phone: p,
+            kind: str(clinicData.kind),
+            area: str(clinicData.area),
+          };
+        }),
       };
     }
 

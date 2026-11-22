@@ -156,6 +156,7 @@ const lines = (v: string): string[] =>
 const blankDoctor = (): HospitalDoctor => ({
   id: "",
   name: "",
+  phone: "",
   specialty: "",
   degrees: "",
   experience: 0,
@@ -340,6 +341,7 @@ export const initHospital = (): (() => void) => {
           ${d.specialty ? `<span class="doc-spec-badge">${esc(d.specialty)}</span>` : ""}
         </div>
         <p class="hsp-dc-deg">${esc([d.degrees, d.experience ? `${d.experience} years experience` : ""].filter(Boolean).join(" · "))}</p>
+        ${d.phone ? `<div class="hsp-dc-phone" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.84rem; color:var(--brand, #1b5e34); font-weight:600; margin:0.2rem 0;"><span style="display:inline-flex; vertical-align:middle;">${icons.phone}</span><a href="tel:${esc(d.phone)}" style="color:inherit; text-decoration:none;">${esc(d.phone)}</a></div>` : ""}
         <div class="hsp-dc-meta">
           ${d.fee ? `<span class="hsp-fee-pill">৳ ${esc(d.fee)}</span>` : ""}
           ${d.rating ? `<span class="hsp-rating-pill">★ ${d.rating.toFixed(1)} (${d.reviews ?? 0})</span>` : ""}
@@ -1001,6 +1003,12 @@ export const initHospital = (): (() => void) => {
                 <span class="dash-badge dash-badge--token">${docTodayRows.length} Booked Today</span>
                 <span class="dash-badge dash-badge--verified">${docHistoryRows.length} Consultations Recorded</span>
               </div>
+              ${doc.phone ? `
+                <div style="display:flex; align-items:center; gap:0.4rem; margin-top:0.45rem; font-size:0.9rem; color:var(--brand, #1b5e34);">
+                  <span style="display:inline-flex; vertical-align:middle;">${icons.phone}</span>
+                  <strong>Direct Contact:</strong> <a href="tel:${esc(doc.phone)}" style="color:var(--brand, #1b5e34); font-weight:700; text-decoration:underline;">${esc(doc.phone)}</a>
+                </div>` : ""
+              }
             </div>
           </div>
 
@@ -1238,6 +1246,7 @@ export const initHospital = (): (() => void) => {
                     <div class="hsp-roster-meta">
                       <strong class="hsp-roster-name">Dr. ${esc(d.name)}</strong>
                       <span class="doc-spec-badge" style="margin-bottom:0.25rem;">${esc(d.specialty || "Specialist")}</span>
+                      ${d.phone ? `<div style="font-size:0.8rem; color:var(--brand, #1b5e34); font-weight:600; display:flex; align-items:center; gap:0.3rem;"><span style="display:inline-flex; vertical-align:middle;">${icons.phone}</span><a href="tel:${esc(d.phone)}" style="color:inherit; text-decoration:none;">${esc(d.phone)}</a></div>` : ""}
                       <div style="font-size:0.82rem; color:rgba(33,42,38,0.65);">Fee: ৳ ${esc(d.fee)}</div>
                     </div>
                   </div>
@@ -1645,7 +1654,11 @@ export const initHospital = (): (() => void) => {
           ${field("Specialty", "specialty", p.specialty, 'placeholder="e.g. Cardiology, Neurology"')}
           ${field("Degrees & Qualifications", "degrees", p.degrees, 'placeholder="e.g. MBBS, FCPS, MD"')}
           <div class="field"><label class="field-label" for="hsp-experience">Years of Experience</label><input id="hsp-experience" name="experience" type="number" min="0" max="70" step="1" value="${esc(p.experience || "")}" inputmode="numeric" /></div>
+          ${field("Contact number (Confidential)", "phone", p.phone || "", 'type="tel" autocomplete="tel" placeholder="e.g. 017XXXXXXXX"')}
         </div>
+        <p class="doc-note" style="margin-top:0.5rem; color:rgba(33,42,38,0.7); font-size:0.84rem;">
+          <strong style="color:#1b5e34;">Confidential:</strong> Only your hospital and platform super administrators can see this contact number. It is never displayed to patients.
+        </p>
         ${textarea("Short summary (shown on the doctor's preview card)", "about", p.about, 2, 'maxlength="240"')}
         ${textarea("Detailed biography & background (optional)", "bio", p.bio, 4, 'maxlength="1500"')}
         ${field("Conditions and treatments", "treats", p.treats.join(", "), 'placeholder="Separate with commas, e.g. Hypertension, Heart Disease"')}
@@ -1754,6 +1767,7 @@ export const initHospital = (): (() => void) => {
       if (saving) return;
       const data: DoctorProfileForm = {
         name: val("name"),
+        phone: val("phone"),
         specialty: val("specialty"),
         degrees: val("degrees"),
         experience: Number(val("experience") || 0),

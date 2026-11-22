@@ -10,7 +10,7 @@ import type { Doctor } from "../doctorsData";
 import { currentSection } from "../router";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import { hospitalInvite, ApplyError, doctorCoverSave } from "../applications";
+import { hospitalInvite, ApplyError, doctorCoverSave, isSuperAdmin } from "../applications";
 import { initReport, initReportAdminOnly, renderReport } from "../components/report";
 import { showTopToast } from "../components/toast";
 import { uploadImage, UploadNetworkError } from "../cloudinary";
@@ -46,7 +46,13 @@ const getCoverPhoto = (doctorId: string): string => {
   }
 };
 
-const page = (d: Doctor): string => {
+interface AuthViewInfo {
+  canViewPhone: boolean;
+  phone: string;
+  viewerBadge: string;
+}
+
+const page = (d: Doctor, authInfo?: AuthViewInfo): string => {
   const next = nextAvailable(d);
   const preview = isStaff(getSession());
   const coverUrl = getCoverPhoto(d.id);
@@ -95,6 +101,14 @@ const page = (d: Doctor): string => {
         <h1>${esc(d.name)}</h1>
         <span class="dd-experience-pill">${d.experience} Years Experience</span>
       </div>
+      ${authInfo?.canViewPhone && authInfo.phone ? `
+        <div class="dd-confidential-contact" style="display:inline-flex; align-items:center; gap:0.5rem; background:rgba(30,130,76,0.08); border:1px solid rgba(30,130,76,0.25); border-radius:8px; padding:0.4rem 0.85rem; margin-top:0.6rem; color:#1b5e34; font-size:0.88rem;">
+          <span style="display:inline-flex; vertical-align:middle;">${icons.phone}</span>
+          <span style="font-weight:600;">Contact:</span>
+          <a href="tel:${esc(authInfo.phone)}" style="font-weight:700; color:#1b5e34; text-decoration:underline;">${esc(authInfo.phone)}</a>
+          <span style="font-size:0.75rem; background:rgba(30,130,76,0.15); border-radius:4px; padding:0.15rem 0.45rem; font-weight:600; margin-left:0.35rem;">${esc(authInfo.viewerBadge)}</span>
+        </div>` : ""
+      }
       <p class="dd-lead">
         <strong>${esc(d.specialty)}</strong> · ${d.clinicId ? `<a class="text-link" href="#/clinic/${esc(d.clinicId)}">${esc(d.hospital)}</a>` : esc(d.hospital)} · ${esc(d.area)}
       </p>
@@ -146,6 +160,27 @@ const page = (d: Doctor): string => {
   <div class="pf-grid">
     <div class="pf-main">
       ${preview ? "" : renderBooking(`Book an appointment with ${esc(d.name)}`)}
+
+      ${authInfo?.canViewPhone && authInfo.phone ? block(
+        "Direct Contact (Confidential)",
+        `<div class="dd-confidential-card" style="background:#f4fbf7; border:1px solid #c2e5d3; border-radius:12px; padding:1.2rem; display:flex; align-items:center; gap:1rem;">
+           <div style="width:42px; height:42px; border-radius:50%; background:#e1f5eb; display:flex; align-items:center; justify-content:center; color:#1b5e34; flex-shrink:0;">
+             ${icons.phone}
+           </div>
+           <div style="flex:1; min-width:0;">
+             <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+               <span style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.04em; color:#1b5e34; font-weight:700;">Direct Phone Number</span>
+               <span style="font-size:0.72rem; background:rgba(27,94,52,0.12); color:#1b5e34; border-radius:4px; padding:0.1rem 0.4rem; font-weight:600;">${esc(authInfo.viewerBadge)}</span>
+             </div>
+             <div style="margin-top:0.25rem;">
+               <a href="tel:${esc(authInfo.phone)}" style="font-size:1.15rem; font-weight:700; color:#1b5e34; text-decoration:none;">${esc(authInfo.phone)}</a>
+             </div>
+             <p style="margin:0.25rem 0 0; font-size:0.78rem; color:rgba(27,94,52,0.8);">
+               This contact number is private and confidential. Patients cannot see it. Only you, your affiliated hospital, and platform super administrators can see this.
+             </p>
+           </div>
+         </div>`
+      ) : ""}
 
       ${block(
         "About Doctor",
@@ -218,8 +253,58 @@ export const initDoctorDetail = (): (() => void) => {
       root.innerHTML = `<div class="wrap"><header class="doc-hero"><h1>Doctor not found</h1><p class="lead">We could not find this doctor. They may have been removed.</p><div class="svc-actions"><a class="ulink" href="#/doctors/find"><span>Find a doctor</span>${icons.arrowRight}</a></div></header></div>`;
       return;
     }
+    const session = getSession();
+    let isSuper = false;
+    try {
+      isSuper = await isSuperAdmin();
+    } catch {}
+
+    let livePhone = doctor.phone || "";
+    let staffUid = "";
+    let addedBy = "";
+    let liveClinicId = doctor.clinicId || "";
+    let liveHospital = doctor.hospital || "";
+
+    if (db) {
+      try {
+        const snap = await getDoc(doc(db, "doctors", doctor.id));
+        if (snap.exists()) {
+          const sData = snap.data();
+          if (typeof sData.phone === "string" && sData.phone) livePhone = sData.phone;
+          if (typeof sData.staffUid === "string") staffUid = sData.staffUid;
+          if (typeof sData.addedBy === "string") addedBy = sData.addedBy;
+          if (typeof sData.clinicId === "string") liveClinicId = sData.clinicId;
+          if (typeof sData.hospital === "string") liveHospital = sData.hospital;
+        }
+      } catch (e) {
+        console.warn("Could not read live doctor data:", e);
+      }
+    }
+
+    const isOwnDoctor = Boolean(
+      session?.role === "doctor_admin" &&
+      ((session.doctorId && session.doctorId === doctor.id) || (staffUid && session.uid === staffUid))
+    );
+
+    let isAffiliatedHospital = false;
+    if (session?.role === "hospital_admin") {
+      if (addedBy && session.uid === addedBy) {
+        isAffiliatedHospital = true;
+      } else if (session.clinicId && liveClinicId && session.clinicId === liveClinicId) {
+        isAffiliatedHospital = true;
+      } else {
+        const myClinic = catalog.clinics.find((c) => c.id === session.clinicId);
+        if (myClinic && liveHospital && myClinic.name.trim().toLowerCase() === liveHospital.trim().toLowerCase()) {
+          isAffiliatedHospital = true;
+        }
+      }
+    }
+
+    const canViewPhone = (isSuper || isOwnDoctor || isAffiliatedHospital) && Boolean(livePhone);
+    const viewerBadge = isSuper ? "Super Admin View" : isOwnDoctor ? "Your Profile" : "Affiliated Hospital View";
+
     document.title = `${doctor.name} · Daktarly`;
-    root.innerHTML = page(doctor);
+    root.innerHTML = page(doctor, { canViewPhone, phone: livePhone, viewerBadge });
 
     // Cover upload handler for doctor
     const fileInput = root.querySelector<HTMLInputElement>("#cover-upload-input");

@@ -118,6 +118,7 @@ const facts = (rows: [string, string][]): string => `<ul class="dd-facts">${rows
 
 const blank = (name: string): DoctorProfileForm => ({
   name,
+  phone: "",
   specialty: "",
   degrees: "",
   experience: 0,
@@ -144,6 +145,7 @@ const fromDoc = (id: string, d: Record<string, unknown>): Saved => ({
   id,
   clinicId: str(d.clinicId),
   name: str(d.name),
+  phone: str(d.phone),
   specialty: str(d.specialty),
   degrees: str(d.degrees),
   experience: num(d.experience),
@@ -294,7 +296,7 @@ export const initStaff = (): (() => void) => {
     const doctorId = str(data.doctorId);
     if (!doctorId || data.profileDone !== true) return { profile: null, username };
     const snap = await getDoc(doc(store, "doctors", doctorId)).catch(() => null);
-    const profile = snap?.exists() ? fromDoc(doctorId, snap.data()) : null;
+    const profile = snap?.exists() ? fromDoc(doctorId, { phone: str(snap.data().phone) || str(data.phone), ...snap.data() }) : null;
     if (profile?.photo && session) {
       session.photo = profile.photo;
       try {
@@ -1211,7 +1213,11 @@ export const initStaff = (): (() => void) => {
           ${field("Specialty", "specialty", p.specialty, 'placeholder="for example Cardiology"')}
           ${field("Degrees", "degrees", p.degrees, 'placeholder="for example MBBS, FCPS (Medicine)"')}
           <div class="field"><label class="field-label" for="stf-experience">Years of experience</label><input class="stf-number" id="stf-experience" name="experience" type="number" min="0" max="70" step="1" value="${esc(String(p.experience || ""))}" inputmode="numeric" /></div>
+          ${field("Contact number (Confidential)", "phone", p.phone || "", 'type="tel" autocomplete="tel" placeholder="e.g. 017XXXXXXXX"')}
         </div>
+        <p class="doc-note" style="margin-top:0.5rem; color:rgba(33,42,38,0.7); font-size:0.84rem;">
+          <strong style="color:#1b5e34;">Confidential:</strong> Your contact number is not shown publicly to patients. It is only accessible to your affiliated hospital and platform super administrators.
+        </p>
       </section>
 
       <!-- About & Clinical Focus -->
@@ -1403,6 +1409,7 @@ export const initStaff = (): (() => void) => {
 
     const read = (): DoctorProfileForm => ({
       name: val("name"),
+      phone: val("phone"),
       specialty: val("specialty"),
       degrees: val("degrees"),
       experience: Number(val("experience") || 0),
@@ -1448,6 +1455,7 @@ export const initStaff = (): (() => void) => {
       root.querySelector("#stf-review")!.innerHTML = facts([
         ["Photo", noPhoto ? "No photo" : blob || p.photo ? "Added" : "No photo yet"],
         ["Name", d.name],
+        ["Contact number (Confidential)", d.phone || "None provided"],
         ["Specialty", d.specialty],
         ["Degrees", d.degrees],
         ["Experience", `${d.experience} years`],
@@ -1503,12 +1511,17 @@ export const initStaff = (): (() => void) => {
         }
         nextText.textContent = "Saving…";
         await saveDoctorProfile(data);
-        if (session && data.photo) {
-          session.photo = data.photo;
-          try {
-            localStorage.setItem(`daktarly_doctor_photo_${session.uid}`, data.photo);
-          } catch {}
-          syncAccountMenu();
+        if (session) {
+          if (data.photo) {
+            session.photo = data.photo;
+            try {
+              localStorage.setItem(`daktarly_doctor_photo_${session.uid}`, data.photo);
+            } catch {}
+            syncAccountMenu();
+          }
+          if (data.phone !== undefined) {
+            session.phone = data.phone;
+          }
         }
         try {
           localStorage.removeItem(CATALOG_KEY); // so the new details show up in the doctors list at once

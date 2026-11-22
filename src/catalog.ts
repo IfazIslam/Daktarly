@@ -27,6 +27,7 @@ const toDoctor = (id: string, d: Record<string, unknown>): Doctor => ({
   id,
   clinicId: str(d.clinicId),
   name: str(d.name, "Doctor"),
+  phone: str(d.phone) || undefined,
   specialty: str(d.specialty),
   hospital: str(d.hospital),
   area: str(d.area),

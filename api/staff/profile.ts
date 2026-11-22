@@ -69,6 +69,7 @@ export default route(
     await getDeps().limit(`staffprofile-${uid}-${hour}`, 60, "Too many saves. Please try again later.");
 
     const name = text(body.name, 120);
+    const phone = typeof body.phone === "string" ? text(body.phone, 30) : undefined;
     const specialty = text(body.specialty, 80);
     const degrees = text(body.degrees, 200);
     const store = db();
@@ -137,10 +138,19 @@ export default route(
       staffUid: uid,
       updatedAt: Timestamp.now(),
     };
+    if (phone !== undefined) {
+      data.phone = phone;
+    } else if (typeof was.phone === "string") {
+      data.phone = was.phone;
+    } else if (typeof staff.phone === "string") {
+      data.phone = staff.phone;
+    }
     if (cover) data.cover = cover;
     if (!existing.exists) Object.assign(data, { rating: 0, reviews: 0, createdAt: Timestamp.now() });
     await ref.set(data, { merge: true });
-    await store.collection("staff").doc(uid).update({ doctorId, profileDone: true, profileUpdatedAt: Timestamp.now() });
+    const staffUpdates: Record<string, unknown> = { doctorId, profileDone: true, profileUpdatedAt: Timestamp.now() };
+    if (phone !== undefined) staffUpdates.phone = phone;
+    await store.collection("staff").doc(uid).update(staffUpdates);
     return { ok: true, doctorId };
   },
   { maxBody: 20_000 },

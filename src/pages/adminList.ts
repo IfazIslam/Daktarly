@@ -3,6 +3,7 @@ import type { AdminClinic, AdminDoctor } from "../applications";
 import { getSession } from "../auth";
 import { avatar } from "../components/doctorCard";
 import { photoImg } from "../cloudinary";
+import { icons } from "../icons";
 
 // #/admin: the Daktarly administrator's List of doctors. The server decides who may open it and who may remove
 // anything; this page only shows what the server sends. Plain text and lines, no boxes.
@@ -33,24 +34,28 @@ export const initAdminList = (): (() => void) => {
     root.innerHTML = `<p class="adm-note">${esc(t)}</p>`;
   };
 
-  const row = (kind: "doctor" | "clinic", id: string, title: string, sub: string, photo = ""): string => `
+  const row = (kind: "doctor" | "clinic", id: string, title: string, sub: string, photo = "", phone = ""): string => `
 <li class="al-row">
   ${kind === "doctor" ? `<div class="al-pic">${photo ? photoImg(photo, { w: 96, h: 96, alt: `${esc(title)} profile photo` }) : avatar}</div>` : ""}
-  <div class="al-text"><strong>${esc(title)}</strong><span>${esc(sub) || "&nbsp;"}</span></div>
+  <div class="al-text">
+    <strong>${esc(title)}</strong>
+    <span>${esc(sub) || "&nbsp;"}</span>
+    ${phone ? `<span class="al-phone" style="display:inline-flex; align-items:center; gap:0.35rem; color:#1b5e34; font-weight:600; font-size:0.85rem; margin-top:0.25rem;"><span style="display:inline-flex; vertical-align:middle;">${icons.phone}</span> <a href="tel:${esc(phone)}" style="color:inherit; text-decoration:none;">${esc(phone)}</a></span>` : ""}
+  </div>
   <div class="al-actions">${kind === "doctor" ? `<a class="nav-pill" href="#/doctor/${esc(id)}">Profile</a>` : ""}<button class="nav-pill" type="button" data-remove="${kind}:${esc(id)}">Remove</button></div>
 </li>`;
 
   const paintLists = (): void => {
     const hit = (...parts: string[]): boolean => !q || parts.join(" ").toLowerCase().includes(q);
-    const matchedDoctors = doctors.filter((x) => hit(x.name, x.specialty, x.hospital, x.area));
-    const matchedClinics = clinics.filter((x) => hit(x.name, x.kind, x.area));
+    const matchedDoctors = doctors.filter((x) => hit(x.name, x.specialty, x.hospital, x.area, x.phone ?? ""));
+    const matchedClinics = clinics.filter((x) => hit(x.name, x.kind, x.area, x.phone ?? ""));
     const d = q ? matchedDoctors : matchedDoctors.slice(0, 10);
     const c = q ? matchedClinics : matchedClinics.slice(0, 10);
     root.querySelector("#al-lists")!.innerHTML = `
       <h2 class="al-title">Doctors <span>${q ? `${d.length} matching` : `${d.length} of ${doctors.length} shown`}</span></h2>
-      ${d.length ? `<ul class="al-list">${d.map((x) => row("doctor", x.id, x.name, [x.specialty, x.hospital, x.area, x.reports ? `${x.reports} ${x.reports === 1 ? "report" : "reports"}` : ""].filter(Boolean).join(" · "), x.photo)).join("")}</ul>` : `<p class="dr-empty">${q ? "No doctor matches your search." : "There are no doctors yet."}</p>`}
+      ${d.length ? `<ul class="al-list">${d.map((x) => row("doctor", x.id, x.name, [x.specialty, x.hospital, x.area, x.reports ? `${x.reports} ${x.reports === 1 ? "report" : "reports"}` : ""].filter(Boolean).join(" · "), x.photo, x.phone)).join("")}</ul>` : `<p class="dr-empty">${q ? "No doctor matches your search." : "There are no doctors yet."}</p>`}
       <h2 class="al-title">Hospitals and clinics <span>${q ? `${c.length} matching` : `${c.length} of ${clinics.length} shown`}</span></h2>
-      ${c.length ? `<ul class="al-list">${c.map((x) => row("clinic", x.id, x.name, [x.kind, x.area].filter(Boolean).join(" · "))).join("")}</ul>` : `<p class="dr-empty">${q ? "No hospital matches your search." : "There are no hospitals yet."}</p>`}`;
+      ${c.length ? `<ul class="al-list">${c.map((x) => row("clinic", x.id, x.name, [x.kind, x.area].filter(Boolean).join(" · "), "", x.phone)).join("")}</ul>` : `<p class="dr-empty">${q ? "No hospital matches your search." : "There are no hospitals yet."}</p>`}`;
   };
 
   const load = async (): Promise<void> => {

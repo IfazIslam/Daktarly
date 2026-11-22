@@ -7,6 +7,7 @@ export interface Doctor {
   id: string; // readable id, also used in the page address (#/doctor/<id>)
   clinicId: string; // the hospital or clinic where the doctor practises (see clinicsData.ts)
   name: string;
+  phone?: string;
   specialty: string;
   hospital: string;
   area: string;

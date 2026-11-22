@@ -24,6 +24,7 @@ export interface Profile {
   firstName: string;
   lastName: string;
   email: string;
+  phone?: string;
   dob: string; // ISO date, YYYY-MM-DD
   sex: string;
   photo: string; // data URL, or "" for none
@@ -160,6 +161,7 @@ const fromStaff = (user: User, data: Record<string, unknown>): Profile => {
     firstName: names.firstName,
     lastName: names.lastName,
     email: text("email"),
+    phone: text("phone"),
     dob: "",
     sex: "",
     photo,
