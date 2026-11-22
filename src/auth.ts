@@ -1,11 +1,13 @@
 import {
   createUserWithEmailAndPassword,
   deleteUser,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from "firebase/auth";
 import type { User } from "firebase/auth";
@@ -43,7 +45,7 @@ export interface PendingUser {
   displayName: string;
 }
 
-export type SignInResult = "signed-in" | "needs-profile" | "cancelled";
+export type SignInResult = "signed-in" | "needs-profile" | "cancelled" | "redirecting";
 
 const pad = (n: number): string => String(n).padStart(2, "0");
 
@@ -229,6 +231,18 @@ export const startAuth = (): Promise<void> =>
       console.error("Firebase is not configured: fill in the .env file (see .env.example).");
       return done();
     }
+
+    // If returning from a Google redirect sign-in, inspect the credential
+    void getRedirectResult(auth)
+      .then(async (cred) => {
+        if (cred?.user) {
+          await sync(cred.user);
+        }
+      })
+      .catch((e) => {
+        console.warn("Google redirect check:", e);
+      });
+
     // Do not leave the page blank for long if Firebase cannot be reached.
     const timeout = window.setTimeout(done, 6000);
     let first = true;
@@ -320,7 +334,7 @@ export const signInStaff = (username: string, password: string): Promise<SignInR
   });
 
 export const signInWithGoogle = (): Promise<SignInResult> =>
-  exclusive(async () => {
+  exclusive(async (): Promise<SignInResult> => {
     const { auth: a } = need();
     try {
       const cred = await signInWithPopup(a, new GoogleAuthProvider());
@@ -329,8 +343,20 @@ export const signInWithGoogle = (): Promise<SignInResult> =>
     } catch (e) {
       const code = (e as { code?: string }).code;
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "cancelled";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        console.warn("Popup blocked by browser. Automatically falling back to full-page redirect...");
+        await signInWithRedirect(a, new GoogleAuthProvider());
+        return "redirecting";
+      }
       throw e;
     }
+  });
+
+export const signInWithGoogleRedirect = (): Promise<SignInResult> =>
+  exclusive(async (): Promise<SignInResult> => {
+    const { auth: a } = need();
+    await signInWithRedirect(a, new GoogleAuthProvider());
+    return "redirecting";
   });
 
 // Saves the details of someone who signed in without a profile (for example with Google).

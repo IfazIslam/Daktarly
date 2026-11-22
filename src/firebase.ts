@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import type { Auth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore } from "firebase/firestore";
 import type { Firestore } from "firebase/firestore";
 
 // The Firebase settings come from the private ".env" file (see ".env.example"), not from the source code,
@@ -23,4 +23,8 @@ export const firebaseConfigured = Object.values(config).every(Boolean);
 const app = firebaseConfigured ? initializeApp(config) : null;
 
 export const auth: Auth | null = app ? getAuth(app) : null;
-export const db: Firestore | null = app ? getFirestore(app) : null;
+export const db: Firestore | null = app
+  ? initializeFirestore(app, {
+      experimentalAutoDetectLongPolling: true,
+    })
+  : null;
