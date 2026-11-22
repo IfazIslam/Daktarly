@@ -12521,3 +12521,88 @@ a.ibb-btn-ghost,
     stroke: #ffffff !important;
   }
 }
+
+
+/* ==========================================================================
+   OPTION PILLS (HEALTH QUESTIONS & APPOINTMENT SESSIONS) - POLISHED BACKGROUNDS
+   Default unselected: ALWAYS clean solid white (#ffffff).
+   PC Desktop: smooth pointer-following sand hover animation.
+   Mobile/Touch: clean white background, no stuck dust/sand hover artifacts.
+   Selected state: solid dark olive (#4a5748) with white text across all devices.
+   ========================================================================== */
+
+/* Universal unselected option pills: always pure white background */
+.opt span {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+/* PC Desktop: pointer-following sand hover animation */
+@media (hover: hover) and (pointer: fine) {
+  .opt span::before {
+    opacity: 0 !important;
+    background: var(--sand, #ece5da) !important;
+    -webkit-mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 max(0px, calc(var(--r, 0px) - 32px)), transparent var(--r, 0px)) !important;
+    mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 max(0px, calc(var(--r, 0px) - 32px)), transparent var(--r, 0px)) !important;
+    transition: opacity 0.3s ease, --r 0.4s ease-in-out !important;
+  }
+
+  .opt:hover span::before {
+    opacity: 1 !important;
+    --r: 360px !important;
+  }
+
+  .opt:not(.is-off):hover input:not(:checked) + span {
+    background-color: var(--sand, #ece5da) !important;
+  }
+}
+
+/* Mobile & touch devices (and screens <= 860px): absolutely NO dust background on unselected options */
+@media (hover: none), (pointer: coarse), (max-width: 860px) {
+  .opt,
+  .opt span {
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  .opt span {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  .opt span::before {
+    display: none !important;
+    content: none !important;
+    opacity: 0 !important;
+    background: transparent !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  .opt:hover span,
+  .opt:focus span,
+  .opt:active span,
+  .opt:not(.is-off):hover input:not(:checked) + span,
+  .opt:not(.is-off):focus input:not(:checked) + span,
+  .opt:not(.is-off):active input:not(:checked) + span {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+}
+
+/* Selected state across all viewports */
+.opt input:checked + span {
+  background: var(--olive-btn, #4a5748) !important;
+  background-color: var(--olive-btn, #4a5748) !important;
+  border-color: var(--olive-btn, #4a5748) !important;
+  color: #ffffff !important;
+}
+
+.opt input:checked + span * {
+  color: #ffffff !important;
+}
+
+.opt input:checked + span::before {
+  display: none !important;
+  content: none !important;
+}
