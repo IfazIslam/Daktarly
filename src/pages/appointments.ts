@@ -54,8 +54,7 @@ const openScheduleSheet = (a: Appointment, photo?: string): void => {
       <div class="ap-sheet-ai-timer ap-sat--${est.status}">
         <div class="ap-sat-top">
           <div class="ap-sat-badge">
-            <span class="ap-sat-dot"></span>
-            <span>AI LIVE QUEUE ESTIMATE</span>
+            <span>AI QUEUE ESTIMATE</span>
           </div>
           <span class="ap-sat-pace">~${est.paceMin}m / patient</span>
         </div>
@@ -65,12 +64,12 @@ const openScheduleSheet = (a: Appointment, photo?: string): void => {
         </div>
         <div class="ap-sat-advice">
           <div class="ap-sat-row">
-            <span class="ap-sat-icon">🚗</span>
-            <span><strong>Departure Advice:</strong> ${esc(est.departureText)}</span>
+            <span class="ap-sat-label">Departure Advice:</span>
+            <span class="ap-sat-value">${esc(est.departureText)}</span>
           </div>
           <div class="ap-sat-row">
-            <span class="ap-sat-icon">👥</span>
-            <span><strong>Queue Position:</strong> ${esc(est.queueAheadText)}</span>
+            <span class="ap-sat-label">Queue Position:</span>
+            <span class="ap-sat-value">${esc(est.queueAheadText)}</span>
           </div>
         </div>
       </div>`
@@ -197,12 +196,9 @@ const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => {
       kind !== "cancelled"
         ? `
     <div class="ap-ai-timer ap-ait--${est.status}" aria-label="AI Estimated Consultation Time">
-      <div class="ap-ait-top">
-        <span class="ap-ait-dot"></span>
-        <span class="ap-ait-tag">AI Queue ETA</span>
-      </div>
-      <div class="ap-ait-time">${esc(est.badge)}</div>
-      <div class="ap-ait-note">${esc(est.note)}</div>
+      <span class="ap-ait-tag">AI Queue ETA</span>
+      <span class="ap-ait-time">${esc(est.badge)}</span>
+      <span class="ap-ait-note">${esc(est.note)}</span>
     </div>`
         : ""
     }

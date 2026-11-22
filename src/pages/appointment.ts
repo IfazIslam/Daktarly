@@ -58,8 +58,7 @@ const page = (a: Appointment, flag: string): string => {
       <div class="ap-sheet-ai-timer ap-sat--${est.status}" style="margin-bottom: 1.5rem;">
         <div class="ap-sat-top">
           <div class="ap-sat-badge">
-            <span class="ap-sat-dot"></span>
-            <span>AI LIVE QUEUE ESTIMATE</span>
+            <span>AI QUEUE ESTIMATE</span>
           </div>
           <span class="ap-sat-pace">~${est.paceMin}m / patient</span>
         </div>
@@ -69,12 +68,12 @@ const page = (a: Appointment, flag: string): string => {
         </div>
         <div class="ap-sat-advice">
           <div class="ap-sat-row">
-            <span class="ap-sat-icon">🚗</span>
-            <span><strong>Departure Advice:</strong> ${esc(est.departureText)}</span>
+            <span class="ap-sat-label">Departure Advice:</span>
+            <span class="ap-sat-value">${esc(est.departureText)}</span>
           </div>
           <div class="ap-sat-row">
-            <span class="ap-sat-icon">👥</span>
-            <span><strong>Queue Position:</strong> ${esc(est.queueAheadText)}</span>
+            <span class="ap-sat-label">Queue Position:</span>
+            <span class="ap-sat-value">${esc(est.queueAheadText)}</span>
           </div>
         </div>
       </div>`
