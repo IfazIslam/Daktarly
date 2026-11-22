@@ -408,7 +408,7 @@ export const friendlyError = (e: unknown): string => {
     case "auth/network-request-failed":
       return "Could not reach the server. Please check your internet connection.";
     case "auth/popup-blocked":
-      return "Helium blocked the Google sign-in window. Look at the right side of your address bar for the blocked pop-up icon, click it, select 'Always allow', and click Continue with Google again.";
+      return "Helium's privacy shield blocked the Google window. Please pause Helium's shield/ad-blocker for this site, or sign in directly with your email and password.";
     case "auth/account-exists-with-different-credential":
       return "This email is already registered with a password. Please log in with your password.";
     case "auth/operation-not-allowed":
