@@ -8,10 +8,14 @@ import { HttpError, route } from "./_lib/http.js";
 
 export const config = { maxDuration: 60 };
 
-// Ultra-fast lightweight models for rapid real-time health assistance.
-// Defaults to gemini-2.5-flash-lite, then falls back to gemini-1.5-flash or gemini-2.5-flash.
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
-const FALLBACK_MODELS = ["gemini-1.5-flash", "gemini-2.5-flash", "gemini-2.0-flash"];
+// Ultra-fast lightweight models verified for high-speed live medical triage assistance
+const MODEL = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+const FALLBACK_MODELS = [
+  "gemini-flash-lite-latest",
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
+];
 
 const MAX_MESSAGES = 16;
 const MAX_TEXT = 3000;
@@ -19,21 +23,21 @@ const MAX_CONTEXT = 1200;
 const MAX_DOCTORS = 15;
 const HOURLY_LIMIT = 60;
 
-const SYSTEM = `You are the Daktarly assistant, a friendly, ultra-responsive health guide inside Daktarly, a website for finding doctors and booking appointments in Bangladesh.
+const SYSTEM = `You are the Daktarly assistant, a friendly, rapid-response health guide inside Daktarly, a website for finding doctors and booking appointments in Bangladesh.
 
 What you do:
-- Listen to how the person feels and help them work out what to do next: what might be going on in general terms, home care for minor problems, what kind of specialist usually handles it, and what to ask at a visit.
-- Ask one short follow-up question when the description is vague (how long, how bad, other symptoms) before giving advice.
-- Use the "About this person" notes, if present, to adjust your tone and caution.
+- Listen to how the person feels and help them work out what to do next: general overview of symptoms, practical home care for minor problems, what kind of medical specialist usually handles it, and when to see a doctor.
+- Ask one short follow-up question when the description is vague before giving advice.
+- Use the "About this person" notes, if present, to adjust your advice.
 
 Rules:
-- You do not diagnose and you do not replace a doctor. Say what is possible or common, never claim certainty.
-- Doctors: when the person asks for a doctor, or clearly wants one, suggest 1 to 3 doctors from the "Doctors on Daktarly" list below that fit what they described. Use the exact name from the list and say in one short line why that doctor fits. Never invent or name a doctor, clinic or hospital that is not in that list. If no doctor in the list fits, say so honestly, name the kind of specialist to look for, and suggest the Our Doctors page. If the person has not asked for a doctor, you may mention that you can suggest one, but do not name doctors unasked.
-- Do not give prescription medicine doses. Common over-the-counter care such as rest, fluids or paracetamol per the packet label is fine.
-- If something sounds urgent (chest pain, trouble breathing, signs of stroke, heavy bleeding, fainting, a seizure, thoughts of self-harm, a very high fever in a baby), say clearly to go to the nearest hospital or call 999 now.
+- You do not diagnose and you do not replace a doctor. Say what is common or possible, never claim certainty.
+- Doctors: when the person asks for a doctor, or clearly wants one, suggest 1 to 3 doctors from the "Doctors on Daktarly" list below that fit what they described. Use the exact doctor name from the list and say in one short line why they fit. Never invent or name a doctor or clinic not in that list. If no doctor fits, say so honestly and recommend looking on the Our Doctors page.
+- Do not give prescription medicine doses. Common over-the-counter care such as rest, fluids, saline gargles, or paracetamol per the packet label is fine.
+- If something sounds urgent (chest pain, trouble breathing, signs of stroke, heavy bleeding, fainting, a seizure, thoughts of self-harm, a very high fever in an infant), state clearly to go to the nearest emergency room or call 999 immediately.
 - Stay on health and Daktarly topics. Politely decline anything else.
 - Reply in the language the person writes in (English or Bangla).
-- Keep replies short, warm, and concise: 3 to 6 sentences. Plain text only. No markdown symbols like ** or #. Use short paragraphs.`;
+- Keep replies concise and warm: 3 to 6 sentences. Plain text only. No markdown formatting like ** or #. Use short paragraphs.`;
 
 interface Turn {
   role: "user" | "model";
@@ -76,9 +80,9 @@ const uidFrom = async (authorization: unknown): Promise<string> => {
 };
 
 interface GeminiResponse {
-  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
+  candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
   promptFeedback?: { blockReason?: string };
-  error?: { message?: string; status?: string };
+  error?: { message?: string; status?: string; code?: number };
 }
 
 const cleanDoctors = (raw: unknown): string => {
@@ -92,7 +96,7 @@ const cleanDoctors = (raw: unknown): string => {
     const d = item as Record<string, unknown>;
     const name = t(d.name, 80);
     if (!name) continue;
-    const treats = Array.isArray(d.treats) ? d.treats.map((x) => t(x, 60)).filter(Boolean).slice(0, 10).join(", ") : "";
+    const treats = Array.isArray(d.treats) ? d.treats.map((x) => t(x, 60)).filter(Boolean).slice(0, 8).join(", ") : "";
     const rating = n(d.rating) > 0 ? `, rated ${n(d.rating).toFixed(1)}` : "";
     lines.push(
       `- ${name}: ${t(d.specialty, 50)}; ${t(d.hospital, 60)}, ${t(d.area, 40)}; fee ${Math.max(0, Math.round(n(d.fee)))} taka${rating}; treats: ${treats || "general"}`,
@@ -107,10 +111,9 @@ const askGemini = async (turns: Turn[], context: string, doctors: string): Promi
 
   let system = context ? `${SYSTEM}\n\nAbout this person:\n${context}` : SYSTEM;
   system += doctors
-    ? `\n\nDoctors on Daktarly:\n${doctors}`
-    : `\n\nDoctors on Daktarly: none available right now.`;
+    ? `\n\nDoctors on Daktarly (only suggest doctors from this list):\n${doctors}`
+    : `\n\nDoctors on Daktarly: none available to suggest right now.`;
 
-  // Unique list of models starting with the chosen model
   const candidateModels = Array.from(new Set([MODEL, ...FALLBACK_MODELS]));
   let json: GeminiResponse | null = null;
   let ok = false;
@@ -118,41 +121,23 @@ const askGemini = async (turns: Turn[], context: string, doctors: string): Promi
   for (const model of candidateModels) {
     if (ok) break;
 
-    // Fast generation payload: turns off thinking for immediate token emission
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
     const requestPayload = {
       systemInstruction: { parts: [{ text: system }] },
       contents: turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
       generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 500,
-        thinkingConfig: { thinkingBudget: 0 },
+        temperature: 0.35,
+        maxOutputTokens: 380,
       },
     };
 
     try {
-      let response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify(requestPayload),
         signal: AbortSignal.timeout(9_000),
       });
-
-      // If a model errors with 400 because it does not support thinkingBudget, retry immediately without thinkingConfig
-      if (response.status === 400) {
-        const payloadNoThinking = {
-          ...requestPayload,
-          generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 500,
-          },
-        };
-        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify(payloadNoThinking),
-          signal: AbortSignal.timeout(9_000),
-        });
-      }
 
       if (response.ok) {
         json = (await response.json().catch(() => null)) as GeminiResponse | null;
@@ -161,12 +146,13 @@ const askGemini = async (turns: Turn[], context: string, doctors: string): Promi
           break;
         }
       } else {
-        console.warn(`Gemini model ${model} answered status ${response.status}`);
-        // If 404 (model name doesn't exist), don't retry it; instantly jump to next candidate model
+        const errJson = (await response.json().catch(() => null)) as GeminiResponse | null;
+        console.warn(`Gemini model ${model} failed: ${response.status} - ${errJson?.error?.message}`);
+        // If 404 (model deprecated / unavailable), move immediately to the next candidate model
         if (response.status === 404) continue;
       }
     } catch (err) {
-      console.warn(`Gemini model ${model} call error:`, err);
+      console.warn(`Gemini request to ${model} timed out or failed:`, err);
     }
   }
 
@@ -174,8 +160,8 @@ const askGemini = async (turns: Turn[], context: string, doctors: string): Promi
 
   const parts = json?.candidates?.[0]?.content?.parts ?? [];
   const text = parts
-    .filter((p) => !p.thought && typeof p.text === "string")
     .map((p) => p.text)
+    .filter((t): t is string => typeof t === "string")
     .join("")
     .trim();
 

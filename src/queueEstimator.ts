@@ -132,18 +132,18 @@ export const computeQueueEstimate = (
     const departureTime = new Date(estTurnTime.getTime() - 25 * 60 * 1000);
 
     const badgeStr =
-      diffMins > 90
-        ? `In ~${Math.round(diffMins / 60)}h · Est. ${timeFormatted}`
-        : `Starts in ${diffMins}m · ~${timeFormatted}`;
+      diffMins > 60
+        ? `In ~${Math.round(diffMins / 60)}h (~${timeFormatted})`
+        : `Starts in ${diffMins}m (~${timeFormatted})`;
 
     return {
       badge: badgeStr,
       estimatedTurnTime: estTurnTime,
       estimatedTurnText: `Estimated Turn: ~${timeFormatted}`,
-      note: `Starts in ${Math.round(diffMins / 60)}h · Leave by ${formatTime(departureTime)}`,
-      mobileHeader: `Starts in ${diffMins > 60 ? `~${Math.round(diffMins / 60)} hours` : `${diffMins} minutes`}`,
+      note: `Session begins at ${formatTime(sessStart)}`,
+      mobileHeader: `Starts in ${diffMins > 60 ? `~${Math.round(diffMins / 60)}h` : `${diffMins}m`}`,
       mobileChip: `Today ~${timeFormatted}`,
-      departureText: `Session starts at ${formatTime(sessStart)}. Head out around ${formatTime(departureTime)} to eliminate lobby waiting.`,
+      departureText: `Session starts at ${formatTime(sessStart)}. Head out around ${formatTime(departureTime)} to arrive right on time.`,
       queueAheadText: ahead === 0 ? "First in line for session" : `${ahead} patient${ahead === 1 ? "" : "s"} ahead of you`,
       paceMin,
       isNow: false,

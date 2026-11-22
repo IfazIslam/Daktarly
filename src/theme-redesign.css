@@ -11472,17 +11472,21 @@ textarea,
 }
 
 .ap-sb-label {
-  font-size: 0.65rem !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.08em !important;
-  color: var(--accent, #3f5a4b) !important;
+  font-family: inherit !important;
+  font-size: 0.58rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
+  color: var(--ink-muted, #627267) !important;
   text-transform: uppercase !important;
+  margin-bottom: 0.1rem !important;
 }
 
 .ap-sb-val {
-  font-size: 0.92rem !important;
-  font-weight: 700 !important;
+  font-family: inherit !important;
+  font-size: 0.78rem !important;
+  font-weight: 500 !important;
   color: var(--ink, #1e2922) !important;
+  line-height: 1.35 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -11674,7 +11678,9 @@ textarea,
   }
   .ap-sb-val--mobile {
     display: inline-block !important;
-    font-size: 0.86rem !important;
+    font-size: 0.78rem !important;
+    font-weight: 500 !important;
+    font-family: inherit !important;
   }
   .ap-schedule-bar {
     padding: 0.75rem 0.95rem !important;
@@ -12615,7 +12621,7 @@ a.ibb-btn-ghost,
    Dashboard & Details: Matching aesthetic badges
    ========================================================================== */
 
-/* Desktop Appointment Card Top-Right AI Timer (Unboxed, brand green font, no animation) */
+/* Desktop Appointment Card Top-Right AI Timer (Unboxed, clean brand typography, no animation) */
 .ap-ai-timer {
   display: flex !important;
   flex-direction: column !important;
@@ -12628,17 +12634,17 @@ a.ibb-btn-ghost,
   box-shadow: none !important;
   border-radius: 0 !important;
   flex-shrink: 0 !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: inherit !important;
 }
 
 .ap-ait-tag {
-  font-size: 0.65rem !important;
-  font-weight: 750 !important;
-  letter-spacing: 0.06em !important;
+  font-size: 0.58rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
   text-transform: uppercase !important;
-  color: var(--accent, #3f5a4b) !important;
-  margin-bottom: 0.15rem !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  color: var(--ink-muted, #627267) !important;
+  margin-bottom: 0.1rem !important;
+  font-family: inherit !important;
 }
 
 .ap-ait-dot {
@@ -12646,40 +12652,42 @@ a.ibb-btn-ghost,
 }
 
 .ap-ait-time {
-  font-size: 0.95rem !important;
-  font-weight: 800 !important;
-  color: #0e8345 !important;
-  line-height: 1.25 !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  color: var(--forest, #1e3d30) !important;
+  line-height: 1.3 !important;
   letter-spacing: -0.01em !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: inherit !important;
 }
 
 .ap-ait-note {
-  font-size: 0.72rem !important;
-  font-weight: 500 !important;
-  color: rgba(33, 42, 38, 0.62) !important;
-  margin-top: 0.15rem !important;
+  font-size: 0.68rem !important;
+  font-weight: 400 !important;
+  color: var(--ink-muted, #627267) !important;
+  margin-top: 0.1rem !important;
   max-width: 220px !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: inherit !important;
 }
 
 /* Status variants for desktop timer */
 .ap-ait--now .ap-ait-time {
-  color: #059669 !important;
-  font-weight: 850 !important;
+  color: #0d6e38 !important;
+  font-weight: 650 !important;
 }
 
 .ap-ait--today-soon .ap-ait-time,
 .ap-ait--today-later .ap-ait-time {
-  color: #0e8345 !important;
+  color: var(--forest, #1e3d30) !important;
 }
 
 .ap-sb-est {
-  color: #0e8345 !important;
-  font-weight: 750 !important;
+  color: #0d6e38 !important;
+  font-weight: 600 !important;
+  font-size: 0.78rem !important;
+  font-family: inherit !important;
 }
 
 /* Hide top-right timer on mobile screens so card stays completely uncrowded */
@@ -12689,17 +12697,17 @@ a.ibb-btn-ghost,
   }
 }
 
-/* Mobile & Popup Sheet AI Timer Card (Clean medical style, no dot, no emojis) */
+/* Mobile & Popup Sheet AI Timer Card (Clean medical style, subtle, no dot, no emojis) */
 .ap-sheet-ai-timer {
-  background: rgba(14, 131, 69, 0.04) !important;
-  border: 1px solid rgba(14, 131, 69, 0.16) !important;
-  border-radius: 14px !important;
-  padding: 1rem 1.15rem !important;
-  margin-bottom: 1.25rem !important;
+  background: rgba(30, 61, 48, 0.04) !important;
+  border: 1px solid rgba(30, 61, 48, 0.12) !important;
+  border-radius: 12px !important;
+  padding: 0.85rem 1rem !important;
+  margin-bottom: 1.15rem !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.55rem !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  gap: 0.5rem !important;
+  font-family: inherit !important;
 }
 
 .ap-sat-top {
@@ -12712,12 +12720,12 @@ a.ibb-btn-ghost,
 .ap-sat-badge {
   display: inline-flex !important;
   align-items: center !important;
-  font-size: 0.68rem !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.06em !important;
+  font-size: 0.6rem !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.05em !important;
   text-transform: uppercase !important;
-  color: #0e8345 !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  color: #1e3d30 !important;
+  font-family: inherit !important;
 }
 
 .ap-sat-dot {
@@ -12725,47 +12733,48 @@ a.ibb-btn-ghost,
 }
 
 .ap-sat-pace {
-  font-size: 0.72rem !important;
-  font-weight: 700 !important;
-  color: #0e8345 !important;
+  font-size: 0.68rem !important;
+  font-weight: 600 !important;
+  color: #1e3d30 !important;
   background: rgba(255, 255, 255, 0.9) !important;
-  padding: 0.15rem 0.55rem !important;
+  padding: 0.12rem 0.5rem !important;
   border-radius: 999px !important;
-  border: 1px solid rgba(14, 131, 69, 0.18) !important;
+  border: 1px solid rgba(30, 61, 48, 0.15) !important;
+  font-family: inherit !important;
 }
 
 .ap-sat-main {
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.2rem !important;
-  padding: 0.2rem 0 !important;
+  gap: 0.15rem !important;
+  padding: 0.15rem 0 !important;
 }
 
 .ap-sat-time {
-  font-size: 1.35rem !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.02em !important;
-  line-height: 1.2 !important;
-  color: #0e8345 !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 1.1rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.25 !important;
+  color: #1e3d30 !important;
+  font-family: inherit !important;
 }
 
 .ap-sat-eta {
-  font-size: 0.88rem !important;
-  font-weight: 600 !important;
-  color: rgba(33, 42, 38, 0.75) !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 0.8rem !important;
+  font-weight: 550 !important;
+  color: var(--ink-muted, #627267) !important;
+  font-family: inherit !important;
 }
 
 .ap-sat-advice {
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.4rem !important;
-  padding-top: 0.6rem !important;
-  border-top: 1px dashed rgba(14, 131, 69, 0.2) !important;
-  font-size: 0.82rem !important;
-  line-height: 1.45 !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  gap: 0.35rem !important;
+  padding-top: 0.55rem !important;
+  border-top: 1px dashed rgba(30, 61, 48, 0.18) !important;
+  font-size: 0.78rem !important;
+  line-height: 1.4 !important;
+  font-family: inherit !important;
 }
 
 .ap-sat-row {
@@ -12775,23 +12784,24 @@ a.ibb-btn-ghost,
 }
 
 .ap-sat-label {
-  font-weight: 750 !important;
-  color: #0e8345 !important;
+  font-weight: 650 !important;
+  color: #1e3d30 !important;
   flex-shrink: 0 !important;
-  font-size: 0.82rem !important;
+  font-size: 0.78rem !important;
+  min-width: 110px !important;
 }
 
 .ap-sat-value {
-  color: var(--ink, #212a26) !important;
-  font-size: 0.82rem !important;
-  font-weight: 500 !important;
+  color: var(--ink, #1e2922) !important;
+  font-size: 0.78rem !important;
+  font-weight: 450 !important;
 }
 
 .ap-sat-icon {
   display: none !important;
 }
 
-/* Dashboard AI Timer Badge (Unboxed, clean green font) */
+/* Dashboard AI Timer Badge (Unboxed, clean professional font) */
 .dash-ai-timer {
   display: flex !important;
   flex-direction: column !important;
@@ -12802,22 +12812,22 @@ a.ibb-btn-ghost,
   border: none !important;
   box-shadow: none !important;
   margin-right: 0.5rem !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: inherit !important;
 }
 
 .dash-ait-tag {
-  font-size: 0.6rem !important;
-  font-weight: 750 !important;
-  letter-spacing: 0.06em !important;
+  font-size: 0.58rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
   text-transform: uppercase !important;
-  color: var(--accent, #3f5a4b) !important;
+  color: var(--ink-muted, #627267) !important;
 }
 
 .dash-ait-val {
-  font-size: 0.88rem !important;
-  font-weight: 800 !important;
-  color: #0e8345 !important;
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  color: var(--forest, #1e3d30) !important;
+  font-family: inherit !important;
 }
 
 @media (max-width: 600px) {
