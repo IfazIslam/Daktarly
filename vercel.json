@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/__/auth/:path*", "destination": "https://daktarly.firebaseapp.com/__/auth/:path*" },
     { "source": "/api/applications/:path*", "destination": "/api/applications" },
     { "source": "/api/password-reset/:path*", "destination": "/api/password-reset" }
   ]

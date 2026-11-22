@@ -221,32 +221,38 @@ const sync = async (user: User | null): Promise<void> => {
 };
 
 // Call once when the site starts. Resolves when we know whether someone is already signed in.
-export const startAuth = (): Promise<void> =>
-  new Promise((resolve) => {
+export const startAuth = async (): Promise<void> => {
+  const firebaseAuth = auth;
+  if (!firebaseAuth) {
+    console.error("Firebase is not configured: fill in the .env file (see .env.example).");
+    ready = true;
+    return;
+  }
+
+  // 1. If returning from a Google redirect sign-in, inspect and sync the credential before completing startup
+  try {
+    const cred = await getRedirectResult(firebaseAuth);
+    if (cred?.user) {
+      await sync(cred.user);
+    }
+  } catch (e) {
+    console.warn("Google redirect check:", e);
+  }
+
+  // 2. Wait for initial auth state verification from Firebase
+  return new Promise((resolve) => {
+    let resolved = false;
     const done = (): void => {
+      if (resolved) return;
+      resolved = true;
       ready = true;
       resolve();
     };
-    if (!auth) {
-      console.error("Firebase is not configured: fill in the .env file (see .env.example).");
-      return done();
-    }
-
-    // If returning from a Google redirect sign-in, inspect the credential
-    void getRedirectResult(auth)
-      .then(async (cred) => {
-        if (cred?.user) {
-          await sync(cred.user);
-        }
-      })
-      .catch((e) => {
-        console.warn("Google redirect check:", e);
-      });
 
     // Do not leave the page blank for long if Firebase cannot be reached.
     const timeout = window.setTimeout(done, 6000);
     let first = true;
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(firebaseAuth, (user) => {
       if (busy) return;
       sync(user)
         .catch((e) => {
@@ -263,6 +269,7 @@ export const startAuth = (): Promise<void> =>
         });
     });
   });
+};
 
 // Runs an account action while keeping the automatic listener out of the way.
 const exclusive = async <T>(action: () => Promise<T>): Promise<T> => {
@@ -345,18 +352,15 @@ export const signInWithGoogle = (): Promise<SignInResult> =>
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "cancelled";
       if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
         console.warn("Popup blocked by browser. Automatically falling back to full-page redirect...");
-        await signInWithRedirect(a, new GoogleAuthProvider());
-        return "redirecting";
+        try {
+          await signInWithRedirect(a, new GoogleAuthProvider());
+          return "redirecting";
+        } catch (redirectErr) {
+          throw e;
+        }
       }
       throw e;
     }
-  });
-
-export const signInWithGoogleRedirect = (): Promise<SignInResult> =>
-  exclusive(async (): Promise<SignInResult> => {
-    const { auth: a } = need();
-    await signInWithRedirect(a, new GoogleAuthProvider());
-    return "redirecting";
   });
 
 // Saves the details of someone who signed in without a profile (for example with Google).
@@ -414,7 +418,7 @@ export const friendlyError = (e: unknown): string => {
     case "auth/network-request-failed":
       return "Could not reach the server. Please check your internet connection.";
     case "auth/popup-blocked":
-      return "Your browser blocked the Google window. Allow pop-ups for this site and try again.";
+      return "Your browser blocked the Google window. Please click the pop-up or shield icon on the address bar, select 'Always allow', and try again.";
     case "auth/account-exists-with-different-credential":
       return "This email is already registered with a password. Please log in with your password.";
     case "auth/operation-not-allowed":

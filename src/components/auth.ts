@@ -11,7 +11,6 @@ import {
   signIn,
   signInStaff,
   signInWithGoogle,
-  signInWithGoogleRedirect,
   splitName,
 } from "../auth";
 import type { SignInResult } from "../auth";
@@ -47,11 +46,7 @@ const select = (id: string, label: string, name: string, placeholder: string, cl
     <ul class="combo-list" id="list-${id}" role="listbox"></ul>
   </div>`;
 
-const google = `
-  <div class="auth-google-wrap" data-google-wrap>
-    <button class="ulink ulink--ink google-btn" type="button" data-google>${googleIcon}<span>Continue with Google</span></button>
-    <button class="auth-redirect-sublink" type="button" data-google-redirect title="If your browser blocks popups, sign in directly with full page redirect">Pop-up blocked? Use direct redirect &rarr;</button>
-  </div>`;
+const google = `<button class="ulink ulink--ink google-btn" type="button" data-google>${googleIcon}<span>Continue with Google</span></button>`;
 
 const submit = (label: string): string =>
   `<button class="btn btn--solid btn--plain" type="submit"><span class="btn-inner"><span class="btn-text">${label}</span></span></button>`;
@@ -302,9 +297,7 @@ export const initAuth = (): void => {
       n === 2 ? "About your health" : mode === "complete" ? "Finish setting up your account" : "Create your account";
     signupForm.querySelector<HTMLElement>("[data-submit-label]")!.textContent =
       n === 1 ? "Continue" : mode === "complete" ? "Finish" : "Create account";
-    signupForm.querySelectorAll<HTMLElement>("[data-google], [data-google-redirect], [data-google-wrap]").forEach((el) => {
-      el.hidden = n === 2 || mode === "complete";
-    });
+    signupForm.querySelector<HTMLElement>("[data-google]")!.hidden = n === 2 || mode === "complete";
     signupForm.querySelector<HTMLElement>("[data-switch]")!.hidden = n === 2 || mode === "complete";
     // The health questions are long, so this step scrolls inside the panel.
     panel.classList.toggle("is-tall", n === 2);
@@ -433,18 +426,6 @@ export const initAuth = (): void => {
         message(form, friendlyError(err));
       } finally {
         setBusy(form, false);
-      }
-    }
-
-    if (target.closest("[data-google-redirect]")) {
-      const form = target.closest<HTMLFormElement>(".auth-view")!;
-      setBusy(form, true);
-      message(form, "Redirecting to Google sign in...");
-      try {
-        await signInWithGoogleRedirect();
-      } catch (err) {
-        setBusy(form, false);
-        message(form, friendlyError(err));
       }
     }
   });
