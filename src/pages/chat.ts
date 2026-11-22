@@ -13,6 +13,7 @@ import type { Catalog } from "../catalog";
 import { doctorsForChat } from "../recommend";
 import { deleteChat, newChatId, readLocalChats, saveChat, syncChats } from "../chatStore";
 import type { StoredChat } from "../chatStore";
+import { isSuperAdmin } from "../applications";
 
 // What visitors who are not logged in see: the introduction and a prompt to log in.
 const intro = (): string => `
@@ -166,6 +167,21 @@ const blocksHtml = (blocks: Block[]): string =>
 
 const avatar = (p: Profile): string => `<span class="avatar avatar--sm">${avatarInner(p, 36)}</span>`;
 
+const userRoleLabel = (p: Profile): string => {
+  if (p.role === "doctor_admin") return "Doctor Account";
+  if (p.role === "hospital_admin") return "Hospital Admin";
+  if (p.role === "super_admin") return "Super Admin";
+  return "Patient Account";
+};
+
+const userDisplayName = (p: Profile): string => {
+  const name = displayName(p) || p.firstName || "My Account";
+  if (p.role === "doctor_admin" && !name.toLowerCase().startsWith("dr.")) {
+    return `Dr. ${name}`;
+  }
+  return name;
+};
+
 const chatApp = (p: Profile): string => `
 <div class="cx" data-section="assistant">
   <aside class="cx-side" id="cx-side" aria-label="Chats">
@@ -183,8 +199,8 @@ const chatApp = (p: Profile): string => `
     <div class="cx-me">
       ${avatar(p)}
       <div class="cx-me-info">
-        <strong>${esc(displayName(p))}</strong>
-        <span>Patient Account</span>
+        <strong id="cx-me-name">${esc(userDisplayName(p))}</strong>
+        <span id="cx-me-role">${esc(userRoleLabel(p))}</span>
       </div>
     </div>
   </aside>
@@ -276,6 +292,13 @@ export const initChat = (): (() => void) => {
     const renameCancel = root.querySelector<HTMLButtonElement>("#cx-rename-cancel")!;
     const renameClose = root.querySelector<HTMLButtonElement>("#cx-rename-close")!;
     hideScrollbarWhenIdle(scroll);
+
+    void isSuperAdmin().then((isSuper) => {
+      if (isSuper) {
+        const roleEl = root.querySelector("#cx-me-role");
+        if (roleEl) roleEl.textContent = "Super Admin";
+      }
+    }).catch(() => {});
 
     const first = session.firstName || "there";
     const uid = auth?.currentUser?.uid ?? "";

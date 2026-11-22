@@ -1841,6 +1841,66 @@ body.has-mega-open .mega-backdrop {
   margin-top: auto;
 }
 
+.cx-me .avatar {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  position: relative !important;
+  display: block !important;
+  background: rgba(30, 61, 48, 0.08) !important;
+  border: 1.5px solid rgba(30, 61, 48, 0.25) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+  flex: 0 0 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.cx-me .avatar img {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  display: block !important;
+  border-radius: 50% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+}
+
+.cx-me .avatar .avatar-initial {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.95rem !important;
+  font-weight: 700 !important;
+  color: var(--forest, #1e3d30) !important;
+  font-family: inherit !important;
+}
+
+.cx-me .avatar svg {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 20px !important;
+  height: 20px !important;
+  fill: currentColor !important;
+  color: var(--forest, #1e3d30) !important;
+}
+
 .cx-me-info {
   display: flex;
   flex-direction: column;
@@ -12621,7 +12681,7 @@ a.ibb-btn-ghost,
    Dashboard & Details: Matching aesthetic badges
    ========================================================================== */
 
-/* Desktop Appointment Card Top-Right AI Timer (Unboxed, clean brand typography, no animation) */
+/* Desktop Appointment Card Top-Right AI Timer (Unboxed, clean dark font, not bold) */
 .ap-ai-timer {
   display: flex !important;
   flex-direction: column !important;
@@ -12635,14 +12695,15 @@ a.ibb-btn-ghost,
   border-radius: 0 !important;
   flex-shrink: 0 !important;
   font-family: inherit !important;
+  letter-spacing: -0.02em !important;
 }
 
 .ap-ait-tag {
   font-size: 0.58rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.05em !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em !important;
   text-transform: uppercase !important;
-  color: var(--ink-muted, #627267) !important;
+  color: #6b7770 !important;
   margin-bottom: 0.1rem !important;
   font-family: inherit !important;
 }
@@ -12653,17 +12714,17 @@ a.ibb-btn-ghost,
 
 .ap-ait-time {
   font-size: 0.8rem !important;
-  font-weight: 600 !important;
-  color: var(--forest, #1e3d30) !important;
+  font-weight: 500 !important;
+  color: #121815 !important;
   line-height: 1.3 !important;
-  letter-spacing: -0.01em !important;
+  letter-spacing: -0.015em !important;
   font-family: inherit !important;
 }
 
 .ap-ait-note {
   font-size: 0.68rem !important;
   font-weight: 400 !important;
-  color: var(--ink-muted, #627267) !important;
+  color: #6b7770 !important;
   margin-top: 0.1rem !important;
   max-width: 220px !important;
   white-space: nowrap !important;
@@ -12674,19 +12735,21 @@ a.ibb-btn-ghost,
 
 /* Status variants for desktop timer */
 .ap-ait--now .ap-ait-time {
-  color: #0d6e38 !important;
-  font-weight: 650 !important;
+  color: #0b1a13 !important;
+  font-weight: 550 !important;
 }
 
 .ap-ait--today-soon .ap-ait-time,
-.ap-ait--today-later .ap-ait-time {
-  color: var(--forest, #1e3d30) !important;
+.ap-ait--today-later .ap-ait-time,
+.ap-ait--future .ap-ait-time {
+  color: #121815 !important;
+  font-weight: 500 !important;
 }
 
 .ap-sb-est {
-  color: #0d6e38 !important;
-  font-weight: 600 !important;
-  font-size: 0.78rem !important;
+  color: #0b1a13 !important;
+  font-weight: 500 !important;
+  font-size: 0.76rem !important;
   font-family: inherit !important;
 }
 
@@ -12697,17 +12760,18 @@ a.ibb-btn-ghost,
   }
 }
 
-/* Mobile & Popup Sheet AI Timer Card (Clean medical style, subtle, no dot, no emojis) */
+/* Mobile & Popup Sheet AI Timer Card (Clean medical style, dark, small, not bold, no dot, no emojis) */
 .ap-sheet-ai-timer {
-  background: rgba(30, 61, 48, 0.04) !important;
-  border: 1px solid rgba(30, 61, 48, 0.12) !important;
-  border-radius: 12px !important;
-  padding: 0.85rem 1rem !important;
+  background: #f7faf8 !important;
+  border: 1px solid rgba(11, 26, 19, 0.12) !important;
+  border-radius: 10px !important;
+  padding: 0.75rem 0.9rem !important;
   margin-bottom: 1.15rem !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.5rem !important;
+  gap: 0.45rem !important;
   font-family: inherit !important;
+  letter-spacing: -0.015em !important;
 }
 
 .ap-sat-top {
@@ -12720,11 +12784,11 @@ a.ibb-btn-ghost,
 .ap-sat-badge {
   display: inline-flex !important;
   align-items: center !important;
-  font-size: 0.6rem !important;
-  font-weight: 650 !important;
-  letter-spacing: 0.05em !important;
+  font-size: 0.58rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
   text-transform: uppercase !important;
-  color: #1e3d30 !important;
+  color: #0b1a13 !important;
   font-family: inherit !important;
 }
 
@@ -12733,46 +12797,46 @@ a.ibb-btn-ghost,
 }
 
 .ap-sat-pace {
-  font-size: 0.68rem !important;
-  font-weight: 600 !important;
-  color: #1e3d30 !important;
-  background: rgba(255, 255, 255, 0.9) !important;
-  padding: 0.12rem 0.5rem !important;
+  font-size: 0.65rem !important;
+  font-weight: 500 !important;
+  color: #0b1a13 !important;
+  background: rgba(0, 0, 0, 0.04) !important;
+  padding: 0.1rem 0.45rem !important;
   border-radius: 999px !important;
-  border: 1px solid rgba(30, 61, 48, 0.15) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
   font-family: inherit !important;
 }
 
 .ap-sat-main {
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.15rem !important;
-  padding: 0.15rem 0 !important;
+  gap: 0.1rem !important;
+  padding: 0.1rem 0 !important;
 }
 
 .ap-sat-time {
-  font-size: 1.1rem !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.01em !important;
+  font-size: 0.92rem !important;
+  font-weight: 550 !important;
+  letter-spacing: -0.02em !important;
   line-height: 1.25 !important;
-  color: #1e3d30 !important;
+  color: #0b1a13 !important;
   font-family: inherit !important;
 }
 
 .ap-sat-eta {
-  font-size: 0.8rem !important;
-  font-weight: 550 !important;
-  color: var(--ink-muted, #627267) !important;
+  font-size: 0.74rem !important;
+  font-weight: 400 !important;
+  color: #526359 !important;
   font-family: inherit !important;
 }
 
 .ap-sat-advice {
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.35rem !important;
-  padding-top: 0.55rem !important;
-  border-top: 1px dashed rgba(30, 61, 48, 0.18) !important;
-  font-size: 0.78rem !important;
+  gap: 0.3rem !important;
+  padding-top: 0.5rem !important;
+  border-top: 1px dashed rgba(11, 26, 19, 0.15) !important;
+  font-size: 0.74rem !important;
   line-height: 1.4 !important;
   font-family: inherit !important;
 }
@@ -12784,24 +12848,24 @@ a.ibb-btn-ghost,
 }
 
 .ap-sat-label {
-  font-weight: 650 !important;
-  color: #1e3d30 !important;
+  font-weight: 550 !important;
+  color: #0b1a13 !important;
   flex-shrink: 0 !important;
-  font-size: 0.78rem !important;
-  min-width: 110px !important;
+  font-size: 0.74rem !important;
+  min-width: 105px !important;
 }
 
 .ap-sat-value {
-  color: var(--ink, #1e2922) !important;
-  font-size: 0.78rem !important;
-  font-weight: 450 !important;
+  color: #1e2922 !important;
+  font-size: 0.74rem !important;
+  font-weight: 400 !important;
 }
 
 .ap-sat-icon {
   display: none !important;
 }
 
-/* Dashboard AI Timer Badge (Unboxed, clean professional font) */
+/* Dashboard AI Timer Badge (Unboxed, clean dark font, not bold) */
 .dash-ai-timer {
   display: flex !important;
   flex-direction: column !important;
@@ -12817,16 +12881,16 @@ a.ibb-btn-ghost,
 
 .dash-ait-tag {
   font-size: 0.58rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.05em !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em !important;
   text-transform: uppercase !important;
-  color: var(--ink-muted, #627267) !important;
+  color: #6b7770 !important;
 }
 
 .dash-ait-val {
   font-size: 0.78rem !important;
-  font-weight: 600 !important;
-  color: var(--forest, #1e3d30) !important;
+  font-weight: 500 !important;
+  color: #121815 !important;
   font-family: inherit !important;
 }
 

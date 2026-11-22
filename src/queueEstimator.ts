@@ -103,18 +103,16 @@ export const computeQueueEstimate = (
     const timeFormatted = formatTime(estTurnTime);
     const dayLabel = isTomorrow ? "Tomorrow" : formatDayShort(a.date);
     const ahead = Math.max(0, a.token - 1);
-    const departureTime = new Date(estTurnTime.getTime() - 25 * 60 * 1000);
     const arrivalTime = new Date(estTurnTime.getTime() - 15 * 60 * 1000);
-    const savedMins = Math.max(0, Math.round(tokenOffsetMin - 15));
 
     return {
       badge: `${dayLabel} ~${timeFormatted}`,
       estimatedTurnTime: estTurnTime,
-      estimatedTurnText: `Estimated Turn: ~${timeFormatted}`,
-      note: `Token #${a.token} · Leave ~${formatTime(departureTime)}`,
-      mobileHeader: `${dayLabel} at ~${timeFormatted}`,
+      estimatedTurnText: `Est. Turn: ~${timeFormatted}`,
+      note: `Token #${a.token} · Session starts ${formatTime(sessStart)}`,
+      mobileHeader: `${dayLabel} ~${timeFormatted}`,
       mobileChip: `${dayLabel} ~${timeFormatted}`,
-      departureText: `Recommended arrival by ${formatTime(arrivalTime)}. ${savedMins > 10 ? `Saves ~${savedMins} mins waiting at clinic!` : "Arrive smoothly on time."}`,
+      departureText: `Recommended arrival by ${formatTime(arrivalTime)}. Arrive smoothly on time.`,
       queueAheadText: ahead === 0 ? "First in line for session" : `${ahead} patient${ahead === 1 ? "" : "s"} ahead of you`,
       paceMin,
       isNow: false,
@@ -129,21 +127,20 @@ export const computeQueueEstimate = (
     const diffMins = Math.round(diffMs / 60000);
     const timeFormatted = formatTime(estTurnTime);
     const ahead = Math.max(0, a.token - 1);
-    const departureTime = new Date(estTurnTime.getTime() - 25 * 60 * 1000);
 
     const badgeStr =
       diffMins > 60
-        ? `In ~${Math.round(diffMins / 60)}h (~${timeFormatted})`
-        : `Starts in ${diffMins}m (~${timeFormatted})`;
+        ? `In ~${Math.round(diffMins / 60)}h · ~${timeFormatted}`
+        : `In ${diffMins}m · ~${timeFormatted}`;
 
     return {
       badge: badgeStr,
       estimatedTurnTime: estTurnTime,
-      estimatedTurnText: `Estimated Turn: ~${timeFormatted}`,
+      estimatedTurnText: `Est. Turn: ~${timeFormatted}`,
       note: `Session begins at ${formatTime(sessStart)}`,
       mobileHeader: `Starts in ${diffMins > 60 ? `~${Math.round(diffMins / 60)}h` : `${diffMins}m`}`,
       mobileChip: `Today ~${timeFormatted}`,
-      departureText: `Session starts at ${formatTime(sessStart)}. Head out around ${formatTime(departureTime)} to arrive right on time.`,
+      departureText: `Session starts at ${formatTime(sessStart)}. Arrive comfortably on time.`,
       queueAheadText: ahead === 0 ? "First in line for session" : `${ahead} patient${ahead === 1 ? "" : "s"} ahead of you`,
       paceMin,
       isNow: false,
