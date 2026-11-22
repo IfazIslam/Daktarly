@@ -8345,32 +8345,45 @@ button[data-go="forgot"]:hover {
 }
 
 .dash-token-badge {
-  display: flex !important;
+  display: inline-flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 52px !important;
-  height: 52px !important;
+  min-width: 58px !important;
+  width: auto !important;
+  height: 50px !important;
+  padding: 0.3rem 0.65rem !important;
   background: rgba(63, 90, 75, 0.08) !important;
-  border: 1.5px solid rgba(63, 90, 75, 0.25) !important;
+  border: 1.5px solid rgba(63, 90, 75, 0.22) !important;
   border-radius: 12px !important;
   flex-shrink: 0 !important;
+  box-sizing: border-box !important;
 }
 
 .dash-token-lbl {
-  font-size: 0.55rem !important;
-  font-weight: 800 !important;
+  font-size: 0.54rem !important;
+  font-weight: 750 !important;
   letter-spacing: 0.08em !important;
   color: #047857 !important;
   text-transform: uppercase !important;
   line-height: 1 !important;
+  margin-bottom: 2px !important;
 }
 
 .dash-token-num {
-  font-size: 1.15rem !important;
-  font-weight: 900 !important;
+  font-size: 0.98rem !important;
+  font-weight: 800 !important;
   color: var(--accent-deep, #273b30) !important;
   line-height: 1.1 !important;
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 1px !important;
+}
+
+.dash-token-hash {
+  font-size: 0.82em !important;
+  font-weight: 600 !important;
+  opacity: 0.75 !important;
 }
 
 /* ---------- Admin Doctor List & Banning / Removing ---------- */
@@ -11543,25 +11556,29 @@ textarea,
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 64px !important;
-  height: 64px !important;
+  min-width: 60px !important;
+  width: auto !important;
+  height: 56px !important;
+  padding: 0.35rem 0.65rem !important;
   background: rgba(63, 90, 75, 0.08) !important;
-  border: 1.5px solid rgba(63, 90, 75, 0.25) !important;
+  border: 1.5px solid rgba(63, 90, 75, 0.22) !important;
   border-radius: 14px !important;
   flex-shrink: 0 !important;
+  box-sizing: border-box !important;
 }
 
 .ap-token-lbl {
-  font-size: 0.62rem !important;
-  font-weight: 800 !important;
+  font-size: 0.56rem !important;
+  font-weight: 750 !important;
   letter-spacing: 0.08em !important;
   color: var(--accent, #3f5a4b) !important;
   text-transform: uppercase !important;
+  margin-bottom: 2px !important;
 }
 
 .ap-token-num {
-  font-size: 1.45rem !important;
-  font-weight: 850 !important;
+  font-size: 1.15rem !important;
+  font-weight: 800 !important;
   line-height: 1.1 !important;
   color: var(--accent-deep, #1e3d30) !important;
 }
@@ -11911,15 +11928,17 @@ textarea,
     gap: 0.85rem !important;
   }
   .ap-token-badge {
-    width: 56px !important;
-    height: 56px !important;
+    min-width: 52px !important;
+    width: auto !important;
+    height: 48px !important;
+    padding: 0.25rem 0.5rem !important;
     border-radius: 12px !important;
   }
   .ap-token-lbl {
-    font-size: 0.56rem !important;
+    font-size: 0.52rem !important;
   }
   .ap-token-num {
-    font-size: 1.25rem !important;
+    font-size: 0.98rem !important;
   }
   .ap-doctor-avatar {
     width: 44px !important;

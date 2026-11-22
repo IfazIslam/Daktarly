@@ -94,7 +94,7 @@ const upcomingRow = (a: Appointment, docPhoto?: string): string => {
       </div>
       <div class="dash-token-badge">
         <span class="dash-token-lbl">TOKEN</span>
-        <strong class="dash-token-num">#${a.token}</strong>
+        <strong class="dash-token-num"><span class="dash-token-hash">#</span>${a.token}</strong>
       </div>
       <a class="nav-pill" href="#/appointment/${esc(a.id)}">Details ↗</a>
     </div>
