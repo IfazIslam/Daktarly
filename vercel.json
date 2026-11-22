@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/applications/:path*", "destination": "/api/applications" },
+    { "source": "/api/password-reset/:path*", "destination": "/api/password-reset" }
+  ]
+}
