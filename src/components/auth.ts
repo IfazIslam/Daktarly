@@ -397,10 +397,6 @@ export const initAuth = (): void => {
   // Called when sign in worked: either we are done, or the person still has to give their details.
   const afterSignIn = (result: SignInResult, form: HTMLFormElement): void => {
     if (result === "cancelled") return;
-    if (result === "redirecting") {
-      message(form, "Browser pop-up blocked. Redirecting you to Google sign in...");
-      return;
-    }
     if (result === "needs-profile") {
       message(form, "");
       show("complete");

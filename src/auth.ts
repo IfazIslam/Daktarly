@@ -7,7 +7,6 @@ import {
   sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
 } from "firebase/auth";
 import type { User } from "firebase/auth";
@@ -45,7 +44,7 @@ export interface PendingUser {
   displayName: string;
 }
 
-export type SignInResult = "signed-in" | "needs-profile" | "cancelled" | "redirecting";
+export type SignInResult = "signed-in" | "needs-profile" | "cancelled";
 
 const pad = (n: number): string => String(n).padStart(2, "0");
 
@@ -350,15 +349,6 @@ export const signInWithGoogle = (): Promise<SignInResult> =>
     } catch (e) {
       const code = (e as { code?: string }).code;
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "cancelled";
-      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-        console.warn("Popup blocked by browser. Automatically falling back to full-page redirect...");
-        try {
-          await signInWithRedirect(a, new GoogleAuthProvider());
-          return "redirecting";
-        } catch (redirectErr) {
-          throw e;
-        }
-      }
       throw e;
     }
   });
@@ -418,7 +408,7 @@ export const friendlyError = (e: unknown): string => {
     case "auth/network-request-failed":
       return "Could not reach the server. Please check your internet connection.";
     case "auth/popup-blocked":
-      return "Your browser blocked the Google window. Please click the pop-up or shield icon on the address bar, select 'Always allow', and try again.";
+      return "Helium blocked the Google sign-in window. Look at the right side of your address bar for the blocked pop-up icon, click it, select 'Always allow', and click Continue with Google again.";
     case "auth/account-exists-with-different-credential":
       return "This email is already registered with a password. Please log in with your password.";
     case "auth/operation-not-allowed":
