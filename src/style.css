@@ -328,19 +328,8 @@ button:focus-visible {
 }
 
 .btn::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  /* Feathered edge: the fill fades out over the last 32px of its radius */
-  -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), #000 calc(var(--r) - 32px), transparent var(--r));
-  mask-image: radial-gradient(circle at var(--x) var(--y), #000 calc(var(--r) - 32px), transparent var(--r));
-  transition: --r 0.4s ease-in-out;
-}
-
-.btn:hover::before,
-.btn:focus-visible::before {
-  --r: 360px;
+  display: none;
+  content: none;
 }
 
 .btn-inner {
@@ -350,12 +339,11 @@ button:focus-visible {
 }
 
 .btn-text {
-  transform: translateX(0.75rem);
-  transition: transform 0.35s ease-in-out;
+  transform: none;
 }
 
 .btn-arrow {
-  opacity: 0;
+  opacity: 1;
 }
 
 .btn:hover .btn-text,
@@ -5012,9 +5000,7 @@ h3 { font-weight: 500; }
 .btn--solid { background: var(--olive-btn); border-color: var(--olive-btn); color: #f8f6f0; }
 .btn--solid::before { background: var(--forest); }
 .btn--solid:hover, .btn--solid:focus-visible { border-color: var(--forest); color: #fff; }
-.btn--ghost { border-radius: 999px; border-color: var(--olive-btn); color: var(--olive-btn); }
-.btn--ghost::before { background: var(--olive-btn); }
-.btn--ghost:hover, .btn--ghost:focus-visible { color: #f8f6f0; }
+.btn--ghost { border-radius: 999px; }
 /* light buttons sit on dark/green surfaces: soft sand pill */
 .btn--light { border-radius: 999px; background: #ddd6c4; border-color: #ddd6c4; color: var(--forest); }
 .btn--light::before { background: #f8f6f0; }
@@ -5737,7 +5723,6 @@ body.is-focus .back-pill { display: inline-flex; }
    so no hairline can show between the fill and the outline ===== */
 .btn--solid:hover, .btn--solid:focus-visible { background-color: var(--forest); }
 .site-header .btn--solid:hover, .site-header .btn--solid:focus-visible { background-color: #5d6c5a; }
-.btn--ghost:hover, .btn--ghost:focus-visible { background-color: var(--olive-btn); }
 .btn--light:hover, .btn--light:focus-visible { background-color: #f8f6f0; }
 .btn:hover, .btn:focus-visible {
   transition: color 0.4s ease-in-out, border-color 0.4s ease-in-out, background-color 0s linear 0.4s;

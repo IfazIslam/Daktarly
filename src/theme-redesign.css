@@ -357,10 +357,29 @@ body.has-mega-open .mega-backdrop {
   cursor: pointer;
 }
 
-.btn:hover,
-.btn:focus-visible {
-  transform: translateY(-2.5px) scale(1.02);
-  box-shadow: 0 12px 28px rgba(43, 58, 52, 0.18) !important;
+.btn::before {
+  display: none !important;
+  content: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+.btn .btn-text {
+  transform: none !important;
+}
+
+.btn .btn-arrow {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover,
+  .btn:focus-visible {
+    transform: translateY(-2.5px) scale(1.02);
+    box-shadow: 0 12px 28px rgba(43, 58, 52, 0.18) !important;
+  }
 }
 
 .btn:active {
@@ -374,21 +393,50 @@ body.has-mega-open .mega-backdrop {
   color: #fff !important;
 }
 
-.btn--solid:hover {
-  background: var(--accent-deep) !important;
-  border-color: var(--accent-deep) !important;
-}
-
-.btn--ghost {
-  background: rgba(63, 90, 75, 0.06) !important;
-  border-color: rgba(63, 90, 75, 0.28) !important;
-  color: var(--accent-deep) !important;
-}
-
-.btn--ghost:hover {
-  background: var(--accent) !important;
-  border-color: var(--accent) !important;
+.btn--solid * {
   color: #fff !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn--solid:hover {
+    background: var(--accent-deep) !important;
+    border-color: var(--accent-deep) !important;
+  }
+}
+
+.btn--ghost:not(.ibb-btn-ghost) {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(43, 58, 52, 0.22) !important;
+  color: var(--accent-deep, #1e3a2b) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+}
+
+.btn--ghost:not(.ibb-btn-ghost) *,
+.btn--ghost:not(.ibb-btn-ghost) .btn-text,
+.btn--ghost:not(.ibb-btn-ghost) .btn-arrow,
+.btn--ghost:not(.ibb-btn-ghost) .icon {
+  color: var(--accent-deep, #1e3a2b) !important;
+}
+
+.btn--ghost:not(.ibb-btn-ghost) .btn-arrow svg,
+.btn--ghost:not(.ibb-btn-ghost) .icon {
+  color: var(--accent, #3f5a4b) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn--ghost:not(.ibb-btn-ghost):hover,
+  .btn--ghost:not(.ibb-btn-ghost):focus-visible {
+    background: #f7faf8 !important;
+    border-color: var(--accent, #3f5a4b) !important;
+    color: var(--accent, #3f5a4b) !important;
+    box-shadow: 0 6px 18px rgba(43, 58, 52, 0.12) !important;
+  }
+  .btn--ghost:not(.ibb-btn-ghost):hover *,
+  .btn--ghost:not(.ibb-btn-ghost):hover .btn-text,
+  .btn--ghost:not(.ibb-btn-ghost):hover .btn-arrow,
+  .btn--ghost:not(.ibb-btn-ghost):hover .icon {
+    color: var(--accent, #3f5a4b) !important;
+  }
 }
 
 /* ==========================================================================
@@ -616,6 +664,40 @@ body.has-mega-open .mega-backdrop {
   gap: 1rem;
   margin-top: 0.5rem;
   animation: titleReveal 0.8s var(--spring-soft) both 0.4s;
+}
+
+.hero-secondary-btn {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(43, 58, 52, 0.22) !important;
+  color: var(--accent-deep, #1e3a2b) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+}
+
+.hero-secondary-btn *,
+.hero-secondary-btn .btn-text,
+.hero-secondary-btn .btn-arrow,
+.hero-secondary-btn .icon {
+  color: var(--accent-deep, #1e3a2b) !important;
+}
+
+.hero-secondary-btn .btn-arrow svg {
+  color: var(--accent, #3f5a4b) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-secondary-btn:hover,
+  .hero-secondary-btn:focus-visible {
+    background: #f7faf8 !important;
+    border-color: var(--accent, #3f5a4b) !important;
+    color: var(--accent, #3f5a4b) !important;
+    box-shadow: 0 6px 18px rgba(43, 58, 52, 0.12) !important;
+  }
+  .hero-secondary-btn:hover *,
+  .hero-secondary-btn:hover .btn-text,
+  .hero-secondary-btn:hover .btn-arrow,
+  .hero-secondary-btn:hover .icon {
+    color: var(--accent, #3f5a4b) !important;
+  }
 }
 
 /* Hero Visual & Interactive Floating Cards */
@@ -1294,27 +1376,28 @@ body.has-mega-open .mega-backdrop {
 }
 
 .ibb-btn {
-  background: #f8f6f0 !important;
-  color: var(--forest) !important;
-  border-color: #f8f6f0 !important;
+  background: #ffffff !important;
+  color: #1e3a2b !important;
+  border: 1.5px solid #ffffff !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
+  font-weight: 700 !important;
 }
 
-.ibb-btn:hover {
-  background: #ffffff !important;
-  color: var(--accent-deep) !important;
-  border-color: #ffffff !important;
+.ibb-btn * {
+  color: #1e3a2b !important;
+  stroke: #1e3a2b !important;
 }
 
 .ibb-btn-ghost {
-  border-color: rgba(248, 246, 240, 0.4) !important;
-  color: #f8f6f0 !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  color: #ffffff !important;
   background: transparent !important;
+  font-weight: 600 !important;
 }
 
-.ibb-btn-ghost:hover {
-  border-color: #ffffff !important;
-  color: var(--forest) !important;
-  background: #f8f6f0 !important;
+.ibb-btn-ghost * {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
 }
 
 .ibb-visual {
@@ -3106,57 +3189,76 @@ body.has-mega-open .mega-backdrop {
    ========================================================================== */
 
 .ibb-btn {
-  background: #f8f6f0 !important;
-  color: var(--forest) !important;
-  border-color: #f8f6f0 !important;
-  transition: transform 0.3s var(--spring), background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease !important;
+  background: #ffffff !important;
+  color: #1e3a2b !important;
+  border: 1.5px solid #ffffff !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
+  font-weight: 700 !important;
+  transition: transform 0.25s var(--spring), background 0.2s ease, box-shadow 0.2s ease !important;
 }
 
-.ibb-btn * {
-  color: var(--forest) !important;
+.ibb-btn *,
+.ibb-btn .btn-text,
+.ibb-btn .btn-arrow,
+.ibb-btn .icon,
+.ibb-btn svg {
+  color: #1e3a2b !important;
+  fill: none !important;
+  stroke: #1e3a2b !important;
 }
 
-.ibb-btn:hover,
-.ibb-btn:focus-visible {
-  background: var(--forest) !important;
-  border-color: #ffffff !important;
-  transform: translateY(-2.5px) scale(1.02) !important;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3) !important;
-}
+@media (hover: hover) and (pointer: fine) {
+  .ibb-btn:hover,
+  .ibb-btn:focus-visible {
+    background: #f0f5f2 !important;
+    border-color: #f0f5f2 !important;
+    transform: translateY(-2px) scale(1.02) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24) !important;
+  }
 
-.ibb-btn:hover *,
-.ibb-btn:hover .btn-text,
-.ibb-btn:hover .btn-arrow,
-.ibb-btn:hover .icon {
-  color: #ffffff !important; /* Bright crisp white on hover */
+  .ibb-btn:hover *,
+  .ibb-btn:hover .btn-text,
+  .ibb-btn:hover .btn-arrow,
+  .ibb-btn:hover .icon,
+  .ibb-btn:hover svg {
+    color: #14281e !important;
+    stroke: #14281e !important;
+  }
 }
 
 .ibb-btn-ghost {
   background: transparent !important;
-  border: 1.5px solid rgba(248, 246, 240, 0.5) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
   color: #ffffff !important;
-  transition: transform 0.3s var(--spring), background 0.25s ease, border-color 0.25s ease !important;
+  font-weight: 600 !important;
+  transition: transform 0.25s var(--spring), background 0.2s ease, border-color 0.2s ease !important;
 }
 
 .ibb-btn-ghost *,
 .ibb-btn-ghost .btn-text,
 .ibb-btn-ghost .btn-arrow,
-.ibb-btn-ghost .icon {
-  color: #ffffff !important; /* Always readable white */
-}
-
-.ibb-btn-ghost:hover,
-.ibb-btn-ghost:focus-visible {
-  background: rgba(248, 246, 240, 0.18) !important;
-  border-color: #ffffff !important;
-  transform: translateY(-2.5px) scale(1.02) !important;
-}
-
-.ibb-btn-ghost:hover *,
-.ibb-btn-ghost:hover .btn-text,
-.ibb-btn-ghost:hover .btn-arrow,
-.ibb-btn-ghost:hover .icon {
+.ibb-btn-ghost .icon,
+.ibb-btn-ghost svg {
   color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ibb-btn-ghost:hover,
+  .ibb-btn-ghost:focus-visible {
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-color: #ffffff !important;
+    transform: translateY(-2px) scale(1.02) !important;
+  }
+
+  .ibb-btn-ghost:hover *,
+  .ibb-btn-ghost:hover .btn-text,
+  .ibb-btn-ghost:hover .btn-arrow,
+  .ibb-btn-ghost:hover .icon,
+  .ibb-btn-ghost:hover svg {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
+  }
 }
 
 /* ==========================================================================
@@ -12207,4 +12309,193 @@ textarea,
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* ==========================================================================
+   15. MOBILE BUTTON BUG FIX & TOUCH HOVER CORRECTION
+   Prevents radial-mask loading bar artifacts, sticky hover tints, and contrast loss.
+   ========================================================================== */
+
+/* Remove legacy mask animations across all buttons */
+.btn::before {
+  display: none !important;
+  content: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+.btn .btn-text {
+  transform: none !important;
+}
+
+.btn .btn-arrow {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+/* Secondary & Ghost Buttons: Consult AI Assistant, Create Free Account, Support Desk */
+.btn--ghost:not(.ibb-btn-ghost),
+.hero-secondary-btn,
+a.btn.btn--ghost:not(.ibb-btn-ghost),
+button.btn.btn--ghost:not(.ibb-btn-ghost),
+.hc-action-btn.btn--ghost {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(43, 58, 52, 0.22) !important;
+  color: var(--accent-deep, #1e3a2b) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+.btn--ghost:not(.ibb-btn-ghost) *,
+.hero-secondary-btn *,
+.hc-action-btn.btn--ghost * {
+  color: var(--accent-deep, #1e3a2b) !important;
+}
+
+.btn--ghost:not(.ibb-btn-ghost) .btn-arrow,
+.btn--ghost:not(.ibb-btn-ghost) .icon,
+.btn--ghost:not(.ibb-btn-ghost) svg,
+.hero-secondary-btn .btn-arrow,
+.hero-secondary-btn .icon,
+.hero-secondary-btn svg {
+  color: var(--accent, #3f5a4b) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn--ghost:not(.ibb-btn-ghost):hover,
+  .hero-secondary-btn:hover,
+  .hc-action-btn.btn--ghost:hover {
+    background: #f7faf8 !important;
+    border-color: var(--accent, #3f5a4b) !important;
+    color: var(--accent, #3f5a4b) !important;
+    box-shadow: 0 6px 18px rgba(43, 58, 52, 0.12) !important;
+    transform: translateY(-2px) scale(1.02) !important;
+  }
+  .btn--ghost:not(.ibb-btn-ghost):hover *,
+  .hero-secondary-btn:hover *,
+  .hc-action-btn.btn--ghost:hover * {
+    color: var(--accent, #3f5a4b) !important;
+  }
+}
+
+/* PWA Banner Action Buttons: Install & Share Web App */
+.ibb-btn,
+button.ibb-btn,
+.btn--solid.ibb-btn {
+  background: #ffffff !important;
+  border: 1.5px solid #ffffff !important;
+  color: #1e3a2b !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+.ibb-btn *,
+.ibb-btn .btn-inner,
+.ibb-btn .btn-text,
+.ibb-btn .btn-arrow,
+.ibb-btn .icon,
+.ibb-btn svg {
+  color: #1e3a2b !important;
+  fill: none !important;
+  stroke: #1e3a2b !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ibb-btn:hover,
+  .ibb-btn:focus-visible {
+    background: #f0f5f2 !important;
+    border-color: #f0f5f2 !important;
+    transform: translateY(-2px) scale(1.02) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22) !important;
+  }
+  .ibb-btn:hover *,
+  .ibb-btn:hover .btn-text,
+  .ibb-btn:hover .btn-arrow,
+  .ibb-btn:hover .icon,
+  .ibb-btn:hover svg {
+    color: #14281e !important;
+    stroke: #14281e !important;
+  }
+}
+
+.ibb-btn-ghost,
+a.ibb-btn-ghost,
+.btn--ghost.ibb-btn-ghost,
+.ibb-actions .ibb-btn-ghost {
+  background: transparent !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+.ibb-btn-ghost *,
+.ibb-btn-ghost .btn-text,
+.ibb-btn-ghost .btn-arrow,
+.ibb-btn-ghost .icon,
+.ibb-btn-ghost svg,
+.ibb-actions .ibb-btn-ghost * {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ibb-btn-ghost:hover,
+  .ibb-btn-ghost:focus-visible,
+  .ibb-actions .ibb-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-color: #ffffff !important;
+    transform: translateY(-2px) scale(1.02) !important;
+  }
+  .ibb-btn-ghost:hover *,
+  .ibb-actions .ibb-btn-ghost:hover * {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
+  }
+}
+
+/* Explicit mobile overrides for touchscreens (e.g. iPhone 11) */
+@media (max-width: 768px) {
+  .btn--ghost:not(.ibb-btn-ghost),
+  .hero-secondary-btn,
+  .hc-action-btn.btn--ghost {
+    background: #ffffff !important;
+    border: 1.5px solid rgba(43, 58, 52, 0.22) !important;
+    color: var(--accent-deep, #1e3a2b) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+  }
+  .btn--ghost:not(.ibb-btn-ghost) *,
+  .hero-secondary-btn *,
+  .hc-action-btn.btn--ghost * {
+    color: var(--accent-deep, #1e3a2b) !important;
+  }
+  .ibb-btn,
+  .btn--solid.ibb-btn {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #1e3a2b !important;
+  }
+  .ibb-btn *,
+  .ibb-btn .btn-inner,
+  .ibb-btn .btn-text,
+  .ibb-btn .btn-arrow,
+  .ibb-btn .icon,
+  .ibb-btn svg {
+    color: #1e3a2b !important;
+    stroke: #1e3a2b !important;
+  }
+  .ibb-btn-ghost,
+  .btn--ghost.ibb-btn-ghost,
+  .ibb-actions .ibb-btn-ghost {
+    background: transparent !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+    color: #ffffff !important;
+  }
+  .ibb-btn-ghost *,
+  .ibb-actions .ibb-btn-ghost * {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
+  }
 }
