@@ -197,7 +197,9 @@ const chatApp = (p: Profile): string => `
     <p class="cx-label">Recent Conversations</p>
     <ul class="cx-history" id="cx-history"></ul>
     <div class="cx-me">
-      ${avatar(p)}
+      <div class="cx-me-avatar-wrap">
+        ${avatar(p)}
+      </div>
       <div class="cx-me-info">
         <strong id="cx-me-name">${esc(userDisplayName(p))}</strong>
         <span id="cx-me-role">${esc(userRoleLabel(p))}</span>

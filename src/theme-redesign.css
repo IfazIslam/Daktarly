@@ -1833,12 +1833,22 @@ body.has-mega-open .mega-backdrop {
 }
 
 .cx-me {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 0.5rem;
-  border-top: 1px solid var(--rule);
-  margin-top: auto;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 0.75rem !important;
+  padding: 0.75rem 0.65rem !important;
+  border-top: 1px solid var(--rule) !important;
+  margin-top: auto !important;
+  background: transparent !important;
+}
+
+.cx-me-avatar-wrap {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  display: block !important;
+  position: relative !important;
 }
 
 .cx-me .avatar {
@@ -1849,7 +1859,9 @@ body.has-mega-open .mega-backdrop {
   border-radius: 50% !important;
   overflow: hidden !important;
   position: relative !important;
-  display: block !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   background: rgba(30, 61, 48, 0.08) !important;
   border: 1.5px solid rgba(30, 61, 48, 0.25) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
@@ -1873,6 +1885,8 @@ body.has-mega-open .mega-backdrop {
   margin: 0 !important;
   padding: 0 !important;
   border: none !important;
+  font-size: 0 !important;
+  color: transparent !important;
 }
 
 .cx-me .avatar .avatar-initial {
@@ -1891,33 +1905,46 @@ body.has-mega-open .mega-backdrop {
 }
 
 .cx-me .avatar svg {
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
   width: 20px !important;
   height: 20px !important;
-  fill: currentColor !important;
+  display: block !important;
+  margin: auto !important;
+  stroke: var(--forest, #1e3d30) !important;
   color: var(--forest, #1e3d30) !important;
+  position: static !important;
+  transform: none !important;
 }
 
 .cx-me-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  overflow: hidden;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 0.15rem !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
 }
 
 .cx-me-info strong {
-  font-size: 0.88rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.88rem !important;
+  font-weight: 650 !important;
+  color: #121815 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.25 !important;
+  display: block !important;
 }
 
 .cx-me-info span {
-  font-size: 0.72rem;
-  color: rgba(33, 42, 38, 0.6);
+  font-size: 0.72rem !important;
+  font-weight: 500 !important;
+  color: #526359 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.2 !important;
+  display: block !important;
 }
 
 /* Chat Main View */
@@ -9146,6 +9173,11 @@ button[data-go="forgot"]:hover {
 }
 
 @media (max-width: 768px) {
+  .site-header .account-btn .account-label,
+  .site-header .account-btn .account-desktop-chevron {
+    display: none !important;
+  }
+
   .site-header .account-mobile-avatar {
     display: flex !important;
     align-items: center !important;
@@ -9162,6 +9194,8 @@ button[data-go="forgot"]:hover {
     object-fit: cover !important;
     border-radius: 50% !important;
     display: block !important;
+    font-size: 0 !important;
+    color: transparent !important;
   }
 
   .site-header .account-mobile-avatar svg {

@@ -1,4 +1,4 @@
-import { displayName, getSession, updateProfile } from "./auth";
+import { getSession, updateProfile } from "./auth";
 import type { Profile } from "./auth";
 import { cloudinaryReady, photoImg, prepareSquare, uploadImage, UploadNetworkError } from "./cloudinary";
 import type { Prepared } from "./cloudinary";
@@ -64,7 +64,7 @@ export const avatarInner = (p: Profile, size = 144): string => {
   }
 
   if (photo) {
-    const img = photoImg(photo, { w: size, h: size, alt: displayName(p) || "Profile photo", eager: true });
+    const img = photoImg(photo, { w: size, h: size, alt: "", eager: true });
     // The tiny copy is the background while the full picture is loading.
     return entry?.thumb ? img.replace("<img ", `<img style="background:url('${esc(entry.thumb)}') center/cover" `) : img;
   }
@@ -73,8 +73,15 @@ export const avatarInner = (p: Profile, size = 144): string => {
     return icons.hospital;
   }
 
-  const initial = (p.firstName[0] || (p.role === "doctor_admin" ? "D" : "?")).toUpperCase();
-  return `<span class="avatar-initial">${esc(initial)}</span>`;
+  if (p.role === "doctor_admin") {
+    return `<svg class="icon icon-avatar-doc" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/><path d="M12 11v3M10.5 12.5h3"/></svg>`;
+  }
+
+  if (p.role === "super_admin") {
+    return icons.shield;
+  }
+
+  return icons.user;
 };
 
 export const hasPendingPhoto = (uid: string): boolean => read(uid)?.pending === true;
