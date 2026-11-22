@@ -3550,8 +3550,6 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
   position: relative !important;
   background: linear-gradient(155deg, #edf4f0 0%, #dfede5 50%, #d5e5dc 100%) !important;
   border-right: 1px solid rgba(63, 90, 75, 0.14) !important;
-  border-top-left-radius: 27px !important;
-  border-bottom-left-radius: 27px !important;
   padding: 2.5rem 1.85rem !important;
   display: flex !important;
   flex-direction: column !important;
@@ -3560,19 +3558,30 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
   overflow: hidden !important;
 }
 
+@media (min-width: 861px) {
+  .auth-art-column {
+    border-top-left-radius: 27px !important;
+    border-bottom-left-radius: 27px !important;
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+}
+
 @media (max-width: 860px) {
   .auth-layer {
     padding: 0 !important;
     align-items: stretch !important;
     justify-content: flex-start !important;
     background: #ffffff !important;
+    overflow-x: hidden !important;
   }
 
   .auth-panel {
     margin: 0 !important;
     margin-top: 0 !important;
+    margin-bottom: 0 !important;
     width: 100% !important;
-    min-height: 100% !important;
+    min-height: 100dvh !important;
     max-height: none !important;
     border: none !important;
     border-radius: 0 !important;
@@ -3580,6 +3589,7 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
     transform: none !important;
     background: #ffffff !important;
     overflow-y: visible !important;
+    overflow-x: hidden !important;
   }
 
   .auth-modal-grid {
@@ -3587,6 +3597,8 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
     flex-direction: column !important;
     min-height: 100dvh !important;
     width: 100% !important;
+    border-radius: 0 !important;
+    overflow-x: hidden !important;
   }
 
   .auth-art-column {
@@ -3596,6 +3608,7 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
     padding: 2.5rem 1.5rem 1.5rem !important;
     border-right: none !important;
     border-bottom: 1px solid rgba(63, 90, 75, 0.14) !important;
+    border-radius: 0 !important;
     background: linear-gradient(180deg, #edf4f0 0%, #dfede5 100%) !important;
     position: relative !important;
     text-align: center !important;
@@ -3647,6 +3660,7 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
   .auth-panel .auth-inner {
     padding: 1.75rem 1.25rem 5rem !important;
     flex: 1 0 auto !important;
+    border-radius: 0 !important;
   }
 
   .auth-panel .auth-close {
@@ -3762,9 +3776,16 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
   width: 100% !important;
   min-width: 0 !important;
   background: #ffffff !important;
-  border-top-right-radius: 27px !important;
-  border-bottom-right-radius: 27px !important;
   overflow: visible !important;
+}
+
+@media (min-width: 861px) {
+  .auth-panel .auth-inner {
+    border-top-right-radius: 27px !important;
+    border-bottom-right-radius: 27px !important;
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+  }
 }
 
 .auth-view,
@@ -3777,7 +3798,8 @@ html.is-scrolling .auth-panel::-webkit-scrollbar-thumb {
 
 @media (max-width: 768px) {
   .auth-panel .auth-inner {
-    padding: 2rem 1.35rem !important;
+    padding: 2rem 1.35rem 5rem !important;
+    border-radius: 0 !important;
   }
 }
 
