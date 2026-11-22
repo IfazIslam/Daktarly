@@ -7,6 +7,7 @@ import { photoImg } from "../cloudinary";
 import { getCachedCatalog, loadCatalog } from "../catalog";
 import { isSuperAdmin } from "../applications";
 import { icons } from "../icons";
+import { computeQueueEstimate } from "../queueEstimator";
 
 const getCachedAppointments = (uid: string): Appointment[] | null => {
   try {
@@ -71,7 +72,9 @@ export const renderDashboard = (): string => {
 </div>`;
 };
 
-const upcomingRow = (a: Appointment, docPhoto?: string): string => `
+const upcomingRow = (a: Appointment, docPhoto?: string): string => {
+  const est = computeQueueEstimate(a);
+  return `
 <li class="dash-upcoming-item">
   <div class="dash-upcoming-card">
     <div class="duc-left">
@@ -85,6 +88,10 @@ const upcomingRow = (a: Appointment, docPhoto?: string): string => `
       </div>
     </div>
     <div class="duc-right">
+      <div class="dash-ai-timer dash-ait--${est.status}">
+        <span class="dash-ait-tag">AI Queue Timer</span>
+        <strong class="dash-ait-val">${esc(est.badge)}</strong>
+      </div>
       <div class="dash-token-badge">
         <span class="dash-token-lbl">TOKEN</span>
         <strong class="dash-token-num">#${a.token}</strong>
@@ -93,6 +100,7 @@ const upcomingRow = (a: Appointment, docPhoto?: string): string => `
     </div>
   </div>
 </li>`;
+};
 
 const paint = (all: Appointment[], catalog: Awaited<ReturnType<typeof loadCatalog>>, isSuper = false): string => {
   const now = new Date();

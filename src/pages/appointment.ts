@@ -6,6 +6,7 @@ import type { Appointment } from "../booking";
 import { esc } from "../components/doctorCard";
 import { icons } from "../icons";
 import { currentSection } from "../router";
+import { computeQueueEstimate } from "../queueEstimator";
 
 const statusText = (a: Appointment): string =>
   a.status === "cancelled" ? "Cancelled" : isUpcoming(a) ? "Confirmed" : "Past visit";
@@ -33,6 +34,7 @@ const visitBlock = (a: Appointment): string => {
 const page = (a: Appointment, flag: string): string => {
   const w = sessionWindows[a.session];
   const title = flag === "booked" ? "Appointment confirmed" : flag === "rescheduled" ? "Appointment rescheduled" : "Appointment";
+  const est = computeQueueEstimate(a);
   return `
 <div class="wrap">
   <header class="doc-hero">
@@ -49,6 +51,36 @@ const page = (a: Appointment, flag: string): string => {
 
     <div>
       <div id="ap-visit">${visitBlock(a)}</div>
+
+      ${
+        a.status !== "cancelled"
+          ? `
+      <div class="ap-sheet-ai-timer ap-sat--${est.status}" style="margin-bottom: 1.5rem;">
+        <div class="ap-sat-top">
+          <div class="ap-sat-badge">
+            <span class="ap-sat-dot"></span>
+            <span>AI LIVE QUEUE ESTIMATE</span>
+          </div>
+          <span class="ap-sat-pace">~${est.paceMin}m / patient</span>
+        </div>
+        <div class="ap-sat-main">
+          <div class="ap-sat-time">${esc(est.mobileHeader)}</div>
+          <div class="ap-sat-eta">${esc(est.estimatedTurnText)}</div>
+        </div>
+        <div class="ap-sat-advice">
+          <div class="ap-sat-row">
+            <span class="ap-sat-icon">🚗</span>
+            <span><strong>Departure Advice:</strong> ${esc(est.departureText)}</span>
+          </div>
+          <div class="ap-sat-row">
+            <span class="ap-sat-icon">👥</span>
+            <span><strong>Queue Position:</strong> ${esc(est.queueAheadText)}</span>
+          </div>
+        </div>
+      </div>`
+          : ""
+      }
+
       <ul class="dd-facts">
         <li><span>Doctor</span><strong><a class="text-link" href="#/doctor/${esc(a.doctorId)}">${esc(a.doctorName)}</a></strong></li>
         <li><span>Specialty</span><strong>${esc(a.specialty)}</strong></li>

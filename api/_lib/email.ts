@@ -324,8 +324,8 @@ export const doctorInviteEmail = (
 
 // To a patient when they become the next in line: it is their turn.
 export const patientYourTurnEmail = (name: string, doctor: string, token: number, appointmentUrl: string): Omit<Message, "to"> => ({
-  subject: `🔔 It's your turn with ${doctor} (Token #${token})`,
-  text: `Hello ${name},\n\nYou are next in line for your appointment with ${doctor} (token ${token}). Please come to the doctor's room now.\n\nYou can follow your appointment here:\n${appointmentUrl}\n\nDaktarly`,
+  subject: `🔔 It's your turn with Dr. ${doctor} (Token #${token})`,
+  text: `Hello ${name},\n\nYou are next in line for your appointment with Dr. ${doctor} (token #${token}). Please come to the doctor's room now.\n\nYou can follow your appointment here:\n${appointmentUrl}\n\nDaktarly`,
   html: layout(
     "It's Your Turn Now!",
     `<p style="margin:0 0 14px;line-height:1.65;font-size:15px;">Hello <b>${esc(name)}</b>,</p>
@@ -342,6 +342,102 @@ export const patientYourTurnEmail = (name: string, doctor: string, token: number
        Your consultation details and digital prescription will appear on your Daktarly patient dashboard following your visit.
      </p>`,
     "Live Queue Notification",
+  ),
+});
+
+// To a patient when 5 patients are left ahead of them in queue: reminder to head to clinic.
+export const patient5AheadReminderEmail = (
+  name: string,
+  doctor: string,
+  token: number,
+  hospital: string,
+  area: string,
+  estimatedMinutes: number,
+  appointmentUrl: string,
+): Omit<Message, "to"> => ({
+  subject: `⏳ 5 patients ahead of you: Dr. ${doctor} (Token #${token})`,
+  text: `Hello ${name},\n\nYou have 5 patients ahead of you for your consultation with Dr. ${doctor} (Token #${token}) at ${hospital}, ${area}.\n\nEstimated wait time: ~${estimatedMinutes} minutes.\nWe recommend heading to the clinic now so you arrive comfortably on time.\n\nTrack your live queue position here:\n${appointmentUrl}\n\nDaktarly`,
+  html: layout(
+    "5 Patients Ahead of Your Turn",
+    `<p style="margin:0 0 14px;line-height:1.65;font-size:15px;">Hello <b>${esc(name)}</b>,</p>
+     <div style="margin:20px 0 24px;padding:22px 24px;background:linear-gradient(135deg, #3f5a4b 0%, #273b30 100%);color:#ffffff;border-radius:14px;text-align:center;box-shadow:0 8px 24px rgba(39,59,48,0.22);">
+       <div style="font-size:12px;font-weight:750;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.85);margin-bottom:6px;">Your Queue Status</div>
+       <div style="font-size:38px;line-height:1.15;font-weight:800;letter-spacing:1px;color:#ffffff;margin-bottom:6px;">Token #${token}</div>
+       <div style="font-size:15px;color:rgba(255,255,255,0.92);font-weight:600;">5 Patients Ahead &bull; Est. ~${estimatedMinutes} mins remaining</div>
+     </div>
+     <p style="margin:0 0 16px;line-height:1.65;font-size:15px;color:#2d3a33;">
+       Your consultation with <b>Dr. ${esc(doctor)}</b> at <b>${esc(hospital)}</b> (${esc(area)}) is approaching. 
+       There are now exactly <b>5 patients ahead of you</b> in line.
+     </p>
+     <div style="margin:18px 0;padding:16px 20px;background:#f0f7f3;border-left:4px solid #3f5a4b;border-radius:8px;">
+       <strong style="color:#273b30;font-size:14px;">Departure Recommendation:</strong>
+       <p style="margin:4px 0 0;font-size:13px;line-height:1.55;color:#45564c;">
+         Please begin heading to the clinic now to allow time for registration and avoid clinic waiting room delays.
+       </p>
+     </div>
+     ${button("Track Live Appointment & Token Queue", appointmentUrl)}
+     <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#85968e;">
+       This is an automated queue notification sent by the Daktarly Queue System.
+     </p>`,
+    "Queue Reminder Notice",
+  ),
+});
+
+// To a patient 1 day before their scheduled appointment date.
+export const patient1DayBeforeReminderEmail = (
+  name: string,
+  doctor: string,
+  token: number,
+  dateFormatted: string,
+  sessionName: string,
+  timeWindow: string,
+  hospital: string,
+  area: string,
+  fee: number,
+  estimatedTurn: string,
+  appointmentUrl: string,
+): Omit<Message, "to"> => ({
+  subject: `📅 Reminder: Appointment Tomorrow with Dr. ${doctor} (Token #${token})`,
+  text: `Hello ${name},\n\nThis is a reminder that your appointment with Dr. ${doctor} is scheduled for tomorrow, ${dateFormatted} during the ${sessionName} session (${timeWindow}) at ${hospital}, ${area}.\n\nYour Token: #${token}\nEstimated Turn Time: ~${estimatedTurn}\nConsultation Fee: ৳${fee}\n\nView or reschedule your appointment:\n${appointmentUrl}\n\nDaktarly`,
+  html: layout(
+    "Appointment Tomorrow",
+    `<p style="margin:0 0 14px;line-height:1.65;font-size:15px;">Hello <b>${esc(name)}</b>,</p>
+     <p style="margin:0 0 16px;line-height:1.65;font-size:15px;color:#2d3a33;">
+       This is a friendly reminder that you have a doctor consultation scheduled for <b>tomorrow, ${esc(dateFormatted)}</b>.
+     </p>
+     <div style="margin:20px 0 24px;padding:22px;background:#f4f8f5;border:1px solid #d4e5dc;border-radius:14px;">
+       <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="font-size:14px;line-height:1.6;">
+         <tr>
+           <td style="padding:6px 12px 6px 0;color:#607369;font-weight:600;width:120px;">Doctor</td>
+           <td style="padding:6px 0;color:#1e3d30;font-weight:750;">Dr. ${esc(doctor)}</td>
+         </tr>
+         <tr>
+           <td style="padding:6px 12px 6px 0;color:#607369;font-weight:600;">Your Token</td>
+           <td style="padding:6px 0;color:#1e3d30;font-weight:800;font-size:16px;">#${token}</td>
+         </tr>
+         <tr>
+           <td style="padding:6px 12px 6px 0;color:#607369;font-weight:600;">Date &amp; Session</td>
+           <td style="padding:6px 0;color:#2d3a33;">${esc(dateFormatted)} &bull; ${esc(sessionName)} (${esc(timeWindow)})</td>
+         </tr>
+         <tr>
+           <td style="padding:6px 12px 6px 0;color:#607369;font-weight:600;">Estimated Turn</td>
+           <td style="padding:6px 0;color:#273b30;font-weight:750;">~${esc(estimatedTurn)} (AI Queue Pacing)</td>
+         </tr>
+         <tr>
+           <td style="padding:6px 12px 6px 0;color:#607369;font-weight:600;">Location</td>
+           <td style="padding:6px 0;color:#2d3a33;">${esc(hospital)}, ${esc(area)}</td>
+         </tr>
+         <tr>
+           <td style="padding:6px 12px 6px 0;color:#607369;font-weight:600;">Consultation Fee</td>
+           <td style="padding:6px 0;color:#2d3a33;">৳${fee.toLocaleString("en")} (Payable directly at the clinic)</td>
+         </tr>
+       </table>
+     </div>
+     ${button("View Appointment Details & Live Status", appointmentUrl)}
+     <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#85968e;">
+       Need to reschedule or cancel? You can manage your booking online up to 2 hours before the session starts.
+     </p>`,
+    "1-Day Advance Reminder",
   ),
 });
 

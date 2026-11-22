@@ -5,6 +5,7 @@ import { avatar, esc } from "../components/doctorCard";
 import { photoImg } from "../cloudinary";
 import { getCachedCatalog, loadCatalog } from "../catalog";
 import { icons } from "../icons";
+import { computeQueueEstimate } from "../queueEstimator";
 
 type Kind = "upcoming" | "past" | "cancelled";
 
@@ -15,6 +16,7 @@ const openScheduleSheet = (a: Appointment, photo?: string): void => {
   const w = sessionWindows[a.session];
   const kind = a.status === "cancelled" ? "cancelled" : isUpcoming(a) ? "upcoming" : "past";
   const statusLabel = kind === "upcoming" ? "Confirmed · Active" : kind === "past" ? "Completed Visit" : "Cancelled";
+  const est = computeQueueEstimate(a);
 
   const modal = document.createElement("div");
   modal.id = "ap-sheet-modal";
@@ -45,6 +47,35 @@ const openScheduleSheet = (a: Appointment, photo?: string): void => {
           <strong class="ap-st-num">#${a.token}</strong>
         </div>
       </div>
+
+      ${
+        kind !== "cancelled"
+          ? `
+      <div class="ap-sheet-ai-timer ap-sat--${est.status}">
+        <div class="ap-sat-top">
+          <div class="ap-sat-badge">
+            <span class="ap-sat-dot"></span>
+            <span>AI LIVE QUEUE ESTIMATE</span>
+          </div>
+          <span class="ap-sat-pace">~${est.paceMin}m / patient</span>
+        </div>
+        <div class="ap-sat-main">
+          <div class="ap-sat-time">${esc(est.mobileHeader)}</div>
+          <div class="ap-sat-eta">${esc(est.estimatedTurnText)}</div>
+        </div>
+        <div class="ap-sat-advice">
+          <div class="ap-sat-row">
+            <span class="ap-sat-icon">🚗</span>
+            <span><strong>Departure Advice:</strong> ${esc(est.departureText)}</span>
+          </div>
+          <div class="ap-sat-row">
+            <span class="ap-sat-icon">👥</span>
+            <span><strong>Queue Position:</strong> ${esc(est.queueAheadText)}</span>
+          </div>
+        </div>
+      </div>`
+          : ""
+      }
 
       <div class="ap-sheet-grid">
         <div class="ap-sheet-item">
@@ -89,7 +120,7 @@ const openScheduleSheet = (a: Appointment, photo?: string): void => {
       </div>
 
       <div class="ap-sheet-tip">
-        <p>Please arrive at least 15 minutes before the session starts and present token <strong>#${a.token}</strong> to clinic reception staff.</p>
+        <p>Please present token <strong>#${a.token}</strong> to clinic reception staff upon arrival.</p>
       </div>
 
       <div class="ap-sheet-actions">
@@ -139,7 +170,9 @@ const setCachedAppointments = (uid: string, list: Appointment[]): void => {
   } catch {}
 };
 
-const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
+const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => {
+  const est = computeQueueEstimate(a);
+  return `
 <li class="ap-card ${kind === "cancelled" ? "is-cancelled" : ""}" data-id="${esc(a.id)}">
   <div class="ap-card-top">
     <div class="ap-token-badge">
@@ -159,6 +192,20 @@ const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
         <span class="ap-pill ap-pill--hospital">${a.clinicId ? `<a href="#/clinic/${esc(a.clinicId)}">${esc(a.hospital)}</a>` : esc(a.hospital)}</span>
       </div>
     </div>
+
+    ${
+      kind !== "cancelled"
+        ? `
+    <div class="ap-ai-timer ap-ait--${est.status}" aria-label="AI Estimated Consultation Time">
+      <div class="ap-ait-top">
+        <span class="ap-ait-dot"></span>
+        <span class="ap-ait-tag">AI Queue ETA</span>
+      </div>
+      <div class="ap-ait-time">${esc(est.badge)}</div>
+      <div class="ap-ait-note">${esc(est.note)}</div>
+    </div>`
+        : ""
+    }
   </div>
 
   <button class="ap-schedule-bar" type="button" data-schedule-id="${esc(a.id)}" aria-label="View consultation schedule &amp; time details">
@@ -166,8 +213,8 @@ const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
       <span class="ap-sb-icon">${icons.clock}</span>
       <div class="ap-sb-content">
         <span class="ap-sb-label">CONSULTATION SCHEDULE</span>
-        <span class="ap-sb-val ap-sb-val--desktop">${esc(whenText(a))}</span>
-        <span class="ap-sb-val ap-sb-val--mobile">${esc(formatDay(a.date).split(",")[0])} · View Schedule &amp; Time</span>
+        <span class="ap-sb-val ap-sb-val--desktop">${esc(whenText(a))} &bull; <strong class="ap-sb-est">${esc(est.estimatedTurnText)}</strong></span>
+        <span class="ap-sb-val ap-sb-val--mobile">${esc(formatDay(a.date).split(",")[0])} · ${esc(est.mobileChip)}</span>
       </div>
     </div>
     <span class="ap-sb-arrow" aria-hidden="true">
@@ -210,6 +257,7 @@ const row = (a: Appointment, kind: Kind, doctorPhoto?: string): string => `
     </div>
   </div>
 </li>`;
+};
 
 const emptyCard = `
 <div class="ap-empty-state">
@@ -359,5 +407,7 @@ export const initAppointments = (): (() => void) => {
   });
 
   void load();
+  // Trigger background check for any 1-day advance reminder emails
+  fetch("/api/appointments/reminders").catch(() => {});
   return () => undefined;
 };

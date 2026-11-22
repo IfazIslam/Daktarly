@@ -2,7 +2,7 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { app, db } from "../_lib/deps.js";
 import { requireDoctor } from "../_lib/admin.js";
-import { patientYourTurnEmail, sendMail } from "../_lib/email.js";
+import { patient5AheadReminderEmail, patientYourTurnEmail, sendMail } from "../_lib/email.js";
 import { HttpError, route } from "../_lib/http.js";
 import { siteUrl } from "../_lib/applications.js";
 import { daysBetween, inOrder, isActive, toRow } from "../_lib/queue.js";
@@ -75,24 +75,49 @@ export default route(async (body, _ip, req) => {
     await store.collection("doctors").doc(doctorId).set({ treated: finished.size }, { merge: true });
   }
 
-  // Email the patient who is now next in line, so they know it is their turn.
-  // This happens when the patient ahead leaves the queue (done, no-show or rejected), not at check-in.
-  // A failed email never blocks the doctor.
+  // Email notifications: next in line (turn now) & 5 persons left ahead reminder.
   if (to === "done" || to === "no-show" || to === "rejected") {
     try {
       const after = await store.collection("appointments").where("doctorId", "==", doctorId).where("date", "==", row.date).get();
-      const next = after.docs
+      const activeQueue = after.docs
         .filter((d) => d.data().status !== "cancelled")
         .map((d) => toRow(d.id, d.data()))
         .filter(isActive)
-        .sort(inOrder)[0];
+        .sort(inOrder);
+
+      const doctorName = typeof data.doctorName === "string" ? data.doctorName : "your doctor";
+      const hospitalName = typeof data.hospital === "string" ? data.hospital : "Hospital";
+      const area = typeof data.area === "string" ? data.area : "Dhaka";
+
+      // 1. Notify the patient who is now NEXT IN LINE
+      const next = activeQueue[0];
       if (next && next.visit === "waiting" && next.patientId) {
         const email = (await getAuth(app()).getUser(next.patientId)).email;
-        const doctorName = typeof data.doctorName === "string" ? data.doctorName : "your doctor";
         if (email) await sendMail({ to: email, ...patientYourTurnEmail(next.name, doctorName, next.token, `${siteUrl(req)}/#/appointment/${next.id}`) });
       }
+
+      // 2. Notify patients when 5 patients are left ahead in line
+      for (let idx = 1; idx < Math.min(7, activeQueue.length); idx++) {
+        const p = activeQueue[idx];
+        const aheadCount = idx;
+        if (aheadCount <= 5 && p && p.visit === "waiting" && p.patientId) {
+          const docRef = store.collection("appointments").doc(p.id);
+          const docSnap = await docRef.get();
+          if (!docSnap.data()?.reminded5Ahead) {
+            const email = (await getAuth(app()).getUser(p.patientId)).email;
+            if (email) {
+              const estMins = aheadCount * 9;
+              await sendMail({
+                to: email,
+                ...patient5AheadReminderEmail(p.name, doctorName, p.token, hospitalName, area, estMins, `${siteUrl(req)}/#/appointment/${p.id}`),
+              });
+              await docRef.update({ reminded5Ahead: true });
+            }
+          }
+        }
+      }
     } catch (e) {
-      console.warn("Your-turn email not sent:", e);
+      console.warn("Queue notification emails error:", e);
     }
   }
   return { ok: true, patientType, feeCharged };

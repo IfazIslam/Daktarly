@@ -12606,3 +12606,281 @@ a.ibb-btn-ghost,
   display: none !important;
   content: none !important;
 }
+
+
+/* ==========================================================================
+   AI CONSULTATION QUEUE TIMER & ESTIMATION STYLES
+   Desktop: Top-right card widget beside doctor details
+   Mobile: Seamless full-featured drawer timer with departure advice
+   Dashboard & Details: Matching aesthetic badges
+   ========================================================================== */
+
+/* Keyframe pulses for live queue indicator */
+@keyframes ait-pulse-dot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes ait-pulse-fast {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+/* Desktop Appointment Card Top-Right AI Timer */
+.ap-ai-timer {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  text-align: right !important;
+  margin-left: auto !important;
+  padding: 0.55rem 0.95rem !important;
+  background: rgba(63, 90, 75, 0.06) !important;
+  border: 1px solid rgba(63, 90, 75, 0.18) !important;
+  border-radius: 14px !important;
+  flex-shrink: 0 !important;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease !important;
+}
+
+.ap-ai-timer:hover {
+  transform: translateY(-1px) !important;
+  background: rgba(63, 90, 75, 0.1) !important;
+  border-color: rgba(63, 90, 75, 0.35) !important;
+}
+
+.ap-ait-top {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+  font-size: 0.62rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.07em !important;
+  text-transform: uppercase !important;
+  color: var(--accent, #3f5a4b) !important;
+  margin-bottom: 0.15rem !important;
+}
+
+.ap-ait-dot {
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 50% !important;
+  background: #10b981 !important;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6) !important;
+  animation: ait-pulse-dot 2s infinite ease-in-out !important;
+}
+
+.ap-ait-time {
+  font-size: 0.96rem !important;
+  font-weight: 850 !important;
+  color: var(--ink, #212a26) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.ap-ait-note {
+  font-size: 0.72rem !important;
+  color: rgba(33, 42, 38, 0.68) !important;
+  margin-top: 0.15rem !important;
+  max-width: 200px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Status variants for desktop timer */
+.ap-ait--now {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+}
+.ap-ait--now .ap-ait-time {
+  color: #065f46 !important;
+  font-weight: 900 !important;
+}
+.ap-ait--now .ap-ait-dot {
+  background: #059669 !important;
+  animation: ait-pulse-fast 1s infinite ease-in-out !important;
+}
+
+.ap-ait--today-soon {
+  background: rgba(217, 119, 6, 0.09) !important;
+  border-color: rgba(217, 119, 6, 0.32) !important;
+}
+.ap-ait--today-soon .ap-ait-time {
+  color: #92400e !important;
+}
+.ap-ait--today-soon .ap-ait-dot {
+  background: #d97706 !important;
+}
+
+.ap-sb-est {
+  color: var(--accent, #3f5a4b) !important;
+  font-weight: 750 !important;
+}
+
+/* Hide top-right timer on mobile screens so card stays completely uncrowded */
+@media (max-width: 860px) {
+  .ap-card-top .ap-ai-timer {
+    display: none !important;
+  }
+}
+
+/* Mobile & Popup Sheet AI Timer Card */
+.ap-sheet-ai-timer {
+  background: linear-gradient(145deg, #f0f7f3 0%, #e5efe9 100%) !important;
+  border: 1.5px solid rgba(63, 90, 75, 0.22) !important;
+  border-radius: 16px !important;
+  padding: 1.15rem 1.25rem !important;
+  margin-bottom: 1.25rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.65rem !important;
+  box-shadow: 0 4px 16px rgba(39, 59, 48, 0.06) !important;
+}
+
+.ap-sat-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+}
+
+.ap-sat-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--accent-deep, #1e3d30) !important;
+}
+
+.ap-sat-dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: #10b981 !important;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7) !important;
+  animation: ait-pulse-dot 2s infinite ease-in-out !important;
+}
+
+.ap-sat-pace {
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  color: rgba(33, 42, 38, 0.65) !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  padding: 0.15rem 0.55rem !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(63, 90, 75, 0.12) !important;
+}
+
+.ap-sat-main {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.2rem !important;
+  padding: 0.25rem 0 !important;
+}
+
+.ap-sat-time {
+  font-size: 1.45rem !important;
+  font-weight: 850 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
+  color: var(--accent-deep, #1e3d30) !important;
+}
+
+.ap-sat-eta {
+  font-size: 0.88rem !important;
+  font-weight: 650 !important;
+  color: rgba(33, 42, 38, 0.78) !important;
+}
+
+.ap-sat-advice {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.45rem !important;
+  padding-top: 0.65rem !important;
+  border-top: 1px dashed rgba(63, 90, 75, 0.24) !important;
+  font-size: 0.82rem !important;
+  line-height: 1.45 !important;
+  color: var(--ink, #212a26) !important;
+}
+
+.ap-sat-row {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 0.45rem !important;
+}
+
+.ap-sat-icon {
+  flex-shrink: 0 !important;
+  font-size: 0.95rem !important;
+}
+
+/* Status variants for mobile popup sheet */
+.ap-sat--now {
+  background: linear-gradient(145deg, #dcfce7 0%, #bbf7d0 100%) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+}
+.ap-sat--now .ap-sat-time {
+  color: #064e3b !important;
+}
+.ap-sat--now .ap-sat-dot {
+  background: #059669 !important;
+  animation: ait-pulse-fast 1s infinite ease-in-out !important;
+}
+
+.ap-sat--today-soon {
+  background: linear-gradient(145deg, #fef3c7 0%, #fde68a 100%) !important;
+  border-color: rgba(217, 119, 6, 0.38) !important;
+}
+.ap-sat--today-soon .ap-sat-time {
+  color: #78350f !important;
+}
+.ap-sat--today-soon .ap-sat-dot {
+  background: #d97706 !important;
+}
+
+/* Dashboard AI Timer Badge */
+.dash-ai-timer {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  text-align: right !important;
+  padding: 0.4rem 0.75rem !important;
+  background: rgba(63, 90, 75, 0.06) !important;
+  border: 1px solid rgba(63, 90, 75, 0.16) !important;
+  border-radius: 10px !important;
+  margin-right: 0.5rem !important;
+}
+
+.dash-ait-tag {
+  font-size: 0.58rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--accent, #3f5a4b) !important;
+}
+
+.dash-ait-val {
+  font-size: 0.88rem !important;
+  font-weight: 800 !important;
+  color: var(--accent-deep, #1e3d30) !important;
+}
+
+@media (max-width: 600px) {
+  .dash-ai-timer {
+    display: none !important;
+  }
+}
