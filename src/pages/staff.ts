@@ -168,6 +168,25 @@ const dayList = (days: number[]): string => (days.length ? [...days].sort().map(
 const slotList = (slots: string[]): string => (slots.length ? slots.map((s) => slotLabels[s] ?? s).join(", ") : "-");
 const taka = (n: number): string => `৳${Math.round(n).toLocaleString("en")}`;
 
+export const formatCompactFee = (n: number): string => {
+  if (n >= 1_000_000_000) {
+    const val = n / 1_000_000_000;
+    const rounded = Number((Math.round(val * 10) / 10).toFixed(1));
+    return `৳${rounded % 1 === 0 ? rounded.toFixed(0) : rounded}B`;
+  }
+  if (n >= 1_000_000) {
+    const val = n / 1_000_000;
+    const rounded = Number((Math.round(val * 10) / 10).toFixed(1));
+    return `৳${rounded % 1 === 0 ? rounded.toFixed(0) : rounded}M`;
+  }
+  if (n >= 1_000) {
+    const val = n / 1_000;
+    const rounded = Number((Math.round(val * 10) / 10).toFixed(1));
+    return `৳${rounded % 1 === 0 ? rounded.toFixed(0) : rounded}K`;
+  }
+  return `৳${Math.round(n).toLocaleString("en")}`;
+};
+
 const todayISO = (): string => {
   const n = new Date();
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
@@ -821,12 +840,17 @@ export const initStaff = (): (() => void) => {
               <p style="margin:0; font-size:0.85rem; color:rgba(33,42,38,0.65);">Completed patient records will appear here for identity and history verification.</p>
             </div>`;
         } else {
+          const total = currentVisitedPatients.length;
+          const isScrollDesktop = total > 10;
+          const isScrollMobile = total > 5;
           resultsContainer.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; flex-wrap:wrap; gap:0.5rem;">
-              <span style="font-size:0.8rem; font-weight:750; color:var(--accent-deep, #273b30); text-transform:uppercase; letter-spacing:0.04em;">Recent Visited Patients (${Math.min(5, currentVisitedPatients.length)} of ${currentVisitedPatients.length})</span>
-              <span style="font-size:0.78rem; color:rgba(33,42,38,0.6);">Type above to filter</span>
+              <span style="font-size:0.8rem; font-weight:750; color:var(--accent-deep, #273b30); text-transform:uppercase; letter-spacing:0.04em;">Recent Visited Patients (${total})</span>
+              <span style="font-size:0.78rem; color:rgba(33,42,38,0.6);">${total > 10 ? "Scroll to view all · Type above to filter" : "Type above to filter"}</span>
             </div>
-            <div class="dash-expanded-list">${currentVisitedPatients.slice(0, 5).map(renderExpandedPatientCard).join("")}</div>`;
+            <div class="dash-expanded-list ${isScrollDesktop ? "is-scrollable-desktop" : ""} ${isScrollMobile ? "is-scrollable-mobile" : ""}">
+              ${currentVisitedPatients.map(renderExpandedPatientCard).join("")}
+            </div>`;
         }
         return;
       }
@@ -857,11 +881,16 @@ export const initStaff = (): (() => void) => {
             <p style="margin:0; font-size:0.84rem; color:rgba(33,42,38,0.65); max-width:24rem; margin:auto; line-height:1.4;">Only patients who completed a visit appear in verification.</p>
           </div>`;
       } else {
+        const totalMatches = matches.length;
+        const isScrollDesktop = totalMatches > 10;
+        const isScrollMobile = totalMatches > 5;
         resultsContainer.innerHTML = `
           <p style="margin:0 0 0.85rem; font-size:0.84rem; color:var(--accent-deep, #273b30); font-weight:750;">
-            Found ${matches.length} matching visited ${matches.length === 1 ? "patient" : "patients"}:
+            Found ${totalMatches} matching visited ${totalMatches === 1 ? "patient" : "patients"}:
           </p>
-          <div class="dash-expanded-list">${matches.map(renderExpandedPatientCard).join("")}</div>`;
+          <div class="dash-expanded-list ${isScrollDesktop ? "is-scrollable-desktop" : ""} ${isScrollMobile ? "is-scrollable-mobile" : ""}">
+            ${matches.map(renderExpandedPatientCard).join("")}
+          </div>`;
       }
     };
 
@@ -884,6 +913,74 @@ export const initStaff = (): (() => void) => {
       }
       updateSearch();
     });
+
+    const closeFeeModal = (): void => {
+      document.querySelector("#dash-fee-modal-wrap")?.remove();
+      document.body.classList.remove("dash-modal-open");
+    };
+
+    const openFeeModal = (): void => {
+      closeFeeModal();
+      const done = currentVisitedPatients;
+      const earned = done.reduce((t, r) => t + r.feeCharged, 0);
+      const newPatients = done.filter((r) => r.patientType !== "follow-up");
+      const followUpPatients = done.filter((r) => r.patientType === "follow-up");
+      const newEarned = newPatients.reduce((t, r) => t + r.feeCharged, 0);
+      const followUpEarned = followUpPatients.reduce((t, r) => t + r.feeCharged, 0);
+
+      const modal = document.createElement("div");
+      modal.id = "dash-fee-modal-wrap";
+      modal.className = "dash-history-modal";
+      modal.innerHTML = `
+        <button class="dash-modal-backdrop" type="button" data-modal-close aria-label="Close fee details"></button>
+        <section class="dash-modal-panel dash-modal-panel--fee" role="dialog" aria-modal="true" aria-labelledby="fee-modal-title">
+          <header class="dash-modal-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <span class="dash-badge dash-badge--token" style="margin-bottom:0.35rem; display:inline-block;">Revenue Verification</span>
+              <h2 id="fee-modal-title" style="margin:0; font-size:1.35rem; font-family:var(--font-serif, serif);">Total Fees Collected</h2>
+            </div>
+            <button class="dash-modal-close" type="button" data-modal-close aria-label="Close" style="position:static;">×</button>
+          </header>
+          <div class="dash-modal-content">
+            <div class="dash-fee-hero">
+              <span class="dash-fee-hero-tag">Exact Lifetime Total</span>
+              <div class="dash-fee-hero-val">${taka(earned)} BDT</div>
+              <p class="dash-fee-hero-sub">Total verified fees collected across all ${done.length} completed ${done.length === 1 ? "consultation" : "consultations"}.</p>
+            </div>
+            <div class="dash-fee-breakdown">
+              <div class="dmb-row">
+                <span>Completed Consultations</span>
+                <strong>${done.length} patients</strong>
+              </div>
+              <div class="dmb-row">
+                <span>New Patient Consultations (${newPatients.length})</span>
+                <strong>${taka(newEarned)}</strong>
+              </div>
+              <div class="dmb-row">
+                <span>Follow-Up Consultations (${followUpPatients.length})</span>
+                <strong>${taka(followUpEarned)}</strong>
+              </div>
+              <div class="dmb-row dmb-row--total">
+                <span>Total Collected Revenue</span>
+                <strong style="color:var(--accent);">${taka(earned)} BDT</strong>
+              </div>
+            </div>
+            <div style="margin-top:1.5rem; text-align:right;">
+              <button class="btn btn--solid btn--primary" type="button" data-modal-close style="min-width:110px;">Close</button>
+            </div>
+          </div>
+        </section>`;
+      document.body.append(modal);
+      document.body.classList.add("dash-modal-open");
+      modal.querySelectorAll("[data-modal-close]").forEach((el) => el.addEventListener("click", closeFeeModal));
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          closeFeeModal();
+          window.removeEventListener("keydown", onKeyDown);
+        }
+      };
+      window.addEventListener("keydown", onKeyDown);
+    };
 
     const paintAll = (all: QueueRow[]): void => {
       if (!alive) return;
@@ -911,8 +1008,21 @@ export const initStaff = (): (() => void) => {
           <div class="dash-stat-card"><dt>Bookings</dt><dd>${all.length}</dd></div>
           <div class="dash-stat-card"><dt>Did not come</dt><dd>${all.filter((r) => r.visit === "no-show").length}</dd></div>
           <div class="dash-stat-card"><dt>Average time</dt><dd>${Math.round(avg / 60)}<small> min</small></dd></div>
-          <div class="dash-stat-card dash-stat-card--fees"><dt>Total Fees Collected</dt><dd>${taka(earned)}</dd></div>
+          <div class="dash-stat-card dash-stat-card--fees dash-stat-card--clickable" id="btn-doc-fees" role="button" tabindex="0" aria-label="View exact total collected fees" title="Click to view exact total and breakdown">
+            <dt>Total Fees Collected <span class="dash-stat-info-badge" aria-hidden="true">&#9432;</span></dt>
+            <dd>${formatCompactFee(earned)}</dd>
+            <span class="dash-stat-action-text">Click for exact total</span>
+          </div>
         `;
+
+        const feeBtn = statsEl.querySelector<HTMLElement>("#btn-doc-fees");
+        feeBtn?.addEventListener("click", openFeeModal);
+        feeBtn?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openFeeModal();
+          }
+        });
       }
 
       if (metricsSection) {
@@ -1455,6 +1565,8 @@ export const initStaff = (): (() => void) => {
 
   return () => {
     alive = false;
+    document.querySelector("#dash-fee-modal-wrap")?.remove();
+    document.body.classList.remove("dash-modal-open");
     stops.forEach((stop) => stop());
     if (stopReportPanel) stopReportPanel();
   };

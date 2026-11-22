@@ -34,6 +34,7 @@ import { syncHeaderNav } from "../components/header";
 import { updateActiveMobileNav } from "../components/mobileNav";
 import { getSession } from "../auth";
 import { syncAccountMenu } from "../ui";
+import { formatCompactFee } from "./staff";
 
 export const esc = (s: unknown): string =>
   String(s ?? "")
@@ -703,7 +704,11 @@ export const initHospital = (): (() => void) => {
           <div class="dash-stat-card"><dt>In Consultation Now</dt><dd id="hsp-stat-active-now" style="color:#1b5e34;">--</dd></div>
           <div class="dash-stat-card"><dt>Completed Today</dt><dd id="hsp-stat-today-done">--</dd></div>
           <div class="dash-stat-card"><dt>Hospital Doctors</dt><dd>${doctors.length}</dd></div>
-          <div class="dash-stat-card dash-stat-card--fees"><dt>Total Fees Recorded</dt><dd id="hsp-stat-total-fees">--</dd></div>
+          <div class="dash-stat-card dash-stat-card--fees dash-stat-card--clickable" id="hsp-btn-fees" role="button" tabindex="0" aria-label="View exact total recorded hospital fees" title="Click to view full breakdown">
+            <dt>Total Fees Recorded <span class="dash-stat-info-badge" aria-hidden="true">&#9432;</span></dt>
+            <dd id="hsp-stat-total-fees">--</dd>
+            <span class="dash-stat-action-text">Click for exact total</span>
+          </div>
         </dl>
 
         <!-- Doctor Drilldown Panel -->
@@ -866,12 +871,17 @@ export const initHospital = (): (() => void) => {
               <p style="margin:0; font-size:0.85rem; color:rgba(33,42,38,0.65);">As patients book and consult with hospital specialists, searchable records will populate here.</p>
             </div>`;
         } else {
+          const total = latestHospitalRows.length;
+          const isScrollDesktop = total > 10;
+          const isScrollMobile = total > 5;
           resultsContainer.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; flex-wrap:wrap; gap:0.5rem;">
-              <span style="font-size:0.8rem; font-weight:750; color:var(--accent-deep, #273b30); text-transform:uppercase; letter-spacing:0.04em;">Recent Hospital Consultations (${Math.min(5, latestHospitalRows.length)} of ${latestHospitalRows.length})</span>
-              <span style="font-size:0.78rem; color:rgba(33,42,38,0.6);">Type above to search all records</span>
+              <span style="font-size:0.8rem; font-weight:750; color:var(--accent-deep, #273b30); text-transform:uppercase; letter-spacing:0.04em;">Recent Hospital Consultations (${total})</span>
+              <span style="font-size:0.78rem; color:rgba(33,42,38,0.6);">${total > 10 ? "Scroll to view all · Type above to search all records" : "Type above to search all records"}</span>
             </div>
-            <div class="dash-expanded-list">${latestHospitalRows.slice(0, 5).map(renderExpandedHospitalCard).join("")}</div>`;
+            <div class="dash-expanded-list ${isScrollDesktop ? "is-scrollable-desktop" : ""} ${isScrollMobile ? "is-scrollable-mobile" : ""}">
+              ${latestHospitalRows.map(renderExpandedHospitalCard).join("")}
+            </div>`;
         }
         return;
       }
@@ -904,11 +914,16 @@ export const initHospital = (): (() => void) => {
             <p style="margin:0; font-size:0.84rem; color:rgba(33,42,38,0.65); max-width:24rem; margin:auto; line-height:1.4;">Try searching by token number, specialist name, or appointment date.</p>
           </div>`;
       } else {
+        const totalMatches = matches.length;
+        const isScrollDesktop = totalMatches > 10;
+        const isScrollMobile = totalMatches > 5;
         resultsContainer.innerHTML = `
           <p style="margin:0 0 0.85rem; font-size:0.84rem; color:var(--accent-deep, #273b30); font-weight:750;">
-            Found ${matches.length} matching hospital patient ${matches.length === 1 ? "record" : "records"}:
+            Found ${totalMatches} matching hospital patient ${totalMatches === 1 ? "record" : "records"}:
           </p>
-          <div class="dash-expanded-list">${matches.map(renderExpandedHospitalCard).join("")}</div>`;
+          <div class="dash-expanded-list ${isScrollDesktop ? "is-scrollable-desktop" : ""} ${isScrollMobile ? "is-scrollable-mobile" : ""}">
+            ${matches.map(renderExpandedHospitalCard).join("")}
+          </div>`;
       }
     };
 
@@ -1107,6 +1122,72 @@ export const initHospital = (): (() => void) => {
       });
     };
 
+    const closeHospitalFeeModal = (): void => {
+      document.querySelector("#hsp-fee-modal-wrap")?.remove();
+      document.body.classList.remove("dash-modal-open");
+    };
+
+    const openHospitalFeeModal = (doneRows: HospitalPatientRow[], totalEarned: number): void => {
+      closeHospitalFeeModal();
+      const newPatients = doneRows.filter((r) => r.patientType !== "follow-up");
+      const followUpPatients = doneRows.filter((r) => r.patientType === "follow-up");
+      const newEarned = newPatients.reduce((sum, r) => sum + r.feeCharged, 0);
+      const followUpEarned = followUpPatients.reduce((sum, r) => sum + r.feeCharged, 0);
+
+      const modal = document.createElement("div");
+      modal.id = "hsp-fee-modal-wrap";
+      modal.className = "dash-history-modal";
+      modal.innerHTML = `
+        <button class="dash-modal-backdrop" type="button" data-modal-close aria-label="Close fee details"></button>
+        <section class="dash-modal-panel dash-modal-panel--fee" role="dialog" aria-modal="true" aria-labelledby="hsp-fee-modal-title">
+          <header class="dash-modal-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <span class="dash-badge dash-badge--token" style="margin-bottom:0.35rem; display:inline-block;">Hospital Revenue Verification</span>
+              <h2 id="hsp-fee-modal-title" style="margin:0; font-size:1.35rem; font-family:var(--font-serif, serif);">Total Recorded Fees</h2>
+            </div>
+            <button class="dash-modal-close" type="button" data-modal-close aria-label="Close" style="position:static;">×</button>
+          </header>
+          <div class="dash-modal-content">
+            <div class="dash-fee-hero">
+              <span class="dash-fee-hero-tag">Exact Lifetime Hospital Revenue</span>
+              <div class="dash-fee-hero-val">${taka(totalEarned)} BDT</div>
+              <p class="dash-fee-hero-sub">Total verified fees recorded across all ${doneRows.length} completed specialist consultations.</p>
+            </div>
+            <div class="dash-fee-breakdown">
+              <div class="dmb-row">
+                <span>Completed Consultations</span>
+                <strong>${doneRows.length} patients</strong>
+              </div>
+              <div class="dmb-row">
+                <span>New Patient Consultations (${newPatients.length})</span>
+                <strong>${taka(newEarned)}</strong>
+              </div>
+              <div class="dmb-row">
+                <span>Follow-Up Consultations (${followUpPatients.length})</span>
+                <strong>${taka(followUpEarned)}</strong>
+              </div>
+              <div class="dmb-row dmb-row--total">
+                <span>Total Recorded Revenue</span>
+                <strong style="color:var(--accent);">${taka(totalEarned)} BDT</strong>
+              </div>
+            </div>
+            <div style="margin-top:1.5rem; text-align:right;">
+              <button class="btn btn--solid btn--primary" type="button" data-modal-close style="min-width:110px;">Close</button>
+            </div>
+          </div>
+        </section>`;
+      document.body.append(modal);
+      document.body.classList.add("dash-modal-open");
+      modal.querySelectorAll("[data-modal-close]").forEach((el) => el.addEventListener("click", closeHospitalFeeModal));
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          closeHospitalFeeModal();
+          window.removeEventListener("keydown", onKeyDown);
+        }
+      };
+      window.addEventListener("keydown", onKeyDown);
+    };
+
     const paintDashboard = (allRows: HospitalPatientRow[]): void => {
       if (!alive) return;
       latestHospitalRows = allRows;
@@ -1120,7 +1201,18 @@ export const initHospital = (): (() => void) => {
       if (statsTodayBooked) statsTodayBooked.textContent = String(todayRows.length);
       if (statsActiveNow) statsActiveNow.textContent = String(activeNowRows.length);
       if (statsTodayDone) statsTodayDone.textContent = String(todayDoneRows.length);
-      if (statsTotalFees) statsTotalFees.textContent = taka(totalEarned);
+      if (statsTotalFees) statsTotalFees.textContent = formatCompactFee(totalEarned);
+
+      const hspFeeBtn = root.querySelector<HTMLElement>("#hsp-btn-fees");
+      if (hspFeeBtn) {
+        hspFeeBtn.onclick = () => openHospitalFeeModal(doneRows, totalEarned);
+        hspFeeBtn.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openHospitalFeeModal(doneRows, totalEarned);
+          }
+        };
+      }
 
       if (verifyCountBadge) {
         verifyCountBadge.textContent = `${allRows.length} Hospital ${allRows.length === 1 ? "Record" : "Records"} on File`;
@@ -1967,6 +2059,8 @@ export const initHospital = (): (() => void) => {
 
   return () => {
     alive = false;
+    document.querySelector("#hsp-fee-modal-wrap")?.remove();
+    document.body.classList.remove("dash-modal-open");
     stopLiveDashboard?.();
     window.removeEventListener("hashchange", onHash);
   };

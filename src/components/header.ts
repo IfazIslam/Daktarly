@@ -68,12 +68,13 @@ export const syncHeaderNav = (): void => {
   const navActions = document.querySelector<HTMLElement>(".site-header .nav-actions");
   if (!nav || !navActions) return;
 
-  const role = session?.role;
+  const isHospital = session?.role === "hospital_admin" || Boolean(session?.clinicId);
+  const isDoctor = session?.role === "doctor_admin" && !isHospital;
   const hash = location.hash.split("?")[0] || "#/home";
   const path = currentRoute().path;
   const sub = hash.split("/")[2] || "";
 
-  if (role === "doctor_admin") {
+  if (isDoctor) {
     // Doctor Navigation: Home, Queue, Patient View
     const isHome = path === "staff" && (!sub || sub === "home");
     const isQueue = path === "staff" && sub === "queue";
@@ -90,7 +91,7 @@ export const syncHeaderNav = (): void => {
     nav.style.display = "flex";
     document.body.classList.add("has-staff-nav");
     document.body.classList.remove("is-focus");
-  } else if (role === "hospital_admin") {
+  } else if (isHospital) {
     // Hospital Navigation: Home, Dashboard, List of Doctors, Find a Doctor
     const isHome = path === "staff" && (!sub || sub === "home" || sub === "hospital");
     const isDashboard = path === "staff" && sub === "dashboard";

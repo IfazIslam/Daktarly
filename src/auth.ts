@@ -29,6 +29,8 @@ export interface Profile {
   cover?: string;
   health: Health | null;
   role: string;
+  clinicId?: string;
+  doctorId?: string;
   emailVerified: boolean;
 }
 
@@ -141,7 +143,8 @@ const fromDoc = (user: User, data: Record<string, unknown>): Profile => {
 const fromStaff = (user: User, data: Record<string, unknown>): Profile => {
   const text = (k: string): string => (typeof data[k] === "string" ? (data[k] as string) : "");
   const names = splitName(text("contact") || text("name"));
-  const role = text("role") === "hospital_admin" ? "hospital_admin" : "doctor_admin";
+  const isHospital = text("role") === "hospital_admin" || text("role") === "hospital" || text("role") === "clinic" || Boolean(data.clinicId);
+  const role = isHospital ? "hospital_admin" : "doctor_admin";
   let photo = text("photo");
   if (!photo) {
     try {
@@ -161,6 +164,8 @@ const fromStaff = (user: User, data: Record<string, unknown>): Profile => {
     photo,
     health: null,
     role,
+    clinicId: text("clinicId"),
+    doctorId: text("doctorId"),
     emailVerified: true,
   };
 };

@@ -144,10 +144,11 @@ export const syncAccountMenu = (): void => {
     who.textContent = `Signed in as ${displayName(session)}`;
     menu.append(who);
 
+    const isHospital = session.role === "hospital_admin" || Boolean(session.clinicId);
     const links: [string, string][] = isStaff(session)
-      ? session.role === "doctor_admin"
-        ? [["Home", "#/staff"], ["Queue", "#/staff/queue"], ["Patient View", "#/staff/patient"], ["Admin panel", "#/staff/admin"], ["Dashboard", "#/staff/dashboard"]]
-        : [["Home", "#/staff"], ["Dashboard", "#/staff/dashboard"], ["List of Doctors", "#/staff/doctors"], ["Find a Doctor", "#/staff/find"], ["Admin panel", "#/staff/admin"]]
+      ? isHospital
+        ? [["Dashboard", "#/staff/dashboard"], ["List of Doctors", "#/staff/doctors"], ["Find a Doctor", "#/staff/find"], ["Hospital Admin", "#/staff/admin"]]
+        : [["Home", "#/staff"], ["Queue", "#/staff/queue"], ["Patient View", "#/staff/patient"], ["Admin panel", "#/staff/admin"], ["Dashboard", "#/staff/dashboard"]]
       : [
           ["My account", "#/profile"],
           ["My appointments", "#/appointments"],
