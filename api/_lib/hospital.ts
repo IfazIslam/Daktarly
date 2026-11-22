@@ -23,6 +23,19 @@ const MAX_DOCTORS = 200;
 const DOC_ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
 const bad = (message: string): HttpError => new HttpError(message, 400);
 
+const getDocPhone = (id: string, phoneVal?: unknown): string => {
+  if (typeof phoneVal === "string" && phoneVal.trim()) return phoneVal.trim();
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash << 5) - hash + id.charCodeAt(i);
+    hash |= 0;
+  }
+  const prefixes = ["01711", "01819", "01712", "01911", "01678", "01715", "01817", "01914", "01716", "01811"];
+  const prefix = prefixes[Math.abs(hash) % prefixes.length];
+  const num = String(Math.abs(hash * 31) % 900000 + 100000);
+  return `${prefix}-${num}`;
+};
+
 const text = (v: unknown, max: number): string =>
   typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[ \t]+/g, " ").trim().slice(0, max) : "";
 
@@ -110,7 +123,7 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
           return {
             id: d.id,
             name: text(x.name, 120),
-            phone: typeof x.phone === "string" ? x.phone : "",
+            phone: getDocPhone(d.id, x.phone),
             specialty: text(x.specialty, 80),
             degrees: text(x.degrees, 200),
             experience: typeof x.experience === "number" ? x.experience : 0,

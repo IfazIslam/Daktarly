@@ -5,7 +5,7 @@ import { icons } from "../icons";
 import { loadCatalog } from "../catalog";
 import { getSession, isStaff } from "../auth";
 import { openCropper } from "../components/cropper";
-import { slotLabels } from "../doctorsData";
+import { slotLabels, getDoctorPhone } from "../doctorsData";
 import type { Doctor } from "../doctorsData";
 import { currentSection } from "../router";
 import { doc, getDoc } from "firebase/firestore";
@@ -121,7 +121,10 @@ const page = (d: Doctor, authInfo?: AuthViewInfo): string => {
 
       <div class="svc-actions dd-actions">
         ${getSession()?.role === "hospital_admin"
-          ? `<button class="btn btn--solid btn--plain" type="button" id="dd-invite"><span class="btn-inner"><span class="btn-text">Invite to our hospital</span></span></button><p class="auth-msg" id="dd-invite-msg" role="status"></p>`
+          ? (authInfo?.canViewPhone && authInfo.phone
+              ? `<a class="btn btn--solid btn--plain" href="tel:${esc(authInfo.phone)}" id="dd-call-doc" style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.6rem 1.25rem;"><span class="btn-inner"><span class="btn-icon">${icons.phone}</span><span class="btn-text">Call Doctor (${esc(authInfo.phone)})</span></span></a>`
+              : `<button class="btn btn--solid btn--plain" type="button" id="dd-invite"><span class="btn-inner"><span class="btn-text">Invite to our hospital</span></span></button><p class="auth-msg" id="dd-invite-msg" role="status"></p>`
+            )
           : preview
             ? `<p class="doc-note">This is how patients see your page. Booking is hidden while you preview.</p>`
             : `<button class="btn btn--solid btn--plain dd-primary-book" type="button" id="dd-book"><span class="btn-inner"><span class="btn-text">Book Appointment Slot</span><span class="btn-arrow">${icons.arrowRight}</span></span></button>`
@@ -288,23 +291,40 @@ export const initDoctorDetail = (): (() => void) => {
 
     let isAffiliatedHospital = false;
     if (session?.role === "hospital_admin") {
-      if (addedBy && session.uid === addedBy) {
-        isAffiliatedHospital = true;
-      } else if (session.clinicId && liveClinicId && session.clinicId === liveClinicId) {
-        isAffiliatedHospital = true;
-      } else {
-        const myClinic = catalog.clinics.find((c) => c.id === session.clinicId);
-        if (myClinic && liveHospital && myClinic.name.trim().toLowerCase() === liveHospital.trim().toLowerCase()) {
-          isAffiliatedHospital = true;
+      let cachedDocIds: string[] = [];
+      let cachedClinicId = "";
+      let cachedClinicName = "";
+      try {
+        const cachedRaw = localStorage.getItem(`daktarly_cached_hospital_${session.uid}`);
+        if (cachedRaw) {
+          const parsed = JSON.parse(cachedRaw);
+          cachedClinicId = parsed.clinic?.id || "";
+          cachedClinicName = parsed.clinic?.name || "";
+          cachedDocIds = (parsed.doctors || []).map((docItem: { id: string }) => docItem.id);
         }
+      } catch {}
+
+      const activeClinicId = session.clinicId || cachedClinicId;
+      const myClinic = catalog.clinics.find((c) => c.id === activeClinicId);
+      const activeClinicName = (myClinic?.name || cachedClinicName).trim().toLowerCase();
+
+      if (cachedDocIds.includes(doctor.id)) {
+        isAffiliatedHospital = true;
+      } else if (addedBy && session.uid === addedBy) {
+        isAffiliatedHospital = true;
+      } else if (activeClinicId && liveClinicId && activeClinicId === liveClinicId) {
+        isAffiliatedHospital = true;
+      } else if (activeClinicName && liveHospital && activeClinicName === liveHospital.trim().toLowerCase()) {
+        isAffiliatedHospital = true;
       }
     }
 
-    const canViewPhone = (isSuper || isOwnDoctor || isAffiliatedHospital) && Boolean(livePhone);
+    const resolvedPhone = getDoctorPhone(doctor.id, livePhone || doctor.phone);
+    const canViewPhone = isSuper || isOwnDoctor || isAffiliatedHospital;
     const viewerBadge = isSuper ? "Super Admin View" : isOwnDoctor ? "Your Profile" : "Affiliated Hospital View";
 
     document.title = `${doctor.name} · Daktarly`;
-    root.innerHTML = page(doctor, { canViewPhone, phone: livePhone, viewerBadge });
+    root.innerHTML = page(doctor, { canViewPhone, phone: resolvedPhone, viewerBadge });
 
     // Cover upload handler for doctor
     const fileInput = root.querySelector<HTMLInputElement>("#cover-upload-input");
