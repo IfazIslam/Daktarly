@@ -9960,6 +9960,10 @@ body.is-chat-page.is-chat-app {
 .hsp-dc-info {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
 }
 
 .hsp-dc-top {
@@ -9978,7 +9982,57 @@ body.is-chat-page.is-chat-app {
 .hsp-dc-deg {
   font-size: 0.85rem;
   color: var(--muted);
-  margin: 0.2rem 0 0.35rem;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.hsp-dc-phone-row {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.hsp-dc-phone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: rgba(30, 130, 76, 0.08);
+  border: 1px solid rgba(30, 130, 76, 0.24);
+  border-radius: 9999px;
+  padding: 0.22rem 0.7rem 0.22rem 0.5rem;
+  color: #1b5e34;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.2;
+  font-family: inherit;
+  text-decoration: none;
+}
+
+.hsp-dc-phone-pill:hover {
+  background: rgba(30, 130, 76, 0.16);
+  border-color: rgba(30, 130, 76, 0.4);
+  transform: translateY(-1px);
+}
+
+.hsp-dc-phone-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1b5e34;
+  color: #ffffff;
+  font-size: 0.65rem;
+  flex-shrink: 0;
+}
+
+.hsp-dc-phone-text {
+  display: inline-block;
+  vertical-align: middle;
 }
 
 .hsp-dc-loc {
@@ -9992,6 +10046,7 @@ body.is-chat-page.is-chat-app {
   align-items: center;
   gap: 0.6rem;
   flex-wrap: wrap;
+  margin: 0;
 }
 
 .hsp-fee-pill {

@@ -163,13 +163,25 @@ export default route(
         db().collection("staff").get(),
       ]);
       const reported = new Map(r.docs.map((x) => [x.id, Number(x.data().count) || 0]));
-      const staffPhoneMap = new Map(staffSnap.docs.map((s) => [s.id, typeof s.data().phone === "string" ? (s.data().phone as string) : ""]));
+      const staffPhoneMap = new Map<string, string>();
+      const docIdToStaffPhoneMap = new Map<string, string>();
+      staffSnap.docs.forEach((s) => {
+        const p = typeof s.data().phone === "string" ? (s.data().phone as string).trim() : "";
+        if (p) {
+          staffPhoneMap.set(s.id, p);
+          const docId = typeof s.data().doctorId === "string" ? (s.data().doctorId as string).trim() : "";
+          if (docId) docIdToStaffPhoneMap.set(docId, p);
+        }
+      });
       return {
         ok: true,
         doctors: d.docs.map((x) => {
           const docData = x.data();
           const staffUid = str(docData.staffUid);
-          const p = str(docData.phone) || (staffUid ? staffPhoneMap.get(staffUid) : "") || "";
+          const p = str(docData.phone) || (staffUid ? staffPhoneMap.get(staffUid) : "") || docIdToStaffPhoneMap.get(x.id) || "";
+          if (p && (!docData.phone || docData.phone !== p)) {
+            x.ref.update({ phone: p }).catch(() => undefined);
+          }
           return {
             id: x.id,
             name: str(docData.name),

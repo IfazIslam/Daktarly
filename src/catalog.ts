@@ -1,6 +1,6 @@
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "./firebase";
-import { doctors as sampleDoctors, getDoctorPhone } from "./doctorsData";
+import { doctors as sampleDoctors } from "./doctorsData";
 import type { Doctor, Slot } from "./doctorsData";
 import { clinics as sampleClinics } from "./clinicsData";
 import type { Clinic } from "./clinicsData";
@@ -27,7 +27,7 @@ const toDoctor = (id: string, d: Record<string, unknown>): Doctor => ({
   id,
   clinicId: str(d.clinicId),
   name: str(d.name, "Doctor"),
-  phone: getDoctorPhone(id, str(d.phone) || undefined),
+  phone: str(d.phone) || undefined,
   specialty: str(d.specialty),
   hospital: str(d.hospital),
   area: str(d.area),

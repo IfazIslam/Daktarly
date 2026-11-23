@@ -25,7 +25,7 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { UploadNetworkError, photoImg, prepareSquare, uploadImage } from "../cloudinary";
 import { avatar } from "../components/doctorCard";
-import { places, slotLabels, getDoctorPhone } from "../doctorsData";
+import { places, slotLabels } from "../doctorsData";
 import { loadClinicSummaries } from "../reviews";
 import { openCropper } from "../components/cropper";
 import { icons } from "../icons";
@@ -423,7 +423,7 @@ export const initHospital = (): (() => void) => {
 
   // Reusable doctor card item renderer
   const renderDoctorItem = (d: HospitalDoctor): string => {
-    const phone = getDoctorPhone(d.id, d.phone, clinic?.phone || defaults.phone);
+    const phone = (d.phone || "").trim();
     return `
     <div class="hsp-doctor-card">
       <div class="hsp-dc-avatar">
@@ -435,12 +435,13 @@ export const initHospital = (): (() => void) => {
           ${d.specialty ? `<span class="doc-spec-badge">${esc(d.specialty)}</span>` : ""}
         </div>
         <p class="hsp-dc-deg">${esc([d.degrees, d.experience ? `${d.experience} years experience` : ""].filter(Boolean).join(" · "))}</p>
-        <div class="hsp-dc-phone" style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.86rem; color:var(--brand, #1b5e34); font-weight:700; margin:0.25rem 0;">
-          <span style="display:inline-flex; vertical-align:middle; font-size:0.95rem;">${icons.phone}</span>
-          <button type="button" class="hsp-phone-link-btn" data-call-btn data-call-id="${esc(d.id)}" data-call-name="${esc(d.name)}" data-call-num="${esc(phone)}" style="background:none; border:none; padding:0; font:inherit; color:inherit; font-weight:700; cursor:pointer; text-decoration:underline;">
-            ${esc(phone)}
+        ${phone ? `
+        <div class="hsp-dc-phone-row">
+          <button type="button" class="hsp-dc-phone-pill" data-call-btn data-call-id="${esc(d.id)}" data-call-name="${esc(d.name)}" data-call-num="${esc(phone)}" title="Direct Contact: ${esc(phone)} (Click to call or copy)">
+            <span class="hsp-dc-phone-icon">${icons.phone}</span>
+            <span class="hsp-dc-phone-text">${esc(phone)}</span>
           </button>
-        </div>
+        </div>` : ""}
         <div class="hsp-dc-meta">
           ${d.fee ? `<span class="hsp-fee-pill">৳ ${esc(d.fee)}</span>` : ""}
           ${d.rating ? `<span class="hsp-rating-pill">★ ${d.rating.toFixed(1)} (${d.reviews ?? 0})</span>` : ""}
@@ -448,10 +449,11 @@ export const initHospital = (): (() => void) => {
         </div>
       </div>
       <div class="hsp-dc-actions">
+        ${phone ? `
         <button class="nav-pill nav-pill--call" type="button" data-call-btn data-call-id="${esc(d.id)}" data-call-name="${esc(d.name)}" data-call-num="${esc(phone)}" title="Call Dr. ${esc(d.name)}" style="display:inline-flex; align-items:center; gap:0.35rem; color:#1b5e34; font-weight:700; border-color:rgba(30,130,76,0.35); background:rgba(30,130,76,0.08); cursor:pointer;">
           <span style="display:inline-flex; vertical-align:middle;">${icons.phone}</span>
           <span>Call</span>
-        </button>
+        </button>` : ""}
         <a class="nav-pill" href="#/doctor/${esc(d.id)}" target="_blank" rel="noopener">Public profile</a>
         ${d.linked ? "" : `<button class="nav-pill" type="button" data-edit="${esc(d.id)}">Edit</button>`}
         <button class="nav-pill nav-pill--danger" type="button" data-remove="${esc(d.id)}">Remove</button>
@@ -1075,7 +1077,7 @@ export const initHospital = (): (() => void) => {
       const docTodayRows = docRows.filter((r) => r.date === today);
       const activeInRoom = docRows.find((r) => r.visit === "checked-in");
       const docHistoryRows = docRows.filter((r) => r.visit === "done" || (r.date < today && r.visit !== "checked-in"));
-      const docPhone = getDoctorPhone(doc.id, doc.phone, clinic?.phone || defaults.phone);
+      const docPhone = (doc.phone || "").trim();
 
       drilldownPanel.style.display = "block";
       drilldownPanel.innerHTML = `
@@ -1109,6 +1111,7 @@ export const initHospital = (): (() => void) => {
                 <span class="dash-badge dash-badge--token">${docTodayRows.length} Booked Today</span>
                 <span class="dash-badge dash-badge--verified">${docHistoryRows.length} Consultations Recorded</span>
               </div>
+              ${docPhone ? `
               <div style="display:flex; align-items:center; gap:0.4rem; margin-top:0.45rem; font-size:0.9rem; color:var(--brand, #1b5e34);">
                 <span style="display:inline-flex; vertical-align:middle;">${icons.phone}</span>
                 <strong>Direct Contact:</strong>
@@ -1119,7 +1122,7 @@ export const initHospital = (): (() => void) => {
                   <span style="display:inline-flex; vertical-align:middle;">${icons.phone}</span>
                   <span>Call</span>
                 </button>
-              </div>
+              </div>` : ""}
             </div>
           </div>
 
@@ -1348,7 +1351,7 @@ export const initHospital = (): (() => void) => {
               const docRows = allRows.filter((r) => r.doctorId === d.id);
               const docToday = docRows.filter((r) => r.date === today);
               const activeDocPatient = docRows.find((r) => r.visit === "checked-in");
-              const phone = getDoctorPhone(d.id, d.phone, clinic?.phone || defaults.phone);
+              const phone = (d.phone || "").trim();
 
               return `
                 <div class="hsp-roster-card">
@@ -1359,12 +1362,13 @@ export const initHospital = (): (() => void) => {
                     <div class="hsp-roster-meta">
                       <strong class="hsp-roster-name">Dr. ${esc(d.name)}</strong>
                       <span class="doc-spec-badge" style="margin-bottom:0.25rem;">${esc(d.specialty || "Specialist")}</span>
-                      <div class="hsp-dc-phone" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.82rem; color:var(--brand, #1b5e34); font-weight:700; margin:0.2rem 0;">
-                        <span style="display:inline-flex; vertical-align:middle; font-size:0.95rem;">${icons.phone}</span>
-                        <button type="button" class="hsp-phone-link-btn" data-call-btn data-call-id="${esc(d.id)}" data-call-name="${esc(d.name)}" data-call-num="${esc(phone)}" style="background:none; border:none; padding:0; font:inherit; color:inherit; font-weight:700; cursor:pointer; text-decoration:underline;">
-                          ${esc(phone)}
+                      ${phone ? `
+                      <div class="hsp-dc-phone-row" style="margin:0.2rem 0;">
+                        <button type="button" class="hsp-dc-phone-pill" data-call-btn data-call-id="${esc(d.id)}" data-call-name="${esc(d.name)}" data-call-num="${esc(phone)}" title="Direct Contact: ${esc(phone)} (Click to call or copy)">
+                          <span class="hsp-dc-phone-icon">${icons.phone}</span>
+                          <span class="hsp-dc-phone-text">${esc(phone)}</span>
                         </button>
-                      </div>
+                      </div>` : ""}
                       <div style="font-size:0.82rem; color:rgba(33,42,38,0.65);">Fee: ৳ ${esc(d.fee)}</div>
                     </div>
                   </div>

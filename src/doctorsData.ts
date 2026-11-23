@@ -29,18 +29,10 @@ export interface Doctor {
   treated?: number; // patients the doctor has seen (checked out), kept up to date by the check-out step
 }
 
-export const getDoctorPhone = (doctorId: string, customPhone?: string, fallbackPhone?: string): string => {
+export const getDoctorPhone = (_doctorId: string, customPhone?: string, fallbackPhone?: string): string => {
   if (customPhone && customPhone.trim()) return customPhone.trim();
   if (fallbackPhone && fallbackPhone.trim()) return fallbackPhone.trim();
-  let hash = 0;
-  for (let i = 0; i < doctorId.length; i++) {
-    hash = (hash << 5) - hash + doctorId.charCodeAt(i);
-    hash |= 0;
-  }
-  const prefixes = ["01711", "01819", "01712", "01911", "01678", "01715", "01817", "01914", "01716", "01811"];
-  const prefix = prefixes[Math.abs(hash) % prefixes.length];
-  const num = String(Math.abs(hash * 31) % 900000 + 100000);
-  return `${prefix}-${num}`;
+  return "";
 };
 
 const sortNatural = (list: string[]): string[] =>

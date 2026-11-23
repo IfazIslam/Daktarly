@@ -23,19 +23,6 @@ const MAX_DOCTORS = 200;
 const DOC_ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
 const bad = (message: string): HttpError => new HttpError(message, 400);
 
-const getDocPhone = (id: string, phoneVal?: unknown): string => {
-  if (typeof phoneVal === "string" && phoneVal.trim()) return phoneVal.trim();
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash << 5) - hash + id.charCodeAt(i);
-    hash |= 0;
-  }
-  const prefixes = ["01711", "01819", "01712", "01911", "01678", "01715", "01817", "01914", "01716", "01811"];
-  const prefix = prefixes[Math.abs(hash) % prefixes.length];
-  const num = String(Math.abs(hash * 31) % 900000 + 100000);
-  return `${prefix}-${num}`;
-};
-
 const text = (v: unknown, max: number): string =>
   typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[ \t]+/g, " ").trim().slice(0, max) : "";
 
@@ -87,13 +74,45 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
   if (scope === "hospital-load") {
     const clinic = await myClinic();
     // The doctors this hospital added itself, and the ones who joined it by invitation.
-    const added = await store.collection("doctors").where("addedBy", "==", uid).get();
-    const joined = clinicId ? await store.collection("doctors").where("clinicId", "==", clinicId).get() : null;
+    const [added, joined, waiting, staffSnap, appSnap] = await Promise.all([
+      store.collection("doctors").where("addedBy", "==", uid).get(),
+      clinicId ? store.collection("doctors").where("clinicId", "==", clinicId).get() : Promise.resolve(null),
+      clinicId ? store.collection("invites").where("clinicId", "==", clinicId).where("status", "==", "pending").get() : Promise.resolve(null),
+      store.collection("staff").get(),
+      store.collection("applications").get(),
+    ]);
+
+    const staffPhoneMap = new Map<string, string>();
+    const docIdToStaffPhoneMap = new Map<string, string>();
+    const staffNameToPhoneMap = new Map<string, string>();
+
+    staffSnap.docs.forEach((s) => {
+      const p = typeof s.data().phone === "string" ? s.data().phone.trim() : "";
+      if (p) {
+        staffPhoneMap.set(s.id, p);
+        const docId = typeof s.data().doctorId === "string" ? s.data().doctorId.trim() : "";
+        if (docId) docIdToStaffPhoneMap.set(docId, p);
+        const sName = typeof s.data().name === "string" ? s.data().name.trim().toLowerCase() : "";
+        if (sName) staffNameToPhoneMap.set(sName, p);
+      }
+    });
+
+    const appStaffPhoneMap = new Map<string, string>();
+    const appNameToPhoneMap = new Map<string, string>();
+    appSnap.docs.forEach((a) => {
+      const p = typeof a.data().phone === "string" ? a.data().phone.trim() : "";
+      if (p) {
+        const staffUid = typeof a.data().staffUid === "string" ? a.data().staffUid.trim() : "";
+        if (staffUid) appStaffPhoneMap.set(staffUid, p);
+        const aName = typeof a.data().name === "string" ? a.data().name.trim().toLowerCase() : "";
+        if (aName) appNameToPhoneMap.set(aName, p);
+      }
+    });
+
     const seen = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
     added.docs.forEach((d) => seen.set(d.id, d));
     joined?.docs.filter((d) => typeof d.data().staffUid === "string" && d.data().staffUid).forEach((d) => seen.set(d.id, d));
     const docs = { docs: [...seen.values()] };
-    const waiting = clinicId ? await store.collection("invites").where("clinicId", "==", clinicId).where("status", "==", "pending").get() : null;
     const arr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
     return {
       ok: true,
@@ -120,10 +139,27 @@ export const hospitalAction = async (body: Record<string, unknown>, authorizatio
       doctors: docs.docs
         .map((d) => {
           const x = d.data();
+          const staffUid = typeof x.staffUid === "string" ? x.staffUid.trim() : "";
+          const rawDocPhone = typeof x.phone === "string" ? x.phone.trim() : "";
+          const dName = typeof x.name === "string" ? x.name.trim().toLowerCase() : "";
+
+          const realPhone =
+            rawDocPhone ||
+            (staffUid ? staffPhoneMap.get(staffUid) : "") ||
+            docIdToStaffPhoneMap.get(d.id) ||
+            (staffUid ? appStaffPhoneMap.get(staffUid) : "") ||
+            (dName ? staffNameToPhoneMap.get(dName) : "") ||
+            (dName ? appNameToPhoneMap.get(dName) : "") ||
+            "";
+
+          if (realPhone && (!x.phone || x.phone !== realPhone)) {
+            d.ref.update({ phone: realPhone }).catch(() => undefined);
+          }
+
           return {
             id: d.id,
             name: text(x.name, 120),
-            phone: getDocPhone(d.id, x.phone),
+            phone: realPhone,
             specialty: text(x.specialty, 80),
             degrees: text(x.degrees, 200),
             experience: typeof x.experience === "number" ? x.experience : 0,

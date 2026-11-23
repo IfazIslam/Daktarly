@@ -5,7 +5,7 @@ import { icons } from "../icons";
 import { loadCatalog } from "../catalog";
 import { getSession, isStaff } from "../auth";
 import { openCropper } from "../components/cropper";
-import { slotLabels, getDoctorPhone } from "../doctorsData";
+import { slotLabels } from "../doctorsData";
 import type { Doctor } from "../doctorsData";
 import { currentSection } from "../router";
 import { doc, getDoc } from "firebase/firestore";
@@ -301,6 +301,10 @@ export const initDoctorDetail = (): (() => void) => {
           cachedClinicId = parsed.clinic?.id || "";
           cachedClinicName = parsed.clinic?.name || "";
           cachedDocIds = (parsed.doctors || []).map((docItem: { id: string }) => docItem.id);
+          const cachedDoc = (parsed.doctors || []).find((docItem: { id: string; phone?: string }) => docItem.id === doctor.id);
+          if (cachedDoc?.phone && !livePhone) {
+            livePhone = cachedDoc.phone;
+          }
         }
       } catch {}
 
@@ -319,7 +323,7 @@ export const initDoctorDetail = (): (() => void) => {
       }
     }
 
-    const resolvedPhone = getDoctorPhone(doctor.id, livePhone || doctor.phone);
+    const resolvedPhone = (livePhone || doctor.phone || "").trim();
     const canViewPhone = isSuper || isOwnDoctor || isAffiliatedHospital;
     const viewerBadge = isSuper ? "Super Admin View" : isOwnDoctor ? "Your Profile" : "Affiliated Hospital View";
 
