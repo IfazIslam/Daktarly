@@ -437,9 +437,8 @@ export const initHospital = (): (() => void) => {
         <p class="hsp-dc-deg">${esc([d.degrees, d.experience ? `${d.experience} years experience` : ""].filter(Boolean).join(" · "))}</p>
         ${phone ? `
         <div class="hsp-dc-phone-row">
-          <button type="button" class="hsp-dc-phone-pill" data-call-btn data-call-id="${esc(d.id)}" data-call-name="${esc(d.name)}" data-call-num="${esc(phone)}" title="Direct Contact: ${esc(phone)} (Click to call or copy)">
-            <span class="hsp-dc-phone-icon">${icons.phone}</span>
-            <span class="hsp-dc-phone-text">${esc(phone)}</span>
+          <button type="button" class="hsp-phone-pill" data-call-btn data-call-id="${esc(d.id)}" data-call-name="${esc(d.name)}" data-call-num="${esc(phone)}" title="Direct Contact: ${esc(phone)} (Click to call or copy)">
+            ${esc(phone)}
           </button>
         </div>` : ""}
         <div class="hsp-dc-meta">
@@ -1364,9 +1363,8 @@ export const initHospital = (): (() => void) => {
                       <span class="doc-spec-badge" style="margin-bottom:0.25rem;">${esc(d.specialty || "Specialist")}</span>
                       ${phone ? `
                       <div class="hsp-dc-phone-row" style="margin:0.2rem 0;">
-                        <button type="button" class="hsp-dc-phone-pill" data-call-btn data-call-id="${esc(d.id)}" data-call-name="${esc(d.name)}" data-call-num="${esc(phone)}" title="Direct Contact: ${esc(phone)} (Click to call or copy)">
-                          <span class="hsp-dc-phone-icon">${icons.phone}</span>
-                          <span class="hsp-dc-phone-text">${esc(phone)}</span>
+                        <button type="button" class="hsp-phone-pill" data-call-btn data-call-id="${esc(d.id)}" data-call-name="${esc(d.name)}" data-call-num="${esc(phone)}" title="Direct Contact: ${esc(phone)} (Click to call or copy)">
+                          ${esc(phone)}
                         </button>
                       </div>` : ""}
                       <div style="font-size:0.82rem; color:rgba(33,42,38,0.65);">Fee: ৳ ${esc(d.fee)}</div>
